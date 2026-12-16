@@ -1,0 +1,43 @@
+name: refresh
+
+# Keeps tenantkit.yaml's kit and .agents/skills at the newest kit release (its vX.Y.Z tag, written last by the kit's
+# release). Runs only in the template: a tenant created from it upgrades with `go tool tenantkit upgrade`.
+on:
+  schedule:
+    - cron: "23 19 * * 3" # weekly, Wednesdays
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+
+jobs:
+  refresh:
+    if: github.repository == 'davcs86/homelab-tenant-template'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Take the newest kit release's version and skills
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIT: davcs86/homelab-tenant-kit
+        run: |
+          v="$(gh api "repos/$KIT/git/matching-refs/tags/v" --jq '[.[].ref | ltrimstr("refs/tags/")
+            | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last // ""')"
+          if [ -z "$v" ]; then echo "::error::$KIT has no release tag vX.Y.Z"; exit 1; fi
+          tmp="$(mktemp -d)"
+          gh api "repos/$KIT/tarball/$v" >"$tmp/kit.tgz"
+          top="$(tar -tzf "$tmp/kit.tgz" | head -n 1 | cut -d/ -f1)"
+          tar -xzf "$tmp/kit.tgz" -C "$tmp" "$top/skills"
+          rm -r .agents/skills
+          cp -r "$tmp/$top/skills" .agents/skills
+          sed -i "s/^kit: v[0-9][0-9.]*$/kit: $v/" tenantkit.yaml
+          grep -qx "kit: $v" tenantkit.yaml || { echo "::error::tenantkit.yaml has no line kit: vX.Y.Z"; exit 1; }
+          git add -A .agents/skills tenantkit.yaml
+          if git diff --cached --quiet; then echo "Already at tenant-kit $v."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Refresh to tenant-kit $v"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "Refreshed to tenant-kit $v." >>"$GITHUB_STEP_SUMMARY"
