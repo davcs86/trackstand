@@ -15,3 +15,10 @@ export function formatSpeed(metresPerSecond: number, units: Units): string {
 		? `${((metresPerSecond * 3600) / M_PER_MILE).toFixed(1)} mph`
 		: `${(metresPerSecond * 3.6).toFixed(1)} km/h`;
 }
+
+/** "1:02:05": hours, minutes and seconds of a duration in seconds. */
+export function formatDuration(seconds: number): string {
+	const s = Math.max(0, Math.floor(seconds));
+	const two = (n: number) => String(n).padStart(2, '0');
+	return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}

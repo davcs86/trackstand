@@ -11,16 +11,18 @@
 		type RideSummary
 	} from '../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { offline, type Offline } from '../../../lib/offline/client.js';
-	import { isUploaded, resend, sampleRange, type RideRow, type SampleRow } from '../../../lib/ride/chunks.js';
+	import { isUploaded, pruneFinished, resend, sampleRange, type RideRow, type SampleRow } from '../../../lib/ride/chunks.js';
 	import { keptProfile } from '../../../lib/ride/profile-sync.js';
-	import { formatDistance, type Units as UnitName } from '../../../lib/ride/units.js';
+	import { rideSession } from '../../../lib/ride/session.js';
+	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
 
 	// What this phone holds (design § 6): rides not uploaded yet, with "Send again" and "Delete from this phone" once
 	// the server refused or keeps failing one, and the last 20 finished summaries, refreshed from the server online.
 	const SHOWN = 20;
 	const STORAGE = "Couldn't save. This device's storage is not available to this app.";
 
-	type Pending = { row: RideRow; failed: boolean };
+	/** open: the ride this page's recorder is recording or paused, which is finished before it is resent or deleted. */
+	type Pending = { row: RideRow; failed: boolean; open: boolean };
 	type Done = { id: string; kind: RideKind; startedAt: number; summary?: RideSummary };
 
 	let o = $state<Offline>();
@@ -61,11 +63,14 @@
 				state: 'finished',
 				summary: toJson(RideSummarySchema, r.summary ?? create(RideSummarySchema))
 			}));
-		if (rows.length > 0) await opened.store.write((tx) => rows.forEach((r) => tx.put('rides', r)));
+		if (rows.length === 0) return;
+		await opened.store.write((tx) => rows.forEach((r) => tx.put('rides', r)));
+		await pruneFinished(opened.store, SHOWN);
 	}
 
 	async function load(opened: Offline): Promise<void> {
 		const rows = (await opened.store.list<RideRow>('rides')).sort((a, b) => b.startedAt - a.startedAt);
+		const open = rideSession(opened.store).openRide();
 		const nextPending: Pending[] = [];
 		const nextDone: Done[] = [];
 		for (const row of rows) {
@@ -79,7 +84,7 @@
 				continue;
 			}
 			const failed = (await opened.store.entries({ group: row.id, states: ['refused', 'stuck'] })).length > 0;
-			nextPending.push({ row, failed });
+			nextPending.push({ row, failed, open: row.id === open });
 		}
 		pending = nextPending;
 		done = nextDone.slice(0, SHOWN);
@@ -105,7 +110,9 @@
 				}
 				if (gone) return;
 				// Each upload, refusal or discard changes what is pending.
-				unsubscribe = opened.outbox.status.subscribe(() => void load(opened).catch(() => undefined));
+				const reload = () => void load(opened).catch(() => undefined);
+				const stops = [opened.outbox.status.subscribe(reload), rideSession(opened.store).recorder.state.subscribe(reload)];
+				unsubscribe = () => stops.forEach((stop) => stop());
 			},
 			() => undefined
 		);
@@ -154,13 +161,9 @@
 
 	const kindWord = (k: RideKind) => (k === RideKind.ROUTE ? 'Route ride' : 'Static ride');
 	const when = (ms: number) => new Date(ms).toLocaleString();
-	function duration(s: number): string {
-		const two = (n: number) => String(n).padStart(2, '0');
-		return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
-	}
 	function figures(summary: RideSummary | undefined): string {
 		if (!summary) return '';
-		const parts = [duration(summary.elapsedS)];
+		const parts = [formatDuration(summary.elapsedS)];
 		if (summary.hasDistance) parts.unshift(formatDistance(summary.distanceM, units));
 		return parts.join(' · ');
 	}
@@ -189,7 +192,7 @@
 				<p class="text-muted-foreground">Every ride on this phone is uploaded.</p>
 			{:else}
 				<ul class="grid gap-2">
-					{#each pending as { row, failed } (row.id)}
+					{#each pending as { row, failed, open } (row.id)}
 						<li>
 							<Card.Root tier="summary">
 								<Card.Header>
@@ -201,7 +204,9 @@
 										{/if}
 									</Card.Description>
 								</Card.Header>
-								{#if failed}
+								{#if failed && open}
+									<Card.Content>Finish the ride first.</Card.Content>
+								{:else if failed}
 									<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
 										<Button variant="outline" disabled={busy} onclick={() => sendAgain(row)}>Send again</Button>
 										<Button

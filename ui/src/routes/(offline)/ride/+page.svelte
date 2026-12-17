@@ -10,7 +10,7 @@
 	import type { LiveFigures, RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
 	import { rideSession, type RideSession } from '../../../lib/ride/session.js';
-	import { formatDistance, formatSpeed, type Units as UnitName } from '../../../lib/ride/units.js';
+	import { formatDistance, formatDuration, formatSpeed, type Units as UnitName } from '../../../lib/ride/units.js';
 
 	// The ride screen (design § 3): Start, the live figures, Pause and Finish, and the recovery of a ride left open.
 	// Everything it shows comes from this phone: the profile kept by profile-sync.ts and the recorder's store.
@@ -110,18 +110,12 @@
 			finishedNow = get(s.recorder.state) === 'finished';
 		});
 
-	function rideTime(ms: number): string {
-		const s = Math.max(0, Math.floor(ms / 1000));
-		const two = (n: number) => String(n).padStart(2, '0');
-		return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
-	}
-
 	const shown = $derived.by(() => {
 		const f = $figures;
 		const sample = f?.sample;
 		const known = (v: number | undefined, unit: string) => (v === undefined ? DASH : `${v} ${unit}`);
 		return [
-			{ label: 'Ride time', value: f ? rideTime(f.elapsedMs) : DASH },
+			{ label: 'Ride time', value: f ? formatDuration(f.elapsedMs / 1000) : DASH },
 			{ label: 'Distance', value: f?.summary.hasDistance ? formatDistance(f.summary.distanceM, units) : DASH },
 			{ label: 'Speed', value: sample?.speed === undefined ? DASH : formatSpeed(sample.speed, units) },
 			{ label: 'Cadence', value: known(sample?.cadence, 'rpm') },

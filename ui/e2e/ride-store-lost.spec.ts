@@ -41,6 +41,7 @@ test('a ride whose upload is refused as another person\'s stops, and is offered 
 	await signOut(other.request);
 	await signIn(other, second);
 	await expect(status(other, 'Synced')).toBeVisible();
+	const { userId: secondId } = (await (await other.request.get('/offline/identity')).json()) as { userId: string };
 
 	// The first chunk is sealed at 60 samples and uploaded under the second person's session: refused (wrong_user).
 	const refused = page.waitForResponse((r) => r.url().endsWith('/offline/outbox') && r.status() === 409);
@@ -56,6 +57,10 @@ test('a ride whose upload is refused as another person\'s stops, and is offered 
 	await expect(heading(page, 'Recording')).toBeHidden();
 	await expect(heading(page, 'Sign in needs a connection')).toBeVisible();
 	expect((await onDevice(page, firstId)).samples.length).toBe(kept);
+	// Nothing of the first rider's ride reached the second person's database.
+	const theirs = await onDevice(other, secondId);
+	expect(theirs.rides).toEqual([]);
+	expect(theirs.samples).toEqual([]);
 
 	// The first rider signs in again: the ride is offered back with every sample written before.
 	await page.unroute('**/offline/identity');

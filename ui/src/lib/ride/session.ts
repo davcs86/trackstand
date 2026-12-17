@@ -3,6 +3,7 @@
 // ride and tells the shell (active.ts) while a ride is open.
 import { create } from '@bufbuild/protobuf';
 import type { Store } from '@hom3lab/tenant-kit-ui/offline';
+import { get } from 'svelte/store';
 import type { Profile } from '../gen/trackstand/v1/profile_pb';
 import { RideKind, RideSettingsSchema } from '../gen/trackstand/v1/rides_pb';
 import { rideActive } from './active';
@@ -19,6 +20,8 @@ export class RideSession {
 	profile: Profile | undefined;
 	/** The open ride's kind: GPS runs only for a route ride. */
 	kind: RideKind = RideKind.STATIC;
+	/** The ride this session started or resumed; open while the recorder is recording or paused. */
+	rideId: string | undefined;
 	readonly gps = new GpsSource();
 	readonly recorder: Recorder;
 	private releaseWake: (() => void) | undefined;
@@ -48,14 +51,23 @@ export class RideSession {
 		this.recorder.state.subscribe((s) => this.follow(s));
 	}
 
-	start(kind: RideKind): Promise<string> {
+	async start(kind: RideKind): Promise<string> {
 		this.kind = kind;
-		return this.recorder.start(kind, '');
+		const id = await this.recorder.start(kind, '');
+		this.rideId = id;
+		return id;
 	}
 
 	resumeFrom(row: RideRow): Promise<void> {
 		this.kind = row.kind;
+		this.rideId = row.id;
 		return this.recorder.resumeFrom(row.id);
+	}
+
+	/** The ride being recorded or paused on this page, if any: it must be finished before it is resent or deleted. */
+	openRide(): string | undefined {
+		const s = get(this.recorder.state);
+		return s === 'recording' || s === 'paused' ? this.rideId : undefined;
 	}
 
 	private follow(s: RecorderState): void {

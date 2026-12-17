@@ -47,26 +47,47 @@ export async function signOut(request: APIRequestContext) {
 
 /** SaveProfile through the kit's outbox route, as the settings screen will: the defaults with a confirmed wheel. */
 async function saveConfirmedProfile(request: APIRequestContext) {
-	const { userId } = (await (await request.get('/offline/identity')).json()) as { userId: string };
 	const profile = (await (await request.get('/api/profile')).json()) as Record<string, unknown>;
+	await upload(request, [
+		{ method: 'SaveProfile', body: { profile: { ...profile, wheel_mm: WHEEL_MM, wheel_confirmed: true } } }
+	]);
+}
+
+/** Replays RPCs through the kit's outbox route as the signed-in person; every one must be applied. */
+export async function upload(request: APIRequestContext, entries: { method: string; body: unknown }[]) {
+	const { userId } = (await (await request.get('/offline/identity')).json()) as { userId: string };
 	const res = await request.post('/offline/outbox', {
 		headers: { origin },
 		data: {
 			v: 1,
-			entries: [
-				{
-					id: id(),
-					userId,
-					method: '/trackstand.v1.TrackstandService/SaveProfile',
-					body: { profile: { ...profile, wheel_mm: WHEEL_MM, wheel_confirmed: true } },
-					createdAt: new Date().toISOString()
-				}
-			]
+			entries: entries.map((e) => ({
+				id: id(),
+				userId,
+				method: `/trackstand.v1.TrackstandService/${e.method}`,
+				body: e.body,
+				createdAt: new Date().toISOString()
+			}))
 		}
 	});
 	expect(res.status()).toBe(200);
 	const { results } = (await res.json()) as { results: { result: string }[] };
-	expect(results.map((r) => r.result)).toEqual(['applied']);
+	expect(results.map((r) => r.result)).toEqual(entries.map(() => 'applied'));
+}
+
+/** n finished rides with no samples, made on the server. */
+export async function finishedRides(request: APIRequestContext, n: number) {
+	const entries = [...Array(n).keys()].flatMap(() => {
+		const ride = id();
+		const at = new Date().toISOString();
+		return [
+			{
+				method: 'CreateRide',
+				body: { id: ride, kind: 'RIDE_KIND_STATIC', started_at: at, settings: { wheel_mm: WHEEL_MM, zone_floors: [95, 114, 133, 152, 171] } }
+			},
+			{ method: 'FinishRide', body: { ride_id: ride, chunk_count: 0, ended_at: at } }
+		];
+	});
+	await upload(request, entries);
 }
 
 /** The sensors the page gets from the e2e build's fakes (src/lib/ride/sensors/e2e-fakes.ts), every page of context. */
@@ -129,3 +150,28 @@ export const onDevice = (page: Page, userId?: string) =>
 
 /** The procedure's method name, from an outbox entry. */
 export const methodOf = (e: DeviceEntry) => e.method.split('/').at(-1);
+
+/** Makes the ride's CreateRide one the API refuses (kind unspecified), as if the phone had sent a bad one. */
+export const refuseCreateRide = (page: Page) =>
+	page.evaluate(async () => {
+		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const open = indexedDB.open(name);
+			open.onsuccess = () => resolve(open.result);
+			open.onerror = () => reject(open.error);
+		});
+		await new Promise<void>((resolve, reject) => {
+			const tx = db.transaction('__outbox', 'readwrite');
+			const cursor = tx.objectStore('__outbox').openCursor();
+			cursor.onsuccess = () => {
+				const c = cursor.result;
+				if (!c) return;
+				const v = c.value as { method: string; body: { kind?: string } };
+				if (v.method.endsWith('/CreateRide')) c.update({ ...v, body: { ...v.body, kind: 'RIDE_KIND_UNSPECIFIED' } });
+				c.continue();
+			};
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => reject(tx.error);
+		});
+		db.close();
+	});

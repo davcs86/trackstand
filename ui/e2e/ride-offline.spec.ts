@@ -7,10 +7,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
 import {
 	fakeSensors,
+	finishedRides,
 	makeRider,
 	methodOf,
 	newRider,
 	onDevice,
+	refuseCreateRide,
+	signOut,
 	SAVED,
 	seconds,
 	status,
@@ -224,29 +227,7 @@ test('"Delete from this phone" asks first, then removes the ride and its entries
 	await page.getByRole('button', { name: 'Finish', exact: true }).click();
 	await expect(page.getByText(SAVED)).toBeVisible();
 	const rideId = (await onDevice(page)).rides.find((r) => r.state === 'finished')!.id;
-	// The server refuses it: a ride id the API does not take.
-	await page.evaluate(async () => {
-		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
-		const db = await new Promise<IDBDatabase>((resolve, reject) => {
-			const open = indexedDB.open(name);
-			open.onsuccess = () => resolve(open.result);
-			open.onerror = () => reject(open.error);
-		});
-		await new Promise<void>((resolve, reject) => {
-			const tx = db.transaction('__outbox', 'readwrite');
-			const cursor = tx.objectStore('__outbox').openCursor();
-			cursor.onsuccess = () => {
-				const c = cursor.result;
-				if (!c) return;
-				const v = c.value as { method: string; body: { kind?: string } };
-				if (v.method.endsWith('/CreateRide')) c.update({ ...v, body: { ...v.body, kind: 'RIDE_KIND_UNSPECIFIED' } });
-				c.continue();
-			};
-			tx.oncomplete = () => resolve();
-			tx.onerror = () => reject(tx.error);
-		});
-		db.close();
-	});
+	await refuseCreateRide(page);
 	await context.setOffline(false);
 	await expect(status(page, /not accepted$/)).toBeVisible({ timeout: 15_000 });
 	await page.goto('/rides');
@@ -261,6 +242,59 @@ test('"Delete from this phone" asks first, then removes the ride and its entries
 	expect(held.rides.map((r) => r.id)).not.toContain(rideId);
 	expect(held.samples).toEqual([]);
 	expect(held.entries).toEqual([]);
+});
+
+test('the phone keeps the 20 newest summaries the server lists', async ({ page }) => {
+	await openRide(page);
+	await finishedRides(page.request, 20);
+	const finished = async () => (await onDevice(page)).rides.filter((r) => r.state === 'finished').length;
+	await page.goto('/rides');
+	await expect(page.getByRole('heading', { level: 3, name: /^Static ride/ })).toHaveCount(20);
+	await expect.poll(finished).toBe(20);
+	// Five newer rides: the phone adds them and lets the five oldest summaries go.
+	await finishedRides(page.request, 5);
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 3, name: /^Static ride/ })).toHaveCount(20);
+	await expect.poll(finished).toBe(20);
+});
+
+test('the ride being recorded offers neither "Send again" nor "Delete from this phone"', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await page.clock.install();
+	await openRide(page);
+	await context.setOffline(true);
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await refuseCreateRide(page);
+	await context.setOffline(false);
+	await expect(status(page, '1 not accepted')).toBeVisible({ timeout: 15_000 });
+	// In-app navigation: the recorder goes on while the list is shown.
+	await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'On this phone' }).click();
+	await expect(heading(page, 'On this phone')).toBeVisible();
+	await expect(page.getByText(/^Not uploaded ·/)).toBeVisible();
+	await expect(page.getByText('Finish the ride first.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Send again' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Delete from this phone' })).toHaveCount(0);
+});
+
+test('a session that ends mid-ride defers the sign-in, and the ride goes on recording', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await page.clock.install();
+	await openRide(page);
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect(status(page, 'Synced')).toBeVisible();
+	await signOut(page.request);
+	// The first chunk is uploaded at 60 s and answered 401.
+	const refused = page.waitForResponse((r) => r.url().endsWith('/offline/outbox') && r.status() === 401);
+	await seconds(page, 61);
+	await refused;
+	await expect(page.getByText("Sign in after your ride. It's saved on this phone.")).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Sign in to sync' })).toHaveCount(0);
+	await expect(page.locator('a[href^="/login"]')).toHaveCount(0);
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await seconds(page, 2);
+	await expect(heading(page, 'Recording')).toBeVisible();
 });
 
 for (const theme of ['light', 'dark'] as const) {
