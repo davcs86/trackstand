@@ -19,6 +19,36 @@ const ride = () => ({
 	settings: { wheel_mm: 2105, zone_floors: [95, 114, 133, 152, 171] }
 });
 
+type Upload = { method: string; body: unknown };
+
+/** Replays RPCs through the kit's outbox route with the signed-in rider's session; answers each result. */
+async function upload(request: APIRequestContext, entries: Upload[]) {
+	const { userId } = (await (await request.get('/offline/identity')).json()) as { userId: string };
+	const res = await request.post('/offline/outbox', {
+		headers: { origin },
+		data: {
+			v: 1,
+			entries: entries.map((e) => ({
+				id: id(),
+				userId,
+				method: `/trackstand.v1.TrackstandService/${e.method}`,
+				body: e.body,
+				createdAt: new Date().toISOString()
+			}))
+		}
+	});
+	expect(res.status()).toBe(200);
+	const { results } = (await res.json()) as { results: { result: string; response?: Record<string, string> }[] };
+	for (const r of results) expect(r.result).toBe('applied');
+	return results.map((r) => r.response ?? {});
+}
+
+test.beforeAll(async ({ browser }) => {
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('api-endpoints') });
+	await makeRider(await context.newPage());
+	await context.close();
+});
+
 async function makeRider(page: Page) {
 	await signIn(page, person);
 	await page.goto('/admin/users');
@@ -58,7 +88,6 @@ test('the administrator holds no ride permission: 403, never the data', async ({
 });
 
 test('a rider reads the profile and recent rides, mints a link once, publishes and ends', async ({ page }) => {
-	await makeRider(page);
 	await signIn(page, rider);
 	const { request } = page;
 
@@ -69,10 +98,26 @@ test('a rider reads the profile and recent rides, mints a link once, publishes a
 	expect(body.wheel_mm).toBe(2105);
 	expect('updated_at' in body).toBe(false); // never saved: unset, as the API answers it
 
+	const [saved] = await upload(request, [{ method: 'SaveProfile', body: { profile: { ...body, wheel_mm: 2200, wheel_confirmed: true } } }]);
+	const after = await (await request.get('/api/profile')).json();
+	expect(after.wheel_mm).toBe(2200);
+	expect(Date.parse(after.updated_at)).toBe(Date.parse(saved.updatedAt));
+
 	const recent = await request.get('/api/rides/recent');
 	expect(recent.status()).toBe(200);
 	expect(recent.headers()['cache-control']).toBe('no-store');
 	expect(await recent.json()).toEqual({});
+
+	// Summaries only: a ride still recording is left out, a finished one is in.
+	const recording = ride();
+	const finished = ride();
+	await upload(request, [
+		{ method: 'CreateRide', body: recording },
+		{ method: 'CreateRide', body: finished },
+		{ method: 'FinishRide', body: { ride_id: finished.id, chunk_count: 0, ended_at: new Date().toISOString() } }
+	]);
+	const listed = ((await (await request.get('/api/rides/recent')).json()) as { rides: { id: string }[] }).rides;
+	expect(listed.map((r) => r.id)).toEqual([finished.id]);
 
 	const minted = ride();
 	const mint = await post(request, '/api/shares', { ride: minted, with_location: true });
@@ -96,9 +141,6 @@ test('a rider reads the profile and recent rides, mints a link once, publishes a
 	expect(live.headers()['cache-control']).toBe('no-store');
 	const end = await post(request, '/api/live/end', { ride_id: minted.id });
 	expect(end.status()).toBe(204);
-
-	const recentNow = await request.get('/api/rides/recent');
-	expect(recentNow.status()).toBe(200);
 
 	// Ending the session on the server (the cookie is re-set by a sliding session, so clearing it proves nothing).
 	await request.post('/logout', { headers: { origin }, maxRedirects: 0 });
