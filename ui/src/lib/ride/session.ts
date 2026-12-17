@@ -5,6 +5,7 @@ import { create } from '@bufbuild/protobuf';
 import type { Store } from '@hom3lab/tenant-kit-ui/offline';
 import { get, writable } from 'svelte/store';
 import { Units, type Profile } from '../gen/trackstand/v1/profile_pb';
+import { left } from '../offline/client';
 import { RideKind, RideSettingsSchema } from '../gen/trackstand/v1/rides_pb';
 import { rideActive } from './active';
 import type { RideRow } from './chunks';
@@ -70,6 +71,13 @@ export class RideSession {
 			...browserAudio()
 		});
 		this.recorder.state.subscribe((s) => this.follow(s));
+		// The kit left a store (an upload refused as another person's). A paused ride writes nothing, so its recorder
+		// never reaches store_lost: let go of what it holds as if it had.
+		let seen: number | undefined;
+		left.subscribe((n) => {
+			if (seen !== undefined && n !== seen && get(this.recorder.state) === 'paused') this.follow('store_lost');
+			seen = n;
+		});
 	}
 
 	/**

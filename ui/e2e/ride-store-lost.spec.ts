@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
 import { fakeSensors, makeRider, newRider, onDevice, seconds, signOut, status, workerActive } from './ride';
 
@@ -9,11 +9,15 @@ test.use({ extraHTTPHeaders: ownAddress('ride-store-lost') });
 
 const first = newRider();
 const second = newRider();
+const third = newRider();
+const fourth = newRider();
 
 test.beforeAll(async ({ browser }) => {
 	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('ride-store-lost') });
 	await makeRider(context, first, true);
 	await makeRider(context, second, true);
+	await makeRider(context, third, true);
+	await makeRider(context, fourth, true);
 	await context.close();
 });
 
@@ -73,4 +77,72 @@ test('a ride whose upload is refused as another person\'s stops, and is offered 
 	expect(held.samples.map((s) => s.i).sort((a, b) => a - b)).toEqual([...Array(kept).keys()]);
 	await page.getByRole('button', { name: 'Resume', exact: true }).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
+});
+
+type Held = { watching: number; cleared: number; locks: number; released: number };
+
+/** A geolocation and a wake lock that count what the page holds, every page of context. */
+async function countHeld(context: BrowserContext) {
+	await context.addInitScript(() => {
+		const held = { watching: 0, cleared: 0, locks: 0, released: 0 };
+		(window as { __held?: unknown }).__held = held;
+		Object.defineProperty(navigator, 'geolocation', {
+			value: {
+				watchPosition: () => ++held.watching,
+				clearWatch: () => void held.cleared++,
+				getCurrentPosition: () => undefined
+			}
+		});
+		Object.defineProperty(navigator, 'wakeLock', {
+			value: {
+				request: async () => {
+					held.locks++;
+					const sentinel = {
+						released: false,
+						release: async () => {
+							sentinel.released = true;
+							held.released++;
+						},
+						addEventListener: () => undefined,
+						removeEventListener: () => undefined
+					};
+					return sentinel;
+				}
+			}
+		});
+	});
+}
+
+const held = (page: Page) => page.evaluate(() => (window as unknown as { __held: Held }).__held);
+
+test('a paused ride whose store is left lets go of GPS and the wake lock', async ({ page, context }) => {
+	await fakeSensors(context, { wheelRevsPerS: 4, hr: 130 });
+	await countHeld(context);
+	await page.clock.install();
+	await signIn(page, third);
+	await workerActive(page);
+	await expect(status(page, 'Synced')).toBeVisible();
+	await page.goto('/ride');
+	await page.getByRole('radio', { name: /^Route/ }).check();
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect(status(page, 'Synced')).toBeVisible();
+	await page.route('**/offline/identity', (route) => route.abort('failed'));
+	await seconds(page, 10);
+	expect(await held(page)).toMatchObject({ watching: 1, cleared: 0, locks: 1, released: 0 });
+
+	const other = await context.newPage();
+	await signOut(other.request);
+	await signIn(other, fourth);
+	await expect(status(other, 'Synced')).toBeVisible();
+
+	// Pausing seals a chunk; its upload goes under the fourth person's session and is refused, and the kit leaves the
+	// store. A paused recorder writes nothing more, so only the store being left can tell it.
+	const refused = page.waitForResponse((r) => r.url().endsWith('/offline/outbox') && r.status() === 409);
+	await page.getByRole('button', { name: 'Pause', exact: true }).click();
+	await refused;
+	await expect(heading(page, 'Sign in needs a connection')).toBeVisible();
+	await expect.poll(() => held(page)).toMatchObject({ cleared: 1, released: 1 });
+	await signOut(other.request);
+	await other.close();
 });
