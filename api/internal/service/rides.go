@@ -32,6 +32,8 @@ func (s *Service) refusal(ctx context.Context, op string, err error) error {
 		return rpc.Refuse(connect.CodeNotFound, "ride_not_found")
 	case errors.Is(err, store.ErrChunkConflict):
 		return rpc.Refuse(connect.CodeFailedPrecondition, "chunk_conflict")
+	case errors.Is(err, store.ErrRideFinished):
+		return rpc.Refuse(connect.CodeFailedPrecondition, "ride_finished")
 	case errors.Is(err, store.ErrMissingChunks):
 		return rpc.Refuse(connect.CodeFailedPrecondition, "missing_chunks", rpc.WithField("chunk_count"))
 	case errors.As(err, &refused):

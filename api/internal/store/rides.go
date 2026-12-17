@@ -27,6 +27,8 @@ var (
 	ErrChunkConflict = errors.New("store: chunk stored with other content")
 	// ErrMissingChunks: a seq below FinishRideTx's chunk count is absent.
 	ErrMissingChunks = errors.New("store: chunks missing")
+	// ErrRideFinished: the ride is finished and the call would change it.
+	ErrRideFinished = errors.New("store: ride finished")
 )
 
 const (
@@ -75,48 +77,67 @@ func CreateRideTx(ctx context.Context, tx *sql.Tx, userID string, r *trackstandv
 	return nil
 }
 
-// ownRide returns the caller's ride's settings, or ErrRideNotFound.
-func ownRide(ctx context.Context, q Querier, userID, rideID string) (*trackstandv1.RideSettings, error) {
-	var owner string
-	var b []byte
-	err := q.QueryRowContext(ctx, `SELECT user_id, settings FROM rides WHERE id = ?`, rideID).Scan(&owner, &b)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && owner != userID) {
-		return nil, ErrRideNotFound
-	}
-	if err != nil {
-		return nil, err
-	}
-	settings := &trackstandv1.RideSettings{}
-	if err := proto.Unmarshal(b, settings); err != nil {
-		return nil, err
-	}
-	return settings, nil
+// ownedRide is what the write functions need of the caller's ride.
+type ownedRide struct {
+	settings   *trackstandv1.RideSettings
+	finished   bool
+	chunkCount uint32
+	summary    []byte
 }
 
-// AppendChunkTx stores one chunk of the caller's ride. A (ride, seq) already stored with the same samples succeeds.
-func AppendChunkTx(ctx context.Context, tx *sql.Tx, userID, rideID string, seq uint32, samples []*trackstandv1.Sample) error {
-	if _, err := ownRide(ctx, tx, userID, rideID); err != nil {
-		return fmt.Errorf("store: append chunk: %w", err)
+// ownRide returns the caller's ride, or ErrRideNotFound.
+func ownRide(ctx context.Context, q Querier, userID, rideID string) (ownedRide, error) {
+	var owner, status string
+	var b, sum []byte
+	var chunkCount sql.NullInt64
+	err := q.QueryRowContext(ctx, `SELECT user_id, settings, status, chunk_count, summary FROM rides WHERE id = ?`, rideID).
+		Scan(&owner, &b, &status, &chunkCount, &sum)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && owner != userID) {
+		return ownedRide{}, ErrRideNotFound
 	}
-	payload, err := ridecodec.Encode(samples)
+	if err != nil {
+		return ownedRide{}, err
+	}
+	r := ownedRide{settings: &trackstandv1.RideSettings{}, finished: status == statusFinished,
+		chunkCount: uint32(chunkCount.Int64), summary: sum}
+	if err := proto.Unmarshal(b, r.settings); err != nil {
+		return ownedRide{}, err
+	}
+	return r, nil
+}
+
+// AppendChunkTx stores one chunk of the caller's ride. A (ride, seq) already stored with the same samples succeeds;
+// a finished ride takes nothing else (ErrRideFinished).
+func AppendChunkTx(ctx context.Context, tx *sql.Tx, userID, rideID string, seq uint32, samples []*trackstandv1.Sample) error {
+	ride, err := ownRide(ctx, tx, userID, rideID)
 	if err != nil {
 		return fmt.Errorf("store: append chunk: %w", err)
 	}
 	hash := ridecodec.Hash(samples)
-	res, err := tx.ExecContext(ctx, `INSERT INTO ride_chunks (ride_id, seq, first_t, last_t, sample_count, payload, content_hash)
-		VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (ride_id, seq) DO NOTHING`,
-		rideID, seq, samples[0].GetTMs(), samples[len(samples)-1].GetTMs(), len(samples), payload, hash[:])
-	if err != nil {
-		return fmt.Errorf("store: append chunk: %w", err)
-	}
-	if n, err := res.RowsAffected(); err != nil {
-		return fmt.Errorf("store: append chunk: %w", err)
-	} else if n == 1 {
-		return nil
+	if !ride.finished {
+		payload, err := ridecodec.Encode(samples)
+		if err != nil {
+			return fmt.Errorf("store: append chunk: %w", err)
+		}
+		res, err := tx.ExecContext(ctx, `INSERT INTO ride_chunks (ride_id, seq, first_t, last_t, sample_count, payload, content_hash)
+			VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (ride_id, seq) DO NOTHING`,
+			rideID, seq, samples[0].GetTMs(), samples[len(samples)-1].GetTMs(), len(samples), payload, hash[:])
+		if err != nil {
+			return fmt.Errorf("store: append chunk: %w", err)
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return fmt.Errorf("store: append chunk: %w", err)
+		} else if n == 1 {
+			return nil
+		}
 	}
 	var storedHash, storedPayload []byte
-	if err := tx.QueryRowContext(ctx, `SELECT content_hash, payload FROM ride_chunks WHERE ride_id = ? AND seq = ?`,
-		rideID, seq).Scan(&storedHash, &storedPayload); err != nil {
+	err = tx.QueryRowContext(ctx, `SELECT content_hash, payload FROM ride_chunks WHERE ride_id = ? AND seq = ?`,
+		rideID, seq).Scan(&storedHash, &storedPayload)
+	if errors.Is(err, sql.ErrNoRows) && ride.finished {
+		return ErrRideFinished
+	}
+	if err != nil {
 		return fmt.Errorf("store: append chunk: %w", err)
 	}
 	if bytes.Equal(storedHash, hash[:]) {
@@ -130,15 +151,29 @@ func AppendChunkTx(ctx context.Context, tx *sql.Tx, userID, rideID string, seq u
 	if proto.Equal(&trackstandv1.AppendRideChunkRequest{Samples: stored}, &trackstandv1.AppendRideChunkRequest{Samples: samples}) {
 		return nil
 	}
+	if ride.finished {
+		return ErrRideFinished
+	}
 	return ErrChunkConflict
 }
 
 // FinishRideTx finishes the caller's ride: its summary is computed from chunks 0..chunkCount-1 under the ride's
-// stored settings. finish_known_at keeps an earlier value (EndLive may have set it).
+// stored settings. finish_known_at keeps an earlier value (EndLive may have set it). Finishing a finished ride with
+// its stored chunk count changes nothing and returns the stored summary; another count is ErrRideFinished.
 func FinishRideTx(ctx context.Context, tx *sql.Tx, userID, rideID string, chunkCount uint32, endedAt, now time.Time) (*trackstandv1.RideSummary, error) {
-	settings, err := ownRide(ctx, tx, userID, rideID)
+	ride, err := ownRide(ctx, tx, userID, rideID)
 	if err != nil {
 		return nil, fmt.Errorf("store: finish ride: %w", err)
+	}
+	if ride.finished {
+		if chunkCount != ride.chunkCount {
+			return nil, ErrRideFinished
+		}
+		stored := &trackstandv1.RideSummary{}
+		if err := proto.Unmarshal(ride.summary, stored); err != nil {
+			return nil, fmt.Errorf("store: finish ride: %w", err)
+		}
+		return stored, nil
 	}
 	var present uint32
 	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM ride_chunks WHERE ride_id = ? AND seq < ?`,
@@ -152,7 +187,7 @@ func FinishRideTx(ctx context.Context, tx *sql.Tx, userID, rideID string, chunkC
 	if err != nil {
 		return nil, fmt.Errorf("store: finish ride: %w", err)
 	}
-	sum := summary.Compute(samples, settings)
+	sum := summary.Compute(samples, ride.settings)
 	b, err := marshal.Marshal(sum)
 	if err != nil {
 		return nil, fmt.Errorf("store: finish ride: %w", err)

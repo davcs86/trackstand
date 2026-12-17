@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -601,5 +602,100 @@ func TestStoreFailureIsLoggedNotLeaked(t *testing.T) {
 	}
 	if strings.Contains(logged, "a private ride name") || strings.Contains(logged, r.GetId()) {
 		t.Fatalf("the log carries request content:\n%s", logged)
+	}
+}
+
+// finishedRide records 90 s (two chunks) and finishes it.
+func (e env) finishedRide(t *testing.T, token string) (*apiv1.CreateRideRequest, uint32) {
+	t.Helper()
+	r := newRide(t, time.Now().Add(-time.Hour))
+	chunks := e.record(t, token, r, 90)
+	if err := e.finish(t, token, r.GetId(), chunks, time.Now().Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	return r, chunks
+}
+
+type rideState struct {
+	endedAt, knownAt, chunkCount int64
+	summary                      []byte
+	chunks                       int
+}
+
+func (e env) rideState(t *testing.T, rideID string) rideState {
+	t.Helper()
+	var st rideState
+	if err := e.db.Reader().QueryRow(`SELECT ended_at, finish_known_at, chunk_count, summary FROM rides WHERE id = ?`, rideID).
+		Scan(&st.endedAt, &st.knownAt, &st.chunkCount, &st.summary); err != nil {
+		t.Fatal(err)
+	}
+	st.chunks = e.count(t, `SELECT count(*) FROM ride_chunks WHERE ride_id = ?`, rideID)
+	return st
+}
+
+func TestAppendNewSeqToFinishedRideIsRefused(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r, chunks := e.finishedRide(t, token)
+	before := e.rideState(t, r.GetId())
+	ctx := context.Background()
+	for _, seq := range []uint32{chunks, chunks + 5} {
+		_, err := e.client.AppendRideChunk(ctx, keyed(token, newID(t),
+			&apiv1.AppendRideChunkRequest{RideId: r.GetId(), Seq: seq, Samples: samples(int(seq)*60, 60)}))
+		wantRefusal(t, err, connect.CodeFailedPrecondition, "ride_finished")
+	}
+	// Different content under a stored seq is refused as finished too.
+	other := samples(0, 60)
+	other[0].Hr = proto.Uint32(181)
+	_, err := e.client.AppendRideChunk(ctx, keyed(token, newID(t), &apiv1.AppendRideChunkRequest{RideId: r.GetId(), Seq: 0, Samples: other}))
+	wantRefusal(t, err, connect.CodeFailedPrecondition, "ride_finished")
+	if after := e.rideState(t, r.GetId()); after.chunks != before.chunks {
+		t.Fatalf("%d chunks, want %d", after.chunks, before.chunks)
+	}
+}
+
+func TestAppendIdenticalChunkToFinishedRideSucceeds(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r, _ := e.finishedRide(t, token)
+	ctx := context.Background()
+	again := &apiv1.AppendRideChunkRequest{RideId: r.GetId(), Seq: 1, Samples: samples(60, 30)}
+	if _, err := e.client.AppendRideChunk(ctx, keyed(token, newID(t), again)); err != nil {
+		t.Fatalf("same hash: %v", err)
+	}
+	if _, err := e.db.Writer().Exec(`UPDATE ride_chunks SET content_hash = zeroblob(32)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.client.AppendRideChunk(ctx, keyed(token, newID(t), again)); err != nil {
+		t.Fatalf("equal samples under a different stored hash: %v", err)
+	}
+	if n := e.count(t, `SELECT count(*) FROM ride_chunks`); n != 2 {
+		t.Fatalf("%d chunks, want 2", n)
+	}
+}
+
+func TestFinishAgainWithOtherCountIsRefused(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r, chunks := e.finishedRide(t, token)
+	before := e.rideState(t, r.GetId())
+	for _, count := range []uint32{chunks - 1, chunks + 1} {
+		wantRefusal(t, e.finish(t, token, r.GetId(), count, time.Now()), connect.CodeFailedPrecondition, "ride_finished")
+	}
+	if after := e.rideState(t, r.GetId()); !reflect.DeepEqual(after, before) {
+		t.Fatalf("ride changed: %+v, was %+v", after, before)
+	}
+}
+
+func TestFinishAgainWithSameCountChangesNothing(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r, chunks := e.finishedRide(t, token)
+	before := e.rideState(t, r.GetId())
+	if err := e.finish(t, token, r.GetId(), chunks, time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if after := e.rideState(t, r.GetId()); !reflect.DeepEqual(after, before) {
+		t.Fatalf("ride changed: %+v, was %+v", after, before)
 	}
 }
