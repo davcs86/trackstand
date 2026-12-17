@@ -120,7 +120,7 @@ test.describe('tiles', () => {
 	});
 
 	test('a tile shows its figure while its source gives one', () => {
-		const f = figures([{ speed: 8, distance: 520, hr: 140, cadence: 90, power: 200, alt: 12 }], { distanceM: 520, ascentM: 7 });
+		const f = figures([{ speed: 8, distance: 520, hr: 140, cadence: 90, power: 200, alt: 12 }], { distanceM: 520, hasDistance: true, ascentM: 7, hasAscent: true });
 		const at = (kind: TileKind) => tileShown(kind, ctx(f));
 		expect(at(SPEED)).toEqual({ show: 'value', value: '28.8 km/h' });
 		expect(at(DISTANCE)).toEqual({ show: 'value', value: '0.52 km' });
@@ -133,7 +133,7 @@ test.describe('tiles', () => {
 		expect(at(TileKind.RIDE_TIME)).toEqual({ show: 'value', value: '0:01:05' });
 	});
 
-	test("a tile whose source is absent shows the missing source's name, never the last number", () => {
+	test("a reading whose source is absent shows the missing source's name, never the last number", () => {
 		// Heart rate, cadence and power were there a second ago; the newest sample has none of them.
 		const f = figures([{ speed: 8, hr: 140, cadence: 90, power: 200 }, { speed: 8 }]);
 		expect(tileShown(HEART_RATE, ctx(f))).toEqual({ show: 'missing', source: 'Heart rate sensor' });
@@ -141,12 +141,39 @@ test.describe('tiles', () => {
 		expect(tileShown(CADENCE, ctx(f))).toEqual({ show: 'missing', source: 'Cadence sensor' });
 		expect(tileShown(POWER, ctx(f))).toEqual({ show: 'missing', source: 'Power meter' });
 		expect(tileShown(POWER_3S, ctx(f))).toEqual({ show: 'missing', source: 'Power meter' });
-		expect(tileShown(DISTANCE, ctx(f))).toEqual({ show: 'missing', source: 'Speed sensor' });
-		expect(tileShown(ASCENT, ctx(f))).toEqual({ show: 'missing', source: 'GPS' });
 		expect(tileShown(TRACK, ctx(f))).toEqual({ show: 'missing', source: 'GPS' });
 		const none = figures([{}]);
 		expect(tileShown(SPEED, ctx(none))).toEqual({ show: 'missing', source: 'Speed sensor' });
 		expect(tileShown(SPEED, ctx(none, { rideKind: RideKind.ROUTE }))).toEqual({ show: 'missing', source: 'GPS' });
+	});
+
+	test('a dropout mid-ride: the ride figures stay, the readings dash', () => {
+		// The wheel sensor gave speed and distance, then went silent; so did the GPS altitude.
+		const f = figures([{ speed: 8, distance: 500, alt: 10 }, { speed: 10, distance: 510, alt: 20 }, {}], {
+			distanceM: 510,
+			hasDistance: true,
+			avgSpeed: 9,
+			maxSpeed: 10,
+			ascentM: 10,
+			hasAscent: true,
+			movingS: 2
+		});
+		expect(tileShown(SPEED, ctx(f))).toEqual({ show: 'missing', source: 'Speed sensor' });
+		expect(tileShown(DISTANCE, ctx(f))).toEqual({ show: 'value', value: '0.51 km' });
+		expect(tileShown(TileKind.AVG_SPEED, ctx(f))).toEqual({ show: 'value', value: '32.4 km/h' });
+		expect(tileShown(TileKind.MAX_SPEED, ctx(f))).toEqual({ show: 'value', value: '36.0 km/h' });
+		expect(tileShown(ASCENT, ctx(f))).toEqual({ show: 'value', value: '10 m' });
+		expect(tileShown(TileKind.MOVING_TIME, ctx(f))).toEqual({ show: 'value', value: '0:00:02' });
+	});
+
+	test('a ride that never had a source dashes its ride figures too', () => {
+		// A static ride with heart rate only: no wheel source, no altitude, ever.
+		const f = figures([{ hr: 120 }, { hr: 121 }]);
+		for (const kind of [DISTANCE, TileKind.AVG_SPEED, TileKind.MAX_SPEED])
+			expect(tileShown(kind, ctx(f))).toEqual({ show: 'missing', source: 'Speed sensor' });
+		expect(tileShown(ASCENT, ctx(f))).toEqual({ show: 'missing', source: 'GPS' });
+		expect(tileShown(TileKind.RIDE_TIME, ctx(f))).toEqual({ show: 'value', value: '0:01:05' });
+		expect(tileShown(TileKind.MOVING_TIME, ctx(f))).toEqual({ show: 'value', value: '0:00:00' });
 	});
 
 	test('3 s power is the mean of the newest three samples with power', () => {

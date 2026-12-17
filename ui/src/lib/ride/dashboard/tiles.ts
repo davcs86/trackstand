@@ -1,5 +1,7 @@
-// What each dashboard tile shows (design § 8), from the recorder's live figures: pure, no DOM. A tile whose source
-// is absent from the newest sample shows a dash and the missing source's name, never a number from before it went.
+// What each dashboard tile shows (design § 8), from the recorder's live figures: pure, no DOM. A reading (speed, heart
+// rate and zone, cadence, power, 3 s power) whose source is absent from the newest sample shows a dash and the missing
+// source's name, never a number from before it went. A ride figure (distance, average and maximum speed, ascent) keeps
+// its value so far through a dropout, and shows the dash only while the ride has never had its source.
 import { TileKind, TileSize } from '../../gen/trackstand/v1/profile_pb';
 import { RideKind, type Sample } from '../../gen/trackstand/v1/rides_pb';
 import type { LiveFigures } from '../recorder';
@@ -91,6 +93,8 @@ function zoneWords(floors: number[], hr: number): string {
 	return z === 0 ? 'Below zone 1' : `Zone ${z}`;
 }
 
+const hadSpeed = (samples: readonly Sample[]) => samples.some((x) => x.speed != null);
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function tileShown(kind: TileKind, ctx: TileContext): TileShown {
@@ -103,11 +107,11 @@ export function tileShown(kind: TileKind, ctx: TileContext): TileShown {
 		case TileKind.SPEED:
 			return s?.speed == null ? missing(speedSource) : value(formatSpeed(s.speed, units));
 		case TileKind.AVG_SPEED:
-			return s?.speed == null ? missing(speedSource) : value(formatSpeed(sum.avgSpeed, units));
+			return !hadSpeed(figures.samples) ? missing(speedSource) : value(formatSpeed(sum.avgSpeed, units));
 		case TileKind.MAX_SPEED:
-			return s?.speed == null ? missing(speedSource) : value(formatSpeed(sum.maxSpeed, units));
+			return !hadSpeed(figures.samples) ? missing(speedSource) : value(formatSpeed(sum.maxSpeed, units));
 		case TileKind.DISTANCE:
-			return s?.distance == null ? missing(speedSource) : value(formatDistance(sum.distanceM, units));
+			return !sum.hasDistance ? missing(speedSource) : value(formatDistance(sum.distanceM, units));
 		case TileKind.RIDE_TIME:
 			return value(formatDuration(figures.elapsedMs / 1000));
 		case TileKind.MOVING_TIME:
@@ -127,7 +131,7 @@ export function tileShown(kind: TileKind, ctx: TileContext): TileShown {
 		case TileKind.POWER_3S:
 			return s?.power == null ? missing('Power meter') : value(`${power3s(figures.samples)} W`);
 		case TileKind.ASCENT:
-			return s?.alt == null ? missing('GPS') : value(formatAscent(sum.ascentM, units));
+			return !sum.hasAscent ? missing('GPS') : value(formatAscent(sum.ascentM, units));
 		case TileKind.TRACK: {
 			const points = trackPoints(figures.samples);
 			return points.length === 0 ? missing('GPS') : { show: 'track', points };
