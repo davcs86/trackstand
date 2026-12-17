@@ -24,6 +24,7 @@
 <div>
   <button id="add">Add sensor</button>
   <button id="copy">Copy results</button>
+  <button id="fallback" hidden>Filtered picker failed: try unfiltered</button>
 </div>
 <label><input type="checkbox" id="unfiltered"> Use the unfiltered picker only (Bluefy: the filtered one fails)</label>
 <label><input type="checkbox" id="auto" checked> Reconnect automatically after a drop (retry after 1, 2, 4, 8, 16, 30 s)</label>
@@ -60,6 +61,7 @@ or switch app) for about 2 minutes and come back.</p>
     devices: [],
     visibility: [],
     tickGaps: [],
+    series: [],
     errors: []
   };
   var devs = []; // runtime state, parallel to results.devices
@@ -133,7 +135,12 @@ or switch app) for about 2 minutes and come back.</p>
     var dv = ev.target.value;
     var rel = Math.round(t - s._t0);
     c.count++;
+    d.secCount++;
     d.lastNotifAt = t;
+    if (d.pendingDrop && s.n > d.pendingDrop.session) {
+      d.pendingDrop.reconnectedAfterMs = Math.round(t - d.pendingDrop._dropAt);
+      d.pendingDrop = null;
+    }
     var sec = Math.floor(rel / 1000);
     if (sec < HIST_SECONDS) c.perSecond[sec]++;
     var h = { tMs: rel, hex: hex(dv) };
@@ -145,8 +152,18 @@ or switch app) for about 2 minutes and come back.</p>
     if (document.visibilityState === 'hidden') c.whileHidden++;
   }
 
-  async function setup(d) {
-    var server = await d.dev.gatt.connect();
+  async function setup(d, timing) {
+    var c0 = performance.now();
+    var server;
+    try {
+      server = await d.dev.gatt.connect();
+    } finally {
+      if (timing) {
+        timing.connectStartMs = Math.round(c0 - t0);
+        timing.connectEndMs = Math.round(performance.now() - t0);
+        timing.connectMs = Math.round(performance.now() - c0);
+      }
+    }
     var s = newSession(d);
     var found = [];
     for (var i = 0; i < SPECS.length; i++) {
@@ -206,8 +223,11 @@ or switch app) for about 2 minutes and come back.</p>
       msSinceLastNotification: d.lastNotifAt ? Math.round(at - d.lastNotifAt) : null,
       hiddenAtEvent: document.visibilityState === 'hidden',
       attempts: [],
+      connectedAfterMs: null,
       reconnectedAfterMs: null
     };
+    drop._dropAt = at;
+    d.pendingDrop = drop;
     d.rec.drops.push(drop);
     endSession(d);
     log(d.rec.name + ' gattserverdisconnected' + (drop.msFromMark !== null ? ' ' + drop.msFromMark + 'ms after Mark' : ''));
@@ -223,9 +243,9 @@ or switch app) for about 2 minutes and come back.</p>
       var a = { delayS: BACKOFF_S[i], atMs: now(), ok: false, error: null };
       drop.attempts.push(a);
       try {
-        await setup(d);
+        await setup(d, a);
         a.ok = true;
-        drop.reconnectedAfterMs = Math.round(performance.now() - dropAt);
+        drop.connectedAfterMs = Math.round(t0 + a.connectEndMs - dropAt);
         break;
       } catch (e) {
         a.error = describe(e);
@@ -242,9 +262,12 @@ or switch app) for about 2 minutes and come back.</p>
     var a = { delayS: 0, manual: true, atMs: now(), ok: false, error: null };
     drop.attempts.push(a);
     try {
-      await setup(d);
+      await setup(d, a);
       a.ok = true;
-      drop.reconnectedAfterMs = drop.eventAtMs !== undefined ? now() - drop.eventAtMs : null;
+      if (drop._dropAt) {
+        drop.connectedAfterMs = Math.round(t0 + a.connectEndMs - drop._dropAt);
+        d.pendingDrop = drop;
+      }
     } catch (e) {
       a.error = describe(e);
       log(d.rec.name + ' manual reconnect failed: ' + a.error.name + ' ' + a.error.message);
@@ -255,38 +278,44 @@ or switch app) for about 2 minutes and come back.</p>
   var FILTERS = SPECS.map(function (s) { return { services: [s.svc] }; });
   var OPTIONAL = SPECS.map(function (s) { return s.svc; });
 
-  async function pick() {
-    var rec = { atMs: now(), tries: [] };
-    results.pickers.push(rec);
-    var dev = null;
-    if (!$('unfiltered').checked) {
-      try {
-        dev = await bt.requestDevice({ filters: FILTERS });
-        rec.tries.push({ kind: 'filtered', ok: true, name: dev.name || null });
-      } catch (e) {
-        rec.tries.push({ kind: 'filtered', ok: false, error: describe(e) });
-        log('filtered picker failed: ' + describe(e).name + ' ' + describe(e).message + '; trying unfiltered');
-      }
-    }
-    if (!dev) {
-      try {
-        dev = await bt.requestDevice({ acceptAllDevices: true, optionalServices: OPTIONAL });
-        rec.tries.push({ kind: 'unfiltered', ok: true, name: dev.name || null });
-      } catch (e2) {
-        rec.tries.push({ kind: 'unfiltered', ok: false, error: describe(e2) });
-        log('unfiltered picker failed: ' + describe(e2).name + ' ' + describe(e2).message);
-      }
-    }
-    return dev;
+  function isCancel(e) {
+    var de = describe(e);
+    return de.name === 'NotFoundError' && /cancel/i.test(de.message);
   }
 
-  async function addSensor() {
-    var dev = await pick();
+  async function pick(forceUnfiltered) {
+    var rec = { atMs: now(), tries: [] };
+    results.pickers.push(rec);
+    var unfiltered = forceUnfiltered || $('unfiltered').checked;
+    $('fallback').hidden = true;
+    try {
+      var dev = unfiltered
+        ? await bt.requestDevice({ acceptAllDevices: true, optionalServices: OPTIONAL })
+        : await bt.requestDevice({ filters: FILTERS });
+      rec.tries.push({ kind: unfiltered ? 'unfiltered' : 'filtered', ok: true, name: dev.name || null });
+      return dev;
+    } catch (e) {
+      var de = describe(e);
+      var t = { kind: unfiltered ? 'unfiltered' : 'filtered', ok: false, error: de };
+      if (isCancel(e)) {
+        t.cancelled = true;
+        log((unfiltered ? 'unfiltered' : 'filtered') + ' picker cancelled');
+      } else {
+        log(t.kind + ' picker failed: ' + de.name + ' ' + de.message);
+        if (!unfiltered) $('fallback').hidden = false;
+      }
+      rec.tries.push(t);
+      return null;
+    }
+  }
+
+  async function addSensor(forceUnfiltered) {
+    var dev = await pick(forceUnfiltered);
     if (!dev) return;
     var existing = devs.filter(function (d) { return d.dev.id === dev.id; })[0];
     if (existing) { log(existing.rec.name + ' is already in the list'); return; }
     var d = {
-      dev: dev, session: null, lastNotifAt: 0, markAt: 0, expected: false, looping: false,
+      dev: dev, session: null, lastNotifAt: 0, secCount: 0, pendingDrop: null, markAt: 0, expected: false, looping: false,
       rec: { id: dev.id, name: dev.name || '(no name)', addedAtMs: now(), services: [], sessions: [], drops: [] }
     };
     devs.push(d);
@@ -338,6 +367,17 @@ or switch app) for about 2 minutes and come back.</p>
       results.tickGaps.push({ atMs: now(), gapMs: Math.round(gap), visible: document.visibilityState });
       log('timer gap ' + Math.round(gap) + 'ms');
     }
+  }, 1000);
+
+  // page-relative 1 Hz series: devices connected at once and notifications per device in that second
+  setInterval(function () {
+    var per = {}, n = 0;
+    devs.forEach(function (d, i) {
+      if (d.session) n++;
+      per[i + ':' + d.rec.name] = d.secCount;
+      d.secCount = 0;
+    });
+    results.series.push({ atMs: now(), connectedCount: n, visible: document.visibilityState, perDevice: per });
   }, 1000);
 
   // ---- rendering
@@ -418,12 +458,14 @@ or switch app) for about 2 minutes and come back.</p>
     }
   }
 
-  $('add').addEventListener('click', function () {
-    addSensor().catch(function (e) {
+  function onAdd(forceUnfiltered) {
+    addSensor(forceUnfiltered).catch(function (e) {
       results.errors.push({ atMs: now(), where: 'addSensor', error: describe(e) });
       log('add sensor: ' + describe(e).name + ' ' + describe(e).message);
     });
-  });
+  }
+  $('add').addEventListener('click', function () { onAdd(false); });
+  $('fallback').addEventListener('click', function () { onAdd(true); });
   $('copy').addEventListener('click', function () { copyResults(); });
   window.addEventListener('error', function (ev) {
     results.errors.push({ atMs: now(), where: 'window.onerror', error: describe(ev.error || ev.message) });
