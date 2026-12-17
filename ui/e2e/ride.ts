@@ -175,3 +175,48 @@ export const refuseCreateRide = (page: Page) =>
 		});
 		db.close();
 	});
+
+export type SeedSample = {
+	t_ms: number;
+	lat?: number;
+	lon?: number;
+	speed?: number;
+	distance?: number;
+	hr?: number;
+	cadence?: number;
+	power?: number;
+	gap?: boolean;
+};
+
+/** A finished ride made on the server through the outbox route: its samples in chunks of 60. Returns the ride's id. */
+export async function seedRide(
+	request: APIRequestContext,
+	ride: { kind: 'RIDE_KIND_STATIC' | 'RIDE_KIND_ROUTE'; startedAt: string; name?: string; samples: SeedSample[] }
+) {
+	const rideId = id();
+	const chunks = Math.ceil(ride.samples.length / 60);
+	const last = ride.samples.at(-1)?.t_ms ?? 0;
+	await upload(request, [
+		{
+			method: 'CreateRide',
+			body: {
+				id: rideId,
+				kind: ride.kind,
+				started_at: ride.startedAt,
+				name: ride.name ?? '',
+				settings: { wheel_mm: WHEEL_MM, zone_floors: [95, 114, 133, 152, 171] }
+			}
+		}
+	]);
+	for (let seq = 0; seq < chunks; seq++)
+		await upload(request, [
+			{ method: 'AppendRideChunk', body: { ride_id: rideId, seq, samples: ride.samples.slice(seq * 60, seq * 60 + 60) } }
+		]);
+	await upload(request, [
+		{
+			method: 'FinishRide',
+			body: { ride_id: rideId, chunk_count: chunks, ended_at: new Date(Date.parse(ride.startedAt) + last).toISOString() }
+		}
+	]);
+	return rideId;
+}
