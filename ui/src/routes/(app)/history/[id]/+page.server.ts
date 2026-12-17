@@ -4,6 +4,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { Units } from '../../../../lib/gen/trackstand/v1/profile_pb.js';
 import { RideStatus } from '../../../../lib/gen/trackstand/v1/rides_pb.js';
 import { rides } from '../../../../lib/server/json.js';
+import { mapTileUrl } from '../../../../lib/server/map.js';
 import type { Actions, PageServerLoad } from './$types';
 
 // The API's ride id pattern: anything else cannot be a ride, and is not asked about.
@@ -17,6 +18,8 @@ function rideId(id: string): string {
 
 export const load: PageServerLoad = async (event) => {
 	const id = rideId(event.params.id);
+	// The tile server must see the site's origin as the Referer, never this page's path (design § 7).
+	event.setHeaders({ 'referrer-policy': 'strict-origin-when-cross-origin' });
 	let got: Awaited<ReturnType<ReturnType<typeof rides>['getRide']>>;
 	let profile: Awaited<ReturnType<ReturnType<typeof rides>['getProfile']>>;
 	try {
@@ -59,6 +62,7 @@ export const load: PageServerLoad = async (event) => {
 					}
 				: undefined,
 		chart: got.chart.map((p) => ({ t: p.tS, speed: p.speed, hr: p.hr, cadence: p.cadence, power: p.power })),
+		tileUrl: mapTileUrl(),
 		track: got.track.map((p) => ({ lat: p.lat, lon: p.lon, breakBefore: p.breakBefore }))
 	};
 };

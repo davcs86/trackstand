@@ -3,7 +3,7 @@
 	import { AlertDialog, Alert, Button, Card, Field, Input, PageHeader } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../../lib/app.js';
 	import Chart from '../../../../lib/components/Chart.svelte';
-	import TrackLine from '../../../../lib/components/TrackLine.svelte';
+	import TrackMap from '../../../../lib/components/TrackMap.svelte';
 	import { RideKind } from '../../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { kindWord, whenUtc } from '../../../../lib/ride/history.js';
 	import { formatDistance, formatDuration, formatSpeed } from '../../../../lib/ride/units.js';
@@ -80,7 +80,7 @@
 		{#if data.kind === RideKind.ROUTE && data.track.length > 0}
 			<Card.Root tier="summary">
 				<Card.Header><Card.Title level={2}>Track</Card.Title></Card.Header>
-				<Card.Content><TrackLine points={data.track} {units} /></Card.Content>
+				<Card.Content><TrackMap points={data.track} {units} tileUrl={data.tileUrl} /></Card.Content>
 			</Card.Root>
 		{/if}
 

@@ -65,6 +65,9 @@ test.beforeAll(async ({ browser }) => {
 	await context.close();
 });
 
+// The ride page asks for map tiles when online; the real tile server is never called (design § 7).
+test.beforeEach(({ page }) => page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 404 })));
+
 const main = (page: Page) => page.getByRole('main');
 const heading = (page: Page, name: string, level = 1) => page.getByRole('heading', { level, name, exact: true });
 
