@@ -474,3 +474,77 @@ test('pruneFinished keeps the 20 newest uploaded rides and every ride not upload
 	const left = (await store.list<RideRow>('rides')).map((r) => r.startedAt - T0).sort((a, b) => a - b);
 	expect(left).toEqual([-2000, -1000, ...Array.from({ length: 20 }, (_, i) => (i + 3) * 1000)]);
 });
+
+test('a wheel sensor back from a drop another source covered adds nothing for the drop (GPS, then a power meter)', async () => {
+	const v = 3 * CIRC; // the true speed throughout: 3 wheel revolutions a second
+	const drop = (): ScriptStep[] => [
+		...revScript({ fromMs: 0, toMs: 19_000, revsPerS: 3, part: 'wheel' }),
+		[T0 + 19_500, 'drop'],
+		[T0 + 39_500, 'return'],
+		...revScript({ fromMs: 0, toMs: 60_000, revsPerS: 3, part: 'wheel' }).filter(([t]) => t >= T0 + 40_000)
+	];
+	// Route ride: GPS covers the drop.
+	const gps = new FakeGps(gpsScript([{ fromMs: 0, toMs: 60_000, speed: v }]));
+	const a = setup({ sensors: [new FakeSensor('w', 'Wheel', 'csc', drop())], gps, autoPause: false });
+	const idA = await a.rec.start(RideKind.ROUTE, '');
+	await a.clock.advance(60_000);
+	await a.rec.finish();
+	const da = decode(await samplesOf(a.store, idA)).at(-1)!.distance!;
+	expect(Math.abs(da - 60 * v), `route: ${da} m`).toBeLessThanOrEqual(1.5 * v);
+
+	// Static ride: a power meter's wheel covers the drop.
+	const pm = new FakeSensor('p', 'Power', 'power', revScript({ fromMs: 0, toMs: 60_000, revsPerS: 3, part: 'wheel', hz: 2048 }));
+	const b = setup({ sensors: [new FakeSensor('w', 'Wheel', 'csc', drop()), pm] });
+	const idB = await b.rec.start(RideKind.STATIC, '');
+	await b.clock.advance(60_000);
+	await b.rec.finish();
+	const db = decode(await samplesOf(b.store, idB)).at(-1)!.distance!;
+	expect(Math.abs(db - 60 * v), `static: ${db} m`).toBeLessThanOrEqual(1.5 * v);
+});
+
+test('a double Start tap starts one ride with one timer', async () => {
+	const { store, clock, rec } = setup({ sensors: [new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 10_000, revsPerS: 3, part: 'wheel' }))] });
+	const results = await Promise.allSettled([rec.start(RideKind.STATIC, ''), rec.start(RideKind.STATIC, '')]);
+	expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+	expect(methods(await store.entries())).toEqual(['CreateRide']);
+	expect(await store.list('rides')).toHaveLength(1);
+	await clock.advance(3_000);
+	expect(await store.list('samples')).toHaveLength(3);
+});
+
+test('a second Finish, or a Pause during the finish write, changes nothing', async () => {
+	for (const second of ['finish', 'pause', 'resume'] as const) {
+		const { store, clock, rec } = setup({ sensors: [new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 20_000, revsPerS: 3, part: 'wheel' }))] });
+		const id = await rec.start(RideKind.STATIC, '');
+		await clock.advance(10_000);
+		if (second === 'resume') await rec.pause();
+		await Promise.all([rec.finish(), rec[second]()]);
+		await clock.advance(3_000);
+		expect(stateOf(rec), second).toBe('finished');
+		const m = methods(await store.entries({ group: id }));
+		expect(m.filter((x) => x === 'FinishRide'), second).toHaveLength(1);
+		expect(m.at(-1)).toBe('FinishRide');
+		expect((await store.read<RideRow>('rides', id))!.state, second).toBe('finished');
+		expect(await samplesOf(store, id)).toHaveLength(10);
+	}
+});
+
+test('a gap restarts the 5 s below 1 km/h that auto-pause needs', async () => {
+	// 3 slow seconds, hidden 10 s, 2 slow seconds after it: never 5 in a row without a gap.
+	const gps = new FakeGps(
+		gpsScript([
+			{ fromMs: 0, toMs: 10_000, speed: 5 },
+			{ fromMs: 11_000, toMs: 24_000, speed: 0 },
+			{ fromMs: 25_000, toMs: 40_000, speed: 5 }
+		])
+	);
+	const { store, clock, rec } = setup({ gps });
+	const id = await rec.start(RideKind.ROUTE, '');
+	await clock.advance(13_000);
+	clock.hidden = true;
+	await clock.advance(10_000);
+	clock.hidden = false;
+	await clock.advance(5_000);
+	expect(stateOf(rec)).toBe('recording');
+	expect((await store.entries({ group: id })).filter((e) => e.method === P('AppendRideChunk'))).toHaveLength(0);
+});

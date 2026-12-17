@@ -25,34 +25,27 @@ import {
 	type RideRow,
 	type SampleRow
 } from './chunks';
-import { GpsDistance, speedFrom, type Fix } from './geo';
-import { RevCounter } from './sensors/rates';
-import type { Reading, Sensor } from './sensors/sensor';
+import type { Sensor } from './sensors/sensor';
+import { Sources, type GpsSource, type Measured } from './sources';
 import { computeSummary } from './summary';
+
+export type { GpsFix, GpsSource } from './sources';
 
 const TICK_MS = 1000;
 /** A tick this late after the previous one means the page was suspended: the next sample is a gap. */
 const GAP_MS = 2000;
-/** A value older than this is not merged into a sample. */
-const STALE_MS = 3000;
 const MOVING_MS = 1 / 3.6;
 const AUTO_PAUSE_SAMPLES = 5;
-const CRANK_MAX_REVS_PER_S = 4;
-const WHEEL_MAX_MS = 100 / 3.6;
 
 /** A repeating timer; the returned function cancels it. */
 export type Timers = { every(ms: number, fn: () => void): () => void };
-export type GpsFix = Fix & { alt?: number | null };
-export interface GpsSource {
-	/** nowMs is the fix's arrival time. Returns the unsubscribe. */
-	onFix(fn: (fix: GpsFix, nowMs: number) => void): () => void;
-}
 
 export type RecorderState = 'idle' | 'recording' | 'paused' | 'finished' | 'store_lost';
 export type LiveFigures = { elapsedMs: number; sample?: Sample; summary: RideSummary };
 
 export type RecorderDeps = {
 	store: Store;
+	/** Epoch milliseconds from a monotonic clock (performance.timeOrigin + performance.now()); tMs never decreases. */
 	now: () => number;
 	setTimer: Timers;
 	sensors: Readable<Sensor[]>;
@@ -77,21 +70,6 @@ export interface Recorder {
 	figures: Readable<LiveFigures>;
 }
 
-type Source = {
-	sensor: Sensor;
-	stop: () => void;
-	lastPacketMs: number;
-	hr?: { v: number; at: number };
-	watts?: { v: number; at: number };
-	wheel?: RevCounter;
-	crank?: RevCounter;
-};
-
-type Measured = Partial<Pick<Sample, 'lat' | 'lon' | 'alt' | 'accuracy' | 'speed' | 'hr' | 'cadence' | 'power'>> & {
-	/** Metres from the speed source since the last tick; undefined when there is no source. */
-	inc?: number;
-};
-
 function newId(): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(16));
 	return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, (c) => (c === '+' ? '-' : c === '/' ? '_' : ''));
@@ -106,8 +84,6 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 
 	let ride: RideRow | undefined;
 	let settings: RideSettings = deps.settings;
-	/** The wheel circumference in metres, from the settings the ride was started under. */
-	const circ = () => settings.wheelMm / 1000;
 	let samples: Sample[] = [];
 	let unsealed: { i: number; sample: Sample }[] = [];
 	let nextI = 0;
@@ -119,71 +95,23 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	let autoPaused = false;
 	let stopTimer: (() => void) | undefined;
 	let chain: Promise<void> = Promise.resolve();
-
-	const sources = new Map<string, Source>();
-	let stopSensors: (() => void) | undefined;
-	let stopGps: (() => void) | undefined;
-	let gpsDist = new GpsDistance();
-	let gpsTotal = 0;
-	let gpsTaken = 0;
-	let fix: { fix: GpsFix; at: number; speed?: number } | undefined;
+	let sources: Sources | undefined;
+	/** Set synchronously while a start, a recovery or a finish is under way: every other control waits it out. */
+	let busy: 'starting' | 'resuming' | 'finishing' | undefined;
 
 	const current = () => get(state);
 
-	function onReading(src: Source, r: Reading, nowMs: number): void {
-		src.lastPacketMs = nowMs;
-		if (r.hr !== undefined) src.hr = { v: r.hr, at: nowMs };
-		if (r.watts !== undefined) src.watts = { v: r.watts, at: nowMs };
-		if (r.wheel) {
-			src.wheel ??= new RevCounter({
-				revBits: 32,
-				timeHz: src.sensor.kind === 'power' ? 2048 : 1024,
-				maxRevsPerSecond: WHEEL_MAX_MS / circ()
-			});
-			src.wheel.push(r.wheel.revs, r.wheel.time, nowMs);
-		}
-		if (r.crank) {
-			src.crank ??= new RevCounter({ revBits: 16, timeHz: 1024, maxRevsPerSecond: CRANK_MAX_REVS_PER_S });
-			src.crank.push(r.crank.revs, r.crank.time, nowMs);
-		}
-	}
-
 	function listen(): void {
-		stopSensors = deps.sensors.subscribe((list) => {
-			const ids = new Set(list.map((s) => s.id));
-			for (const [id, src] of sources)
-				if (!ids.has(id)) {
-					src.stop();
-					sources.delete(id);
-				}
-			for (const sensor of list) {
-				if (sources.has(sensor.id)) continue;
-				const src: Source = { sensor, stop: () => undefined, lastPacketMs: -Infinity };
-				src.stop = sensor.onReading((r, nowMs) => onReading(src, r, nowMs));
-				sources.set(sensor.id, src);
-			}
-		});
-		if (ride?.kind === RideKind.ROUTE && deps.gps) {
-			gpsDist = new GpsDistance();
-			gpsTotal = gpsTaken = 0;
-			stopGps = deps.gps.onFix((f, nowMs) => {
-				const speed = speedFrom(f, gpsDist.baseline); // the baseline before this fix is pushed
-				gpsTotal += gpsDist.push(f);
-				fix = { fix: f, at: nowMs, speed };
-			});
-		}
+		// The circumference is the one the ride was started under (a recovered ride keeps its own).
+		sources = new Sources(settings.wheelMm / 1000, ride!.kind === RideKind.ROUTE);
+		sources.listen(deps.sensors, deps.gps);
 	}
 
 	function stopAll(): void {
 		stopTimer?.();
 		stopTimer = undefined;
-		stopSensors?.();
-		stopSensors = undefined;
-		stopGps?.();
-		stopGps = undefined;
-		for (const src of sources.values()) src.stop();
-		sources.clear();
-		fix = undefined;
+		sources?.stop();
+		sources = undefined;
 	}
 
 	/** The store refused a write: stop at once, never look like recording; what was written stays for "Resume". */
@@ -202,50 +130,6 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		});
 		chain = p.catch(lose);
 		return p;
-	}
-
-	function isLive(src: Source, now: number): boolean {
-		return get(src.sensor.state) === 'connected' && now - src.lastPacketMs <= STALE_MS;
-	}
-
-	function measure(now: number): Measured {
-		const m: Measured = {};
-		const live = [...sources.values()].filter((s) => isLive(s, now));
-		const fresh = (v: { v: number; at: number } | undefined) => v !== undefined && now - v.at <= STALE_MS;
-		let hrAt = -Infinity;
-		let wAt = -Infinity;
-		for (const s of live) {
-			if (fresh(s.hr) && s.hr!.at > hrAt) [m.hr, hrAt] = [Math.round(s.hr!.v), s.hr!.at];
-			if (fresh(s.watts) && s.watts!.at > wAt) [m.power, wAt] = [Math.max(0, Math.round(s.watts!.v)), s.watts!.at];
-		}
-		const pick = (kind: 'csc' | 'power', part: 'wheel' | 'crank') => live.find((s) => s.sensor.kind === kind && s[part]);
-		const crank = (pick('csc', 'crank') ?? pick('power', 'crank'))?.crank;
-		const rpm = crank?.perMinute(now);
-		if (rpm !== undefined) m.cadence = Math.round(rpm);
-
-		// Which speed (design § 4): a wheel sensor, else a power meter's wheel, else GPS on a route ride.
-		const wheel = (pick('csc', 'wheel') ?? pick('power', 'wheel'))?.wheel;
-		const gpsFresh = fix !== undefined && now - fix.at <= STALE_MS;
-		if (wheel) {
-			const wrpm = wheel.perMinute(now);
-			if (wrpm !== undefined) m.speed = (wrpm / 60) * circ();
-			m.inc = wheel.takeRevs() * circ();
-		} else if (ride?.kind === RideKind.ROUTE && gpsFresh) {
-			if (fix!.speed !== undefined) m.speed = fix!.speed;
-			m.inc = gpsTotal - gpsTaken;
-		}
-		// The sources not chosen this second add nothing, now or later.
-		for (const s of sources.values()) s.wheel?.takeRevs();
-		gpsTaken = gpsTotal;
-
-		if (ride?.kind === RideKind.ROUTE && gpsFresh) {
-			const f = fix!.fix;
-			m.lat = f.lat;
-			m.lon = f.lon;
-			if (Number.isFinite(f.accuracy)) m.accuracy = f.accuracy;
-			if (f.alt != null && Number.isFinite(f.alt)) m.alt = f.alt;
-		}
-		return m;
 	}
 
 	function sealOps(): { rows: SampleRow[]; chunk: ReturnType<typeof sealChunk> } | undefined {
@@ -267,7 +151,8 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	function record(m: Measured, now: number): void {
 		const r = ride!;
 		const { inc, ...fields } = m;
-		const sample = create(SampleSchema, { ...fields, tMs: Math.round(now - r.startedAt), gap: gapNext });
+		const tMs = Math.max(samples.at(-1)?.tMs ?? 0, Math.round(now - r.startedAt)); // a clock stepped back
+		const sample = create(SampleSchema, { ...fields, tMs, gap: gapNext });
 		if (inc !== undefined) {
 			distance += inc;
 			sample.distance = distance;
@@ -315,12 +200,16 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 
 	function tick(): void {
 		const s = current();
-		if (!ride || (s !== 'recording' && s !== 'paused')) return;
+		if (!ride || !sources || busy || (s !== 'recording' && s !== 'paused')) return;
 		try {
 			const now = deps.now();
-			if (now - lastTickMs >= GAP_MS) gapNext = true; // suspended: the missing seconds are neither samples nor slow
+			if (now - lastTickMs >= GAP_MS) {
+				// Suspended: the missing seconds are neither samples nor slow, and the slow run starts again.
+				gapNext = true;
+				slow = 0;
+			}
 			lastTickMs = now;
-			const m = measure(now);
+			const m: Measured = sources.measure(now);
 			if (s === 'paused') {
 				if (!autoPaused || m.speed === undefined || m.speed < MOVING_MS) return;
 				void resumeNow().catch(() => undefined);
@@ -353,6 +242,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	/** Seals what is left, queues FinishRide and stores the row with its summary, in one write. */
 	async function finishAt(endedAt: number): Promise<void> {
 		const r = ride!;
+		busy = 'finishing';
 		stopAll();
 		const sealed = sealOps();
 		const summary = computeSummary(samples, settings);
@@ -363,6 +253,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			tx.enqueue(finishRide, msg, { group: r.id });
 			tx.put('rides', row);
 		}).catch(() => undefined);
+		busy = undefined;
 		if (current() === 'store_lost') return;
 		state.set('finished');
 		// Housekeeping only: the next finish tries again.
@@ -390,7 +281,9 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		figures: { subscribe: figures.subscribe },
 
 		async start(kind, name) {
-			if (current() !== 'idle' && current() !== 'finished') throw new Error(`cannot start while ${current()}`);
+			if (busy || (current() !== 'idle' && current() !== 'finished'))
+				throw new Error(`cannot start while ${busy ?? current()}`);
+			busy = 'starting';
 			const now = deps.now();
 			reset();
 			settings = deps.settings;
@@ -403,10 +296,14 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 				state: 'recording'
 			};
 			const msg = createRideMessage(row);
-			await store.write((tx) => {
-				tx.put('rides', row);
-				tx.enqueue(createRide, msg, { group: row.id });
-			});
+			try {
+				await store.write((tx) => {
+					tx.put('rides', row);
+					tx.enqueue(createRide, msg, { group: row.id });
+				});
+			} finally {
+				busy = undefined;
+			}
 			ride = row;
 			figures.set(emptyFigures());
 			state.set('recording');
@@ -415,19 +312,20 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		},
 
 		async pause() {
+			if (busy) return;
 			if (current() === 'paused') autoPaused = false; // a tap makes an automatic pause a manual one
 			if (current() !== 'recording') return;
 			await pauseNow(false).catch(() => undefined);
 		},
 
 		async resume() {
-			if (current() !== 'paused') return;
+			if (busy || current() !== 'paused') return;
 			await resumeNow().catch(() => undefined);
 		},
 
 		async finish() {
 			const s = current();
-			if (s !== 'recording' && s !== 'paused') return;
+			if (busy || (s !== 'recording' && s !== 'paused')) return;
 			await finishAt(deps.now());
 		},
 
@@ -437,16 +335,29 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		},
 
 		async resumeFrom(id) {
-			await load(id);
+			if (busy || current() !== 'idle') throw new Error(`cannot resume while ${busy ?? current()}`);
+			busy = 'resuming';
+			try {
+				await load(id);
+			} finally {
+				busy = undefined;
+			}
 			const now = deps.now();
 			gapNext = true;
 			state.set('recording');
-			if (ride!.state !== 'recording') await resumeNow();
+			if (ride!.state !== 'recording') void resumeNow().catch(() => undefined);
 			run(now);
 		},
 
 		async finishNow(id) {
-			await load(id);
+			if (busy || current() !== 'idle') throw new Error(`cannot finish while ${busy ?? current()}`);
+			busy = 'finishing';
+			try {
+				await load(id);
+			} catch (e) {
+				busy = undefined;
+				throw e;
+			}
 			const last = samples.at(-1);
 			await finishAt(ride!.startedAt + (last?.tMs ?? 0));
 		}
