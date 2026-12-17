@@ -77,3 +77,12 @@ test('latitude is Mercator: the same angle spans more of a high-latitude box', (
 	expect(slope(equator.d)).toBeCloseTo(1, 1);
 	expect(slope(north.d)).toBeGreaterThan(1.5);
 });
+
+test('a very long track fits without spreading its points into one call (WebKit takes at most 65 536 arguments)', () => {
+	// More points than V8 takes as arguments either, so a spread fails here as it would on an iPhone.
+	const n = 300_000;
+	const t = fitTrack(pts(n, (i) => ({ lat: 51 + (i / n) * 0.1, lon: (i / n) * 0.1 })), box);
+	expect(t.start[0]).toBeLessThan(t.end[0]);
+	expect(t.start[1]).toBeGreaterThan(t.end[1]);
+	expect(t.scaleBar.px).toBeGreaterThan(0);
+});

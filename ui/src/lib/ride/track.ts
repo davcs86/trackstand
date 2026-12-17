@@ -58,10 +58,18 @@ export function fitTrack(
 	const centre: [number, number] = [r1(box.w / 2), r1(box.h / 2)];
 	if (points.length === 0) return { d: '', start: centre, end: centre, scaleBar: { px: 0, label: '' } };
 	const xy = points.map(mercator);
-	const xs = xy.map((p) => p[0]);
-	const ys = xy.map((p) => p[1]);
-	const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
-	const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+	// Loops, not Math.min(...xs): WebKit takes at most 65 536 arguments in one call.
+	let [x0, x1, y0, y1, lat0, lat1] = [Infinity, -Infinity, Infinity, -Infinity, Infinity, -Infinity];
+	for (let i = 0; i < xy.length; i++) {
+		const [x, y] = xy[i];
+		const lat = points[i].lat;
+		if (x < x0) x0 = x;
+		if (x > x1) x1 = x;
+		if (y < y0) y0 = y;
+		if (y > y1) y1 = y;
+		if (lat < lat0) lat0 = lat;
+		if (lat > lat1) lat1 = lat;
+	}
 	const innerW = Math.max(1, box.w - 2 * PAD);
 	const innerH = Math.max(1, box.h - 2 * PAD);
 	// A track of one place has no extent: give it a 100 m square so the dot sits in the middle.
@@ -91,8 +99,7 @@ export function fitTrack(
 	});
 	close();
 
-	const lats = points.map((p) => p.lat);
-	const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+	const midLat = (lat0 + lat1) / 2;
 	const metresPerPx = (EARTH_RADIUS_M * Math.cos((midLat * Math.PI) / 180)) / scale;
 	return {
 		d,

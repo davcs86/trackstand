@@ -12,6 +12,8 @@ export const DASH = '—';
 
 /** A fix with an accuracy worse than this is not drawn (api/internal/track MaxAccuracyM). */
 const MAX_ACCURACY_M = 30;
+/** The most points the track tile draws: it is repainted every second, so a long ride is thinned to this. */
+export const TRACK_TILE_POINTS = 1000;
 
 /** The tile kinds in the order the editor offers them, with the words a tile and the editor show. */
 export const TILE_KINDS: { kind: TileKind; name: string }[] = [
@@ -71,7 +73,10 @@ export function power3s(samples: readonly Sample[]): number | undefined {
 	return last.length === 0 ? undefined : Math.round(last.reduce((a, b) => a + b, 0) / last.length);
 }
 
-/** The ride's fixes so far, as the drawn track takes them: a fix after a gap starts a new line; rough fixes are left out. */
+/**
+ * The ride's fixes so far, as the drawn track takes them: a fix after a gap starts a new line; rough fixes are left out.
+ * Past TRACK_TILE_POINTS, an even spread of them, with the first, the last, and each break and the fix before it.
+ */
 export function trackPoints(samples: readonly Sample[]): TrackInput[] {
 	const out: TrackInput[] = [];
 	let gap = false;
@@ -81,7 +86,19 @@ export function trackPoints(samples: readonly Sample[]): TrackInput[] {
 		out.push({ lat: s.lat, lon: s.lon, breakBefore: out.length > 0 && gap });
 		gap = false;
 	}
-	return out;
+	return thin(out, TRACK_TILE_POINTS);
+}
+
+/** At most `limit` of `points` (more only when the breaks alone need more), each break kept with the point before it. */
+function thin(points: TrackInput[], limit: number): TrackInput[] {
+	const n = points.length;
+	if (n <= limit) return points;
+	const keep = new Uint8Array(n);
+	keep[0] = keep[n - 1] = 1;
+	for (let i = 1; i < n; i++) if (points[i].breakBefore) keep[i] = keep[i - 1] = 1;
+	const room = limit - keep.reduce((a, b) => a + b, 0);
+	for (let k = 0; k < room; k++) keep[Math.floor((k * n) / room)] = 1;
+	return points.filter((_, i) => keep[i] === 1);
 }
 
 /** "Zone 3", or "Below zone 1" under the first floor. */

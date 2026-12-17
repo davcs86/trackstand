@@ -24,7 +24,7 @@ import {
 	removeTile,
 	resizeTile
 } from '../src/lib/ride/dashboard/layout';
-import { power3s, tileShown, trackPoints, type TileContext } from '../src/lib/ride/dashboard/tiles';
+import { power3s, tileShown, TRACK_TILE_POINTS, trackPoints, type TileContext } from '../src/lib/ride/dashboard/tiles';
 import {
 	keptProfile,
 	profileApplied,
@@ -207,6 +207,25 @@ test.describe('tiles', () => {
 			show: 'track',
 			points: [{ lat: 51, lon: 0, breakBefore: false }]
 		});
+	});
+
+	test('the track tile draws at most its point budget of a long ride, keeping every break, the start and the end', () => {
+		expect(TRACK_TILE_POINTS).toBe(1000);
+		const n = 40_000;
+		const gapsAt = new Set([5_000, 12_345, 30_000]);
+		const samples = [...Array(n).keys()].map((i) =>
+			create(SampleSchema, { lat: 51 + i * 1e-5, lon: i * 1e-5, gap: gapsAt.has(i) })
+		);
+		const pts = trackPoints(samples);
+		expect(pts.length).toBeLessThanOrEqual(TRACK_TILE_POINTS);
+		expect(pts.length).toBeGreaterThan(TRACK_TILE_POINTS * 0.9);
+		expect(pts[0]).toEqual({ lat: 51, lon: 0, breakBefore: false });
+		expect(pts.at(-1)).toEqual({ lat: 51 + (n - 1) * 1e-5, lon: (n - 1) * 1e-5, breakBefore: false });
+		// Each break, and the point drawn before it is the one just before the gap.
+		const breaks = pts.flatMap((p, k) => (p.breakBefore ? [k] : []));
+		expect(breaks.map((k) => Math.round((pts[k].lat - 51) / 1e-5))).toEqual([...gapsAt]);
+		expect(breaks.map((k) => Math.round((pts[k - 1].lat - 51) / 1e-5))).toEqual([...gapsAt].map((i) => i - 1));
+		for (let k = 1; k < pts.length; k++) expect(pts[k].lat).toBeGreaterThan(pts[k - 1].lat);
 	});
 
 	test('the sensors tile lists each sensor and its state in words', () => {
