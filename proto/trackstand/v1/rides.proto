@@ -26,21 +26,32 @@ message Sample {
   // Milliseconds since the ride's started_at.
   uint32 t_ms = 1;
   optional double lat = 2 [(buf.validate.field).double = {
+    finite: true
     gte: -90
     lte: 90
   }];
   optional double lon = 3 [(buf.validate.field).double = {
+    finite: true
     gte: -180
     lte: 180
   }];
   // Metres.
-  optional float alt = 4;
+  optional float alt = 4 [(buf.validate.field).float.finite = true];
   // Metres, the fix's horizontal accuracy.
-  optional float accuracy = 5;
+  optional float accuracy = 5 [(buf.validate.field).float = {
+    finite: true
+    gte: 0
+  }];
   // Metres per second.
-  optional float speed = 6;
+  optional float speed = 6 [(buf.validate.field).float = {
+    finite: true
+    gte: 0
+  }];
   // Metres, cumulative from the ride's start.
-  optional double distance = 7;
+  optional double distance = 7 [(buf.validate.field).double = {
+    finite: true
+    gte: 0
+  }];
   // Beats per minute.
   optional uint32 hr = 8;
   // Revolutions per minute.
