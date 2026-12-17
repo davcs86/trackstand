@@ -26,7 +26,7 @@ export class RideSession {
 	rideId: string | undefined;
 	readonly gps = new GpsSource();
 	readonly recorder: Recorder;
-	/** The spoken cues (design § 5): follow the recorder from `announceStart` or `resumeFrom` until the ride ends. */
+	/** The spoken cues (design § 5): follow the recorder from `announceStart` or `resumeFrom` (which speak inside the tap) until the ride ends. */
 	readonly cues;
 	private releaseWake: (() => void) | undefined;
 
@@ -85,7 +85,7 @@ export class RideSession {
 	resumeFrom(row: RideRow): Promise<void> {
 		this.kind = row.kind;
 		this.rideId = row.id;
-		this.cues.begin();
+		this.cues.begin('Ride resumed');
 		return this.recorder.resumeFrom(row.id);
 	}
 

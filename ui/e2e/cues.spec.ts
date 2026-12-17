@@ -143,3 +143,23 @@ test('Start speaks "Ride started"; a cue is spoken while riding; mute silences t
 	await seconds(page, 70);
 	expect(await spoken(page)).toHaveLength(3);
 });
+
+test('after a reload, Resume speaks "Ride resumed" inside the tap and the cues go on', async ({ page, context }) => {
+	await stubSpeech(context);
+	await page.clock.install();
+	await signIn(page, rider);
+	await page.goto('/ride');
+	await workerActive(page);
+	await expect(status(page, 'Synced')).toBeVisible();
+	await page.reload();
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	await seconds(page, 5);
+	await page.reload();
+	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
+	expect(await spoken(page)).toEqual([]);
+	await page.getByRole('button', { name: 'Resume', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	expect(await spoken(page)).toEqual(['Ride resumed']);
+	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+});
