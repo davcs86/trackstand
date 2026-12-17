@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { ownAddress, signIn } from './env';
-import { makeRider, newRider, seconds, workerActive, status, type Rider } from './ride';
+import { makeRider, newRider, openForm, seconds, workerActive, status, type Rider } from './ride';
 
 // The cue settings (design § 3, § 5) and the ride screen's spoken cues: "Ride started" on the Start tap, a cue while
 // riding, the mute switch, and the cues ending with the ride.
@@ -38,7 +38,7 @@ const save = (page: Page) => page.locator('form[action="?/cues"]').getByRole('bu
 /** Signs in and saves cues: the time rule every `minutes`, nothing else. */
 async function saveTimeCue(page: Page, who: Rider, minutes: number) {
 	await signIn(page, who);
-	await page.goto('/settings');
+	await openForm(page, '/settings');
 	await box(page, 'Time').check();
 	await page.getByLabel('Time: every (minutes)').fill(String(minutes));
 	await save(page);
@@ -49,7 +49,7 @@ async function saveTimeCue(page: Page, who: Rider, minutes: number) {
 
 test('the cue settings save, show what is stored, and refuse a bad interval in words', async ({ page }) => {
 	await signIn(page, rider);
-	await page.goto('/settings');
+	await openForm(page, '/settings');
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 	// A rider who never saved cues has them all off, with the default intervals.
 	await expect(box(page, 'Distance')).not.toBeChecked();
@@ -66,7 +66,7 @@ test('the cue settings save, show what is stored, and refuse a bad interval in w
 	// What was typed is still there, and nothing was stored.
 	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('0');
 	await expect(box(page, 'Readout')).toBeChecked();
-	await page.goto('/settings');
+	await openForm(page, '/settings');
 	await expect(box(page, 'Distance')).not.toBeChecked();
 
 	await box(page, 'Distance').check();
@@ -77,7 +77,7 @@ test('the cue settings save, show what is stored, and refuse a bad interval in w
 	await box(page, 'Power').check();
 	await save(page);
 	await expect(page.getByText('Saved.')).toBeVisible();
-	await page.goto('/settings');
+	await openForm(page, '/settings');
 	await expect(box(page, 'Distance')).toBeChecked();
 	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('10');
 	await expect(box(page, 'Heart-rate zone changes')).toBeChecked();
@@ -91,9 +91,9 @@ test('the cue settings save, show what is stored, and refuse a bad interval in w
 
 test('a save from an older copy is refused, and the settings changed elsewhere are shown', async ({ page, context }) => {
 	await signIn(page, rider);
-	await page.goto('/settings');
+	await openForm(page, '/settings');
 	const other = await context.newPage();
-	await other.goto('/settings');
+	await openForm(other, '/settings');
 	// The other device saves first: the sensor rule on.
 	await box(other, 'A sensor lost or back').check();
 	await save(other);

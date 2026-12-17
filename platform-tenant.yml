@@ -13,7 +13,22 @@ settings:
   auth_mode: {type: string, enum: [local, oidc, both], default: both}
   map_tile_url: {type: string, default: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"}
 routes:
-  ui: {service: ui, port: 3000, body_limit: 64KB}
+  ui:
+    service: ui
+    port: 3000
+    body_limit: 64KB
+    strip_sso_cookie: true
+    # Password POSTs and the SSO start, each in two windows; /invite and /reset do not exist here.
+    rate_limits:
+      - {name: login, methods: [POST], paths: [/login, /account]}
+      - {name: login_hourly, methods: [POST], paths: [/login, /account]}
+      - {name: sso_login, like: login, methods: [GET], paths: [/auth/login]}
+      - {name: sso_login_hourly, like: login_hourly, methods: [GET], paths: [/auth/login]}
+      # The share token rides in the query (?t=) because the public access log drops queries.
+      - {name: share, methods: [GET], paths: [/share, /share/*]}
+      # Outbox batches are at most 56 KB and 50 entries; live snapshots go every 5 s.
+      - {name: outbox, methods: [POST], paths: [/offline/outbox]}
+      - {name: live, methods: [POST], paths: [/api/live]}
 oidc:
   - {client: web, route: ui, redirect_path: /auth/callback, groups: true}
 services:
@@ -42,5 +57,8 @@ services:
     needs_sso_issuer: true
     mem_limit: 192m
     healthcheck: {http: {port: 3000, path: /healthz, runtime: node}}
+probes:
+  - {name: ui-public, route: ui, path: /healthz, status: 200, certificate: true}
+  - {name: api-public, route: ui, path: /healthz/api, status: 200}
 backup:
   - {volume: data, sqlite: trackstand.db, uid: 10001}

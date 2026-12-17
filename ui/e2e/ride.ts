@@ -9,6 +9,12 @@ export type Rider = { username: string; password: string };
 export const newRider = (): Rider => ({ username: `e2e-${randomBytes(4).toString('hex')}`, password: randomBytes(16).toString('hex') });
 const id = () => randomBytes(16).toString('base64url');
 
+/** Opens a form page and waits for the app to hydrate: a fill made earlier is overwritten by the loaded value. */
+export async function openForm(page: Page, path: string) {
+	await page.goto(path);
+	await page.waitForLoadState('networkidle');
+}
+
 export const SAVED = "Saved on this phone. It will be sent when you're back online.";
 export const WHEEL_MM = 2000;
 
