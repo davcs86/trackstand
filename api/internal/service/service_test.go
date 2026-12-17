@@ -93,10 +93,12 @@ func newEnv(t *testing.T) env {
 	}
 	methods := maps.Clone(apiv1.Methods)
 	maps.Copy(methods, identityv1.Methods)
-	chain := rpc.NewHandler(methods, []rpc.Authenticator{internal, sessions}, acl.NewAuthorizer(db, roles), rpc.WithLogger(discard), rpc.WithReplay(db))
+	// The chain's request log and the service's log both land in logs, so a test can search every line.
 	logs := &syncBuffer{}
+	logger := slog.New(slog.NewJSONHandler(logs, nil))
+	chain := rpc.NewHandler(methods, []rpc.Authenticator{internal, sessions}, acl.NewAuthorizer(db, roles), rpc.WithLogger(logger), rpc.WithReplay(db))
 	mux := http.NewServeMux()
-	mux.Handle(apiv1connect.NewTrackstandServiceHandler(service.New(db, slog.New(slog.NewJSONHandler(logs, nil))), chain))
+	mux.Handle(apiv1connect.NewTrackstandServiceHandler(service.New(db, logger), chain))
 	mux.Handle(identityv1connect.NewSessionServiceHandler(signIn, chain))
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)

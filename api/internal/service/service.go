@@ -10,20 +10,28 @@ import (
 	"connectrpc.com/connect"
 	kitstore "github.com/davcs86/homelab-tenant-kit/go/store"
 
+	"github.com/davcs86/trackstand/api/internal/track"
+
 	apiv1connect "github.com/davcs86/trackstand/gen/trackstand/v1/trackstandv1connect"
 )
 
 // Service implements apiv1connect.TrackstandServiceHandler. A method not written yet answers unimplemented.
 type Service struct {
 	apiv1connect.UnimplementedTrackstandServiceHandler
-	db  *kitstore.DB
-	log *slog.Logger
+	db     *kitstore.DB
+	log    *slog.Logger
+	tracks *track.Cache
 }
 
 var _ apiv1connect.TrackstandServiceHandler = (*Service)(nil)
 
 // New returns the service over db; log receives the causes of internal errors.
-func New(db *kitstore.DB, log *slog.Logger) *Service { return &Service{db: db, log: log} }
+func New(db *kitstore.DB, log *slog.Logger) *Service {
+	return &Service{db: db, log: log, tracks: track.NewCache(sharedTrackRides)}
+}
+
+// sharedTrackRides is how many rides' shared tracks are kept decoded.
+const sharedTrackRides = 64
 
 // internal logs the cause and returns an opaque error: the cause may name a table or a file.
 // Never log request content here.

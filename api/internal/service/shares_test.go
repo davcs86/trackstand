@@ -1,0 +1,597 @@
+package service_test
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
+
+	"github.com/davcs86/trackstand/api/internal/track"
+	apiv1 "github.com/davcs86/trackstand/gen/trackstand/v1"
+)
+
+func (e env) mint(token string, r *apiv1.CreateRideRequest, withLocation bool) (*apiv1.MintShareResponse, error) {
+	res, err := e.client.MintShare(context.Background(), as(token, &apiv1.MintShareRequest{Ride: r, WithLocation: withLocation}))
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg, nil
+}
+
+func (e env) mustMint(t *testing.T, token string, r *apiv1.CreateRideRequest, withLocation bool) *apiv1.MintShareResponse {
+	t.Helper()
+	res, err := e.mint(token, r, withLocation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+// shared calls GetSharedRide as the share page does: no credential at all.
+func (e env) shared(shareToken string) (*apiv1.GetSharedRideResponse, error) {
+	res, err := e.client.GetSharedRide(context.Background(), connect.NewRequest(&apiv1.GetSharedRideRequest{Token: shareToken}))
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg, nil
+}
+
+func (e env) mustShared(t *testing.T, shareToken string) *apiv1.GetSharedRideResponse {
+	t.Helper()
+	res, err := e.shared(shareToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+func (e env) publish(token, rideID string, snap *apiv1.Snapshot) error {
+	_, err := e.client.PublishLive(context.Background(), as(token, &apiv1.PublishLiveRequest{RideId: rideID, Snapshot: snap}))
+	return err
+}
+
+func (e env) revoke(token, key, shareID string) (*connect.Response[apiv1.RevokeShareResponse], error) {
+	return e.client.RevokeShare(context.Background(), keyed(token, key, &apiv1.RevokeShareRequest{ShareId: shareID}))
+}
+
+func randomShareToken(t *testing.T) string {
+	t.Helper()
+	var b [32]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		t.Fatal(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b[:])
+}
+
+func fix(i int) *apiv1.Snapshot {
+	return &apiv1.Snapshot{RideTimeS: uint32(i), DistanceM: proto.Float64(1234), Speed: proto.Float32(7.5),
+		Hr: proto.Uint32(140), Cadence: proto.Uint32(88), Power: proto.Uint32(210),
+		Lat: proto.Float64(4.6 + float64(i)*1e-4), Lon: proto.Float64(-74.1)}
+}
+
+func pt(p *apiv1.TrackPoint) track.Point { return track.Point{Lat: p.GetLat(), Lon: p.GetLon()} }
+
+var (
+	shareIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{22,64}$`)
+	tokenPattern   = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
+)
+
+func TestMintCreatesQueuedRide(t *testing.T) {
+	e := newEnv(t)
+	userID, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now())
+	before := time.Now()
+	res := e.mustMint(t, token, r, true)
+	if !shareIDPattern.MatchString(res.GetShareId()) {
+		t.Fatalf("share id %q does not match RevokeShare's pattern", res.GetShareId())
+	}
+	if !tokenPattern.MatchString(res.GetToken()) {
+		t.Fatalf("token %q is not 43 base64url characters", res.GetToken())
+	}
+	// The default link expiry is 24 h, fixed at mint.
+	if exp := res.GetExpiresAt().AsTime(); exp.Before(before.Add(24*time.Hour).Truncate(time.Second)) || exp.After(time.Now().Add(24*time.Hour)) {
+		t.Fatalf("expires_at %v, want 24 h from now", exp)
+	}
+	if n := e.count(t, `SELECT count(*) FROM rides WHERE id = ? AND user_id = ? AND status = 'recording'`, r.GetId(), userID); n != 1 {
+		t.Fatal("minting did not create the ride")
+	}
+	// The queued CreateRide then arrives through the outbox and succeeds.
+	if _, err := e.client.CreateRide(context.Background(), keyed(token, newID(t), r)); err != nil {
+		t.Fatal(err)
+	}
+	// Another rider's ride id is not found; a finished ride takes no link.
+	_, other := e.signIn(t, "rider2", "rider")
+	_, err := e.mint(other, r, false)
+	wantRefusal(t, err, connect.CodeNotFound, "ride_not_found")
+	done, _ := e.finishedRide(t, token)
+	_, err = e.mint(token, done, true)
+	wantRefusal(t, err, connect.CodeFailedPrecondition, "ride_finished")
+}
+
+func TestMintUsesProfileExpiry(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	p := e.getProfile(t, token)
+	p.Privacy.LinkExpiryH = 2
+	if _, err := e.saveProfile(token, newID(t), p, p.GetUpdatedAt()); err != nil {
+		t.Fatal(err)
+	}
+	res := e.mustMint(t, token, newRide(t, time.Now()), false)
+	if d := time.Until(res.GetExpiresAt().AsTime()); d > 2*time.Hour || d < 2*time.Hour-time.Minute {
+		t.Fatalf("expires in %v, want 2 h", d)
+	}
+}
+
+func TestMintSixthLiveLinkRefused(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now())
+	var ids []string
+	for range 5 {
+		ids = append(ids, e.mustMint(t, token, r, false).GetShareId())
+	}
+	_, err := e.mint(token, r, false)
+	wantRefusal(t, err, connect.CodeFailedPrecondition, "too_many_shares")
+	if n := e.count(t, `SELECT count(*) FROM shares`); n != 5 {
+		t.Fatalf("%d shares stored, want 5", n)
+	}
+	// A revoked link and an expired link no longer count.
+	if _, err := e.revoke(token, newID(t), ids[0]); err != nil {
+		t.Fatal(err)
+	}
+	e.mustMint(t, token, r, false)
+	if _, err := e.db.Writer().Exec(`UPDATE shares SET expires_at = ? WHERE id = ?`, time.Now().Unix(), ids[1]); err != nil {
+		t.Fatal(err)
+	}
+	e.mustMint(t, token, r, false)
+	_, err = e.mint(token, r, false)
+	wantRefusal(t, err, connect.CodeFailedPrecondition, "too_many_shares")
+	// The limit is per ride.
+	e.mustMint(t, token, newRide(t, time.Now()), false)
+}
+
+func TestShareTokenNeverStored(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now())
+	e.record(t, token, r, 120)
+	keysBefore := e.count(t, `SELECT count(*) FROM idempotency_keys`)
+	// MintShare is not replay-marked: the chain refuses a key, so its answer is never stored for a replay.
+	_, err := e.client.MintShare(context.Background(), keyed(token, newID(t), &apiv1.MintShareRequest{Ride: r, WithLocation: true}))
+	wantRefusal(t, err, connect.CodeInvalidArgument, "idempotency_key_not_supported")
+	res, err := e.client.MintShare(context.Background(), as(token, &apiv1.MintShareRequest{Ride: r, WithLocation: true}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	shareToken := res.Msg.GetToken()
+	if n := e.count(t, `SELECT count(*) FROM idempotency_keys`); n != keysBefore {
+		t.Fatalf("MintShare wrote %d idempotency rows", n-keysBefore)
+	}
+	// Use the link every way: publish, view, revoke, view again, and fail a store call while it is in hand.
+	if err := e.publish(token, r.GetId(), fix(120)); err != nil {
+		t.Fatal(err)
+	}
+	e.mustShared(t, shareToken)
+	if _, err := e.db.Writer().Exec(`DROP TABLE live`); err != nil {
+		t.Fatal(err)
+	}
+	_, err = e.shared(shareToken)
+	if connect.CodeOf(err) != connect.CodeInternal || strings.Contains(err.Error(), shareToken) {
+		t.Fatalf("failed view: %v, want internal without the token", err)
+	}
+	if _, err := e.revoke(token, newID(t), res.Msg.GetShareId()); err != nil {
+		t.Fatal(err)
+	}
+	_, err = e.shared(shareToken)
+	if connect.CodeOf(err) != connect.CodeNotFound || strings.Contains(err.Error(), shareToken) {
+		t.Fatalf("revoked view: %v", err)
+	}
+
+	if logged := e.log.String(); logged == "" || strings.Contains(logged, shareToken) {
+		t.Fatalf("the log holds the token (or nothing was logged):\n%s", logged)
+	}
+	for table, cols := range e.textColumns(t) {
+		for _, col := range cols {
+			if n := e.count(t, `SELECT count(*) FROM "`+table+`" WHERE instr(CAST("`+col+`" AS BLOB), CAST(? AS BLOB)) > 0`, shareToken); n != 0 {
+				t.Fatalf("%s.%s holds the token", table, col)
+			}
+		}
+	}
+	if n := e.count(t, `SELECT count(*) FROM shares WHERE length(token_hash) = 32`); n != 1 {
+		t.Fatal("the share's hash is not stored")
+	}
+}
+
+// textColumns returns every column of every table whose values can hold text: TEXT, BLOB, or untyped.
+func (e env) textColumns(t *testing.T) map[string][]string {
+	t.Helper()
+	rows, err := e.db.Reader().Query(`SELECT m.name, p.name, p.type FROM sqlite_master m, pragma_table_info(m.name) p WHERE m.type = 'table'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	out := map[string][]string{}
+	n := 0
+	for rows.Next() {
+		var table, col, typ string
+		if err := rows.Scan(&table, &col, &typ); err != nil {
+			t.Fatal(err)
+		}
+		if typ = strings.ToUpper(typ); typ == "TEXT" || typ == "BLOB" || typ == "" || typ == "ANY" {
+			out[table] = append(out[table], col)
+			n++
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if out["idempotency_keys"] == nil || out["shares"] == nil || n < 20 {
+		t.Fatalf("column scan found too little: %v", out)
+	}
+	return out
+}
+
+func TestSharedRideSameNotFoundForUnknownRevokedExpiredEnded(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	_, unknown := e.shared(randomShareToken(t))
+	var want *connect.Error
+	if !errors.As(unknown, &want) || want.Code() != connect.CodeNotFound {
+		t.Fatalf("unknown token: %v, want not_found", unknown)
+	}
+	same := func(name string, err error) {
+		t.Helper()
+		var ce *connect.Error
+		if !errors.As(err, &ce) || ce.Code() != want.Code() || ce.Message() != want.Message() || len(ce.Details()) != len(want.Details()) {
+			t.Fatalf("%s: %v, want exactly %v", name, err, want)
+		}
+	}
+
+	revoked := e.mustMint(t, token, newRide(t, time.Now()), true)
+	if _, err := e.revoke(token, newID(t), revoked.GetShareId()); err != nil {
+		t.Fatal(err)
+	}
+	_, err := e.shared(revoked.GetToken())
+	same("revoked", err)
+
+	expired := e.mustMint(t, token, newRide(t, time.Now()), true)
+	e.mustShared(t, expired.GetToken())
+	if _, err := e.db.Writer().Exec(`UPDATE shares SET expires_at = ? WHERE id = ?`, time.Now().Unix(), expired.GetShareId()); err != nil {
+		t.Fatal(err)
+	}
+	_, err = e.shared(expired.GetToken())
+	same("expired", err)
+
+	r := newRide(t, time.Now())
+	ended := e.mustMint(t, token, r, true)
+	if _, err := e.client.EndLive(context.Background(), as(token, &apiv1.EndLiveRequest{RideId: r.GetId()})); err != nil {
+		t.Fatal(err)
+	}
+	// Within 15 minutes of the finish the link still shows the ride, finished.
+	if got := e.mustShared(t, ended.GetToken()); got.GetStatus() != apiv1.RideStatus_RIDE_STATUS_FINISHED {
+		t.Fatalf("status %v, want finished", got.GetStatus())
+	}
+	if _, err := e.db.Writer().Exec(`UPDATE rides SET finish_known_at = ? WHERE id = ?`, time.Now().Add(-15*time.Minute).Unix(), r.GetId()); err != nil {
+		t.Fatal(err)
+	}
+	_, err = e.shared(ended.GetToken())
+	same("ended", err)
+}
+
+func TestSharedRideWithoutLocationHasNoTrackNoPosition(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-10*time.Minute))
+	e.record(t, token, r, 600)
+	link := e.mustMint(t, token, r, false)
+	got := e.mustShared(t, link.GetToken())
+	if got.GetSnapshot() != nil || got.GetSnapshotAt() != nil {
+		t.Fatalf("snapshot before the first publish: %v", got.GetSnapshot())
+	}
+	if err := e.publish(token, r.GetId(), fix(600)); err != nil {
+		t.Fatal(err)
+	}
+	got = e.mustShared(t, link.GetToken())
+	snap := got.GetSnapshot()
+	if got.GetWithLocation() || len(got.GetTrack()) != 0 || snap.Lat != nil || snap.Lon != nil {
+		t.Fatalf("location leaked: with_location %v, %d track points, position %v,%v", got.GetWithLocation(), len(got.GetTrack()), snap.Lat, snap.Lon)
+	}
+	if got.GetRiderName() != "rider1" || got.GetKind() != apiv1.RideKind_RIDE_KIND_ROUTE ||
+		got.GetStatus() != apiv1.RideStatus_RIDE_STATUS_RECORDING || snap.GetHr() != 140 || snap.GetPower() != 210 ||
+		snap.GetDistanceM() != 1234 || got.GetSnapshotAt() == nil || !got.GetStartedAt().AsTime().Equal(r.GetStartedAt().AsTime().Truncate(time.Second)) {
+		t.Fatalf("figures: %v", got)
+	}
+}
+
+// TestSharedRideNeverShowsLivePosition: with location the rider's position is never sent as such; the track,
+// including the latest snapshot's position, stops the end distance of path short of it.
+func TestSharedRideNeverShowsLivePosition(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-10*time.Minute))
+	e.record(t, token, r, 300) // fixes every ~11 m north, 0..299
+	link := e.mustMint(t, token, r, true)
+	before := e.mustShared(t, link.GetToken())
+	if err := e.publish(token, r.GetId(), fix(400)); err != nil { // 100 s further north than the last chunk
+		t.Fatal(err)
+	}
+	got := e.mustShared(t, link.GetToken())
+	if got.GetSnapshot().Lat != nil || got.GetSnapshot().Lon != nil {
+		t.Fatal("the snapshot's position is sent")
+	}
+	trk := got.GetTrack()
+	if len(trk) <= len(before.GetTrack()) {
+		t.Fatalf("the snapshot position did not extend the track: %d then %d points", len(before.GetTrack()), len(trk))
+	}
+	rider := track.Point{Lat: fix(400).GetLat(), Lon: fix(400).GetLon()}
+	if d := track.Distance(pt(trk[len(trk)-1]), rider); d < 500 {
+		t.Fatalf("the track ends %.0f m from the rider, want at least 500", d)
+	}
+}
+
+func TestSharedRideShowsOneRideOnly(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	a := newRide(t, time.Now().Add(-2*time.Hour))
+	b := newRide(t, time.Now().Add(-time.Hour))
+	b.Kind = apiv1.RideKind_RIDE_KIND_STATIC
+	e.record(t, token, a, 300)
+	e.record(t, token, b, 180)
+	la, lb := e.mustMint(t, token, a, true), e.mustMint(t, token, b, true)
+	ga, gb := e.mustShared(t, la.GetToken()), e.mustShared(t, lb.GetToken())
+	if !ga.GetStartedAt().AsTime().Equal(a.GetStartedAt().AsTime().Truncate(time.Second)) || ga.GetKind() != apiv1.RideKind_RIDE_KIND_ROUTE {
+		t.Fatalf("link a answers %v", ga)
+	}
+	if !gb.GetStartedAt().AsTime().Equal(b.GetStartedAt().AsTime().Truncate(time.Second)) || gb.GetKind() != apiv1.RideKind_RIDE_KIND_STATIC {
+		t.Fatalf("link b answers %v", gb)
+	}
+	// Ride a is 300 s (~3.3 km), ride b 180 s (~2 km): each track is its own ride's length.
+	if len(ga.GetTrack()) == len(gb.GetTrack()) || len(ga.GetTrack()) == 0 || len(gb.GetTrack()) == 0 {
+		t.Fatalf("tracks %d and %d points", len(ga.GetTrack()), len(gb.GetTrack()))
+	}
+}
+
+func TestTighterPrivacyAppliesToExistingLink(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-10*time.Minute))
+	e.record(t, token, r, 400) // ~4.4 km north
+	link := e.mustMint(t, token, r, true)
+	first := e.mustShared(t, link.GetToken()).GetTrack()
+	if len(first) == 0 {
+		t.Fatal("nothing drawn under the defaults")
+	}
+	p := e.getProfile(t, token)
+	p.Privacy.StartHideM, p.Privacy.EndHideM = 2000, 1000
+	if _, err := e.saveProfile(token, newID(t), p, p.GetUpdatedAt()); err != nil {
+		t.Fatal(err)
+	}
+	second := e.mustShared(t, link.GetToken()).GetTrack()
+	if len(second) == 0 || len(second) >= len(first) {
+		t.Fatalf("%d points then %d, want fewer but some", len(first), len(second))
+	}
+	start := track.Point{Lat: 4.6, Lon: -74.1}
+	for _, q := range second {
+		if track.Distance(start, pt(q)) <= 2000 {
+			t.Fatal("a point within the tightened start distance is drawn")
+		}
+	}
+	// Tighter still: the ride is now shorter than the two distances together.
+	p = e.getProfile(t, token)
+	p.Privacy.StartHideM, p.Privacy.EndHideM = 5000, 5000
+	if _, err := e.saveProfile(token, newID(t), p, p.GetUpdatedAt()); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.mustShared(t, link.GetToken()).GetTrack(); len(got) != 0 {
+		t.Fatalf("%d points drawn for a ride shorter than start + end", len(got))
+	}
+}
+
+func TestSharedTrackFollowsNewChunks(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-10*time.Minute))
+	e.record(t, token, r, 180)
+	link := e.mustMint(t, token, r, true)
+	before := len(e.mustShared(t, link.GetToken()).GetTrack())
+	if _, err := e.client.AppendRideChunk(context.Background(), keyed(token, newID(t),
+		&apiv1.AppendRideChunkRequest{RideId: r.GetId(), Seq: 3, Samples: samples(180, 60)})); err != nil {
+		t.Fatal(err)
+	}
+	if after := len(e.mustShared(t, link.GetToken()).GetTrack()); after <= before {
+		t.Fatalf("track %d points, then %d after a new chunk", before, after)
+	}
+}
+
+func TestRevokeTwiceWithOneKey(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	link := e.mustMint(t, token, newRide(t, time.Now()), true)
+	key := newID(t)
+	for i := range 2 {
+		res, err := e.revoke(token, key, link.GetShareId())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if replayed := res.Header().Get("x-replayed") == "true"; replayed != (i == 1) {
+			t.Fatalf("call %d replayed=%v", i, replayed)
+		}
+	}
+	var at int64
+	if err := e.db.Reader().QueryRow(`SELECT revoked_at FROM shares WHERE id = ?`, link.GetShareId()).Scan(&at); err != nil {
+		t.Fatal(err)
+	}
+	// Again under a new key: still revoked, revoked_at kept.
+	if _, err := e.revoke(token, newID(t), link.GetShareId()); err != nil {
+		t.Fatal(err)
+	}
+	if n := e.count(t, `SELECT count(*) FROM shares WHERE id = ? AND revoked_at = ?`, link.GetShareId(), at); n != 1 {
+		t.Fatal("revoked_at changed")
+	}
+	// Another rider cannot revoke it, nor an unknown id.
+	_, other := e.signIn(t, "rider2", "rider")
+	_, err := e.revoke(other, newID(t), link.GetShareId())
+	wantRefusal(t, err, connect.CodeNotFound, "share_not_found")
+	_, err = e.revoke(token, newID(t), newID(t))
+	wantRefusal(t, err, connect.CodeNotFound, "share_not_found")
+}
+
+func TestPublishLiveRefusedWithoutLiveShare(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now())
+	if _, err := e.client.CreateRide(context.Background(), keyed(token, newID(t), r)); err != nil {
+		t.Fatal(err)
+	}
+	wantRefusal(t, e.publish(token, r.GetId(), fix(1)), connect.CodeNotFound, "no_live_share")
+	link := e.mustMint(t, token, r, true)
+	if err := e.publish(token, r.GetId(), fix(1)); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.publish(token, r.GetId(), fix(2)); err != nil {
+		t.Fatal(err)
+	}
+	if n := e.count(t, `SELECT count(*) FROM live WHERE ride_id = ?`, r.GetId()); n != 1 {
+		t.Fatalf("%d live rows, want one upserted", n)
+	}
+	if got := e.mustShared(t, link.GetToken()).GetSnapshot(); got.GetRideTimeS() != 2 {
+		t.Fatalf("snapshot %v, want the latest", got)
+	}
+	// Another rider's ride, an unknown ride.
+	_, other := e.signIn(t, "rider2", "rider")
+	wantRefusal(t, e.publish(other, r.GetId(), fix(3)), connect.CodeNotFound, "ride_not_found")
+	wantRefusal(t, e.publish(token, newID(t), fix(3)), connect.CodeNotFound, "ride_not_found")
+	// Once the ride is known finished, nothing more is published.
+	if _, err := e.client.EndLive(context.Background(), as(token, &apiv1.EndLiveRequest{RideId: r.GetId()})); err != nil {
+		t.Fatal(err)
+	}
+	wantRefusal(t, e.publish(token, r.GetId(), fix(3)), connect.CodeNotFound, "no_live_share")
+	// A revoked link is not live.
+	r2 := newRide(t, time.Now())
+	l2 := e.mustMint(t, token, r2, false)
+	if _, err := e.revoke(token, newID(t), l2.GetShareId()); err != nil {
+		t.Fatal(err)
+	}
+	wantRefusal(t, e.publish(token, r2.GetId(), fix(1)), connect.CodeNotFound, "no_live_share")
+}
+
+func TestEndLiveSetsFinishKnownAtOnce(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now())
+	e.mustMint(t, token, r, false)
+	end := func(tok string) error {
+		_, err := e.client.EndLive(context.Background(), as(tok, &apiv1.EndLiveRequest{RideId: r.GetId()}))
+		return err
+	}
+	if err := end(token); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.db.Writer().Exec(`UPDATE rides SET finish_known_at = 1000 WHERE id = ?`, r.GetId()); err != nil {
+		t.Fatal(err)
+	}
+	if err := end(token); err != nil {
+		t.Fatal(err)
+	}
+	if n := e.count(t, `SELECT count(*) FROM rides WHERE id = ? AND finish_known_at = 1000`, r.GetId()); n != 1 {
+		t.Fatal("a second EndLive moved finish_known_at")
+	}
+	_, other := e.signIn(t, "rider2", "rider")
+	wantRefusal(t, end(other), connect.CodeNotFound, "ride_not_found")
+	// A ride the server knows finished takes no new link.
+	_, err := e.mint(token, r, false)
+	wantRefusal(t, err, connect.CodeFailedPrecondition, "ride_finished")
+}
+
+func TestAnonymousReachesOnlyGetSharedRide(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	calls := map[string]func() error{
+		"CreateRide": func() error {
+			_, err := e.client.CreateRide(ctx, connect.NewRequest(&apiv1.CreateRideRequest{}))
+			return err
+		},
+		"AppendRideChunk": func() error {
+			_, err := e.client.AppendRideChunk(ctx, connect.NewRequest(&apiv1.AppendRideChunkRequest{}))
+			return err
+		},
+		"FinishRide": func() error {
+			_, err := e.client.FinishRide(ctx, connect.NewRequest(&apiv1.FinishRideRequest{}))
+			return err
+		},
+		"ListRides": func() error {
+			_, err := e.client.ListRides(ctx, connect.NewRequest(&apiv1.ListRidesRequest{}))
+			return err
+		},
+		"GetRideTotals": func() error {
+			_, err := e.client.GetRideTotals(ctx, connect.NewRequest(&apiv1.GetRideTotalsRequest{}))
+			return err
+		},
+		"GetRide": func() error { _, err := e.client.GetRide(ctx, connect.NewRequest(&apiv1.GetRideRequest{})); return err },
+		"RenameRide": func() error {
+			_, err := e.client.RenameRide(ctx, connect.NewRequest(&apiv1.RenameRideRequest{}))
+			return err
+		},
+		"DeleteRide": func() error {
+			_, err := e.client.DeleteRide(ctx, connect.NewRequest(&apiv1.DeleteRideRequest{}))
+			return err
+		},
+		"GetProfile": func() error {
+			_, err := e.client.GetProfile(ctx, connect.NewRequest(&apiv1.GetProfileRequest{}))
+			return err
+		},
+		"SaveProfile": func() error {
+			_, err := e.client.SaveProfile(ctx, connect.NewRequest(&apiv1.SaveProfileRequest{}))
+			return err
+		},
+		"MintShare": func() error {
+			_, err := e.client.MintShare(ctx, connect.NewRequest(&apiv1.MintShareRequest{}))
+			return err
+		},
+		"RevokeShare": func() error {
+			_, err := e.client.RevokeShare(ctx, connect.NewRequest(&apiv1.RevokeShareRequest{}))
+			return err
+		},
+		"PublishLive": func() error {
+			_, err := e.client.PublishLive(ctx, connect.NewRequest(&apiv1.PublishLiveRequest{}))
+			return err
+		},
+		"EndLive": func() error { _, err := e.client.EndLive(ctx, connect.NewRequest(&apiv1.EndLiveRequest{})); return err },
+	}
+	var want []string
+	for procedure, access := range apiv1.Methods {
+		name := procedure[strings.LastIndex(procedure, "/")+1:]
+		if access.Public {
+			if name != "GetSharedRide" {
+				t.Fatalf("%s is public", name)
+			}
+			continue
+		}
+		want = append(want, name)
+	}
+	var got []string
+	for name, call := range calls {
+		got = append(got, name)
+		if err := call(); connect.CodeOf(err) != connect.CodeUnauthenticated {
+			t.Fatalf("%s without credentials: %v, want unauthenticated", name, err)
+		}
+	}
+	slices.Sort(want)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Fatalf("checked %v, the service has %v", got, want)
+	}
+	// The public one answers without credentials.
+	_, err := e.shared(randomShareToken(t))
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("GetSharedRide without credentials: %v, want not_found", err)
+	}
+}

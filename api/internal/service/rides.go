@@ -15,6 +15,7 @@ import (
 	"github.com/davcs86/homelab-tenant-kit/go/rpc"
 
 	"github.com/davcs86/trackstand/api/internal/store"
+	"github.com/davcs86/trackstand/api/internal/track"
 	apiv1 "github.com/davcs86/trackstand/gen/trackstand/v1"
 )
 
@@ -24,7 +25,8 @@ const (
 	maxTrackPoint = 1000
 )
 
-// refusal maps the store's refusals to the names the client matches; another rider's ride is ride_not_found.
+// refusal maps the store's refusals to the names the client matches; another rider's ride is ride_not_found, and every
+// link that cannot be shown is share_not_found.
 func (s *Service) refusal(ctx context.Context, op string, err error) error {
 	var refused *connect.Error
 	switch {
@@ -38,6 +40,12 @@ func (s *Service) refusal(ctx context.Context, op string, err error) error {
 		return rpc.Refuse(connect.CodeFailedPrecondition, "stale_profile", rpc.WithField("base_updated_at"))
 	case errors.Is(err, store.ErrMissingChunks):
 		return rpc.Refuse(connect.CodeFailedPrecondition, "missing_chunks", rpc.WithField("chunk_count"))
+	case errors.Is(err, store.ErrTooManyShares):
+		return rpc.Refuse(connect.CodeFailedPrecondition, "too_many_shares")
+	case errors.Is(err, store.ErrShareNotFound):
+		return rpc.Refuse(connect.CodeNotFound, "share_not_found")
+	case errors.Is(err, store.ErrNoLiveShare):
+		return rpc.Refuse(connect.CodeNotFound, "no_live_share")
 	case errors.As(err, &refused):
 		return refused
 	default:
@@ -170,30 +178,13 @@ func (s *Service) GetRide(ctx context.Context, req *connect.Request[apiv1.GetRid
 			fixes = append(fixes, smp)
 		}
 	}
-	for _, i := range spread(len(samples), maxChartPoint) {
-		smp := samples[i]
+	for _, smp := range track.Downsample(samples, maxChartPoint) {
 		res.Chart = append(res.Chart, &apiv1.ChartPoint{TS: smp.GetTMs() / 1000, Speed: smp.Speed, Hr: smp.Hr, Cadence: smp.Cadence, Power: smp.Power})
 	}
-	for _, i := range spread(len(fixes), maxTrackPoint) {
-		res.Track = append(res.Track, &apiv1.TrackPoint{Lat: fixes[i].GetLat(), Lon: fixes[i].GetLon()})
+	for _, f := range track.Downsample(fixes, maxTrackPoint) {
+		res.Track = append(res.Track, &apiv1.TrackPoint{Lat: f.GetLat(), Lon: f.GetLon()})
 	}
 	return connect.NewResponse(res), nil
-}
-
-// spread picks at most limit indexes of n, evenly spaced (i*(n-1)/(limit-1)), always keeping the first and last.
-func spread(n, limit int) []int {
-	if n <= limit {
-		out := make([]int, n)
-		for i := range out {
-			out[i] = i
-		}
-		return out
-	}
-	out := make([]int, limit)
-	for i := range out {
-		out[i] = i * (n - 1) / (limit - 1)
-	}
-	return out
 }
 
 func (s *Service) RenameRide(ctx context.Context, req *connect.Request[apiv1.RenameRideRequest]) (*connect.Response[apiv1.RenameRideResponse], error) {

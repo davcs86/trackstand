@@ -1,0 +1,207 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
+
+	"google.golang.org/protobuf/proto"
+
+	trackstandv1 "github.com/davcs86/trackstand/gen/trackstand/v1"
+)
+
+var (
+	// ErrTooManyShares: the ride already has MaxLiveShares live links.
+	ErrTooManyShares = errors.New("store: too many live links")
+	// ErrShareNotFound: no link with that id belongs to the caller; for a token, no link that is still live.
+	ErrShareNotFound = errors.New("store: share not found")
+	// ErrNoLiveShare: the caller's ride has no live link, or the server knows it finished.
+	ErrNoLiveShare = errors.New("store: no live link")
+)
+
+const (
+	// MaxLiveShares is how many unrevoked, unexpired links a ride may have.
+	MaxLiveShares = 5
+	// ShareGrace is how long a link outlives the server learning its ride finished.
+	ShareGrace = 15 * time.Minute
+)
+
+// NewShare is a link to store; TokenHash is the SHA-256 of the token, which is never stored.
+type NewShare struct {
+	ID           string
+	TokenHash    []byte
+	WithLocation bool
+	ExpiresAt    time.Time
+}
+
+// MintShareTx creates the caller's ride as CreateRideTx does when absent, then stores s for it. A finished ride
+// (FinishRide or EndLive) is ErrRideFinished; a ride with MaxLiveShares live links is ErrTooManyShares.
+func MintShareTx(ctx context.Context, tx *sql.Tx, userID string, ride *trackstandv1.CreateRideRequest, s NewShare, now time.Time) error {
+	if err := CreateRideTx(ctx, tx, userID, ride); err != nil {
+		return err
+	}
+	rideID := ride.GetId()
+	var status string
+	var known sql.NullInt64
+	if err := tx.QueryRowContext(ctx, `SELECT status, finish_known_at FROM rides WHERE id = ?`, rideID).Scan(&status, &known); err != nil {
+		return fmt.Errorf("store: mint share: %w", err)
+	}
+	if status == statusFinished || known.Valid {
+		return ErrRideFinished
+	}
+	var live int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM shares WHERE ride_id = ? AND revoked_at IS NULL AND expires_at > ?`,
+		rideID, now.Unix()).Scan(&live); err != nil {
+		return fmt.Errorf("store: mint share: %w", err)
+	}
+	if live >= MaxLiveShares {
+		return ErrTooManyShares
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO shares (id, ride_id, user_id, token_hash, with_location, created_at, expires_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, s.ID, rideID, userID, s.TokenHash, s.WithLocation, now.Unix(), s.ExpiresAt.Unix()); err != nil {
+		return fmt.Errorf("store: mint share: %w", err)
+	}
+	return nil
+}
+
+// RevokeShareTx revokes the caller's link; revoking it again keeps the first revoked_at and succeeds.
+func RevokeShareTx(ctx context.Context, tx *sql.Tx, userID, shareID string, now time.Time) error {
+	res, err := tx.ExecContext(ctx, `UPDATE shares SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ? AND user_id = ?`,
+		now.Unix(), shareID, userID)
+	if err := affectedOne("revoke share", res, err); errors.Is(err, ErrRideNotFound) {
+		return ErrShareNotFound
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
+// PublishLiveTx stores the latest snapshot of the caller's ride. The ride must have a live link and not be known
+// finished (ErrNoLiveShare).
+func PublishLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, snap *trackstandv1.Snapshot, now time.Time) error {
+	var owner, status string
+	var known sql.NullInt64
+	err := tx.QueryRowContext(ctx, `SELECT user_id, status, finish_known_at FROM rides WHERE id = ?`, rideID).Scan(&owner, &status, &known)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && owner != userID) {
+		return ErrRideNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("store: publish live: %w", err)
+	}
+	if status == statusFinished || known.Valid {
+		return ErrNoLiveShare
+	}
+	var live int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM shares WHERE ride_id = ? AND revoked_at IS NULL AND expires_at > ?`,
+		rideID, now.Unix()).Scan(&live); err != nil {
+		return fmt.Errorf("store: publish live: %w", err)
+	}
+	if live == 0 {
+		return ErrNoLiveShare
+	}
+	b, err := marshal.Marshal(snap)
+	if err != nil {
+		return fmt.Errorf("store: publish live: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO live (ride_id, updated_at, snapshot) VALUES (?, ?, ?)
+		ON CONFLICT (ride_id) DO UPDATE SET updated_at = excluded.updated_at, snapshot = excluded.snapshot`,
+		rideID, now.Unix(), b); err != nil {
+		return fmt.Errorf("store: publish live: %w", err)
+	}
+	return nil
+}
+
+// EndLiveTx records that the caller's ride finished, keeping an earlier record.
+func EndLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, now time.Time) error {
+	res, err := tx.ExecContext(ctx, `UPDATE rides SET finish_known_at = COALESCE(finish_known_at, ?) WHERE id = ? AND user_id = ?`,
+		now.Unix(), rideID, userID)
+	return affectedOne("end live", res, err)
+}
+
+// SharedRide is what a live link shows of its ride.
+type SharedRide struct {
+	RideID       string
+	OwnerID      string
+	RiderName    string
+	WithLocation bool
+	Kind         trackstandv1.RideKind
+	StartedAt    time.Time
+	// Finished: the server knows the ride finished (FinishRide or EndLive).
+	Finished bool
+	// ChunkLimit bounds the chunks the track is drawn from: chunk_count once finished.
+	ChunkLimit uint32
+	// Snapshot is nil before the first PublishLive.
+	Snapshot   *trackstandv1.Snapshot
+	SnapshotAt time.Time
+}
+
+// SharedRideByTokenTx returns the ride of the link whose token hashes to tokenHash, or ErrShareNotFound when there is
+// none, or it is revoked, expired, or 15 minutes past its ride's known finish. The rider's name is the kit's
+// username: its users table has no display name.
+func SharedRideByTokenTx(ctx context.Context, tx *sql.Tx, tokenHash []byte, now time.Time) (SharedRide, error) {
+	var r SharedRide
+	var kind, status string
+	var started, expires int64
+	var revoked, known, chunkCount sql.NullInt64
+	err := tx.QueryRowContext(ctx, `SELECT r.id, r.user_id, u.username, s.with_location, s.expires_at, s.revoked_at,
+			r.kind, r.started_at, r.status, r.finish_known_at, r.chunk_count
+		FROM shares s JOIN rides r ON r.id = s.ride_id JOIN users u ON u.id = r.user_id
+		WHERE s.token_hash = ?`, tokenHash).
+		Scan(&r.RideID, &r.OwnerID, &r.RiderName, &r.WithLocation, &expires, &revoked, &kind, &started, &status, &known, &chunkCount)
+	if errors.Is(err, sql.ErrNoRows) {
+		return SharedRide{}, ErrShareNotFound
+	}
+	if err != nil {
+		return SharedRide{}, fmt.Errorf("store: shared ride: %w", err)
+	}
+	if revoked.Valid || expires <= now.Unix() || (known.Valid && known.Int64+int64(ShareGrace/time.Second) <= now.Unix()) {
+		return SharedRide{}, ErrShareNotFound
+	}
+	r.Kind = trackstandv1.RideKind_RIDE_KIND_STATIC
+	if kind == kindRoute {
+		r.Kind = trackstandv1.RideKind_RIDE_KIND_ROUTE
+	}
+	r.StartedAt = time.Unix(started, 0)
+	r.Finished = status == statusFinished || known.Valid
+	r.ChunkLimit = 1<<32 - 1
+	if chunkCount.Valid {
+		r.ChunkLimit = uint32(chunkCount.Int64)
+	}
+	var at int64
+	var b []byte
+	err = tx.QueryRowContext(ctx, `SELECT updated_at, snapshot FROM live WHERE ride_id = ?`, r.RideID).Scan(&at, &b)
+	if errors.Is(err, sql.ErrNoRows) {
+		return r, nil
+	}
+	if err != nil {
+		return SharedRide{}, fmt.Errorf("store: shared ride: %w", err)
+	}
+	r.Snapshot = &trackstandv1.Snapshot{}
+	if err := proto.Unmarshal(b, r.Snapshot); err != nil {
+		return SharedRide{}, fmt.Errorf("store: shared ride: %w", err)
+	}
+	r.SnapshotAt = time.Unix(at, 0)
+	return r, nil
+}
+
+// ChunkVersion returns how many of the ride's chunks below limit are stored and the highest seq (-1 for none):
+// together they change whenever a chunk is added.
+func ChunkVersion(ctx context.Context, q Querier, rideID string, limit uint32) (count int, lastSeq int64, err error) {
+	err = q.QueryRowContext(ctx, `SELECT count(*), COALESCE(max(seq), -1) FROM ride_chunks WHERE ride_id = ? AND seq < ?`,
+		rideID, limit).Scan(&count, &lastSeq)
+	if err != nil {
+		return 0, 0, fmt.Errorf("store: chunk version: %w", err)
+	}
+	return count, lastSeq, nil
+}
+
+// RideSamples returns the ride's samples from its chunks below limit, in order; it does not check ownership.
+func RideSamples(ctx context.Context, q Querier, rideID string, limit uint32) ([]*trackstandv1.Sample, error) {
+	s, err := loadSamples(ctx, q, rideID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("store: ride samples: %w", err)
+	}
+	return s, nil
+}
