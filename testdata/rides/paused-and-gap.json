@@ -96,7 +96,7 @@
  "expected": {
   "has_distance": true,
   "distance_m": 89.5,
-  "elapsed_s": 190,
+  "elapsed_s": 191,
   "moving_s": 14,
   "avg_speed": 6.392857142857143,
   "max_speed": 7.0,

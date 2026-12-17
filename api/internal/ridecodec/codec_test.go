@@ -1,6 +1,7 @@
 package ridecodec_test
 
 import (
+	"encoding/hex"
 	"math"
 	"testing"
 
@@ -130,5 +131,24 @@ func TestFullChunkUnder48000BytesAsJSON(t *testing.T) {
 	t.Logf("full chunk as protojson: %d bytes", len(b))
 	if len(b) >= 48000 {
 		t.Fatalf("%d bytes, limit 48000", len(b))
+	}
+}
+
+// goldenSamples has optional fields both present and absent, a zero that is present, and a gap.
+func goldenSamples() []*trackstandv1.Sample {
+	return []*trackstandv1.Sample{
+		{TMs: 0},
+		{TMs: 1000, Lat: proto.Float64(4.7), Lon: proto.Float64(-74.05), Alt: proto.Float32(2550.5), Accuracy: proto.Float32(4)},
+		{TMs: 2000, Speed: proto.Float32(7.25), Distance: proto.Float64(7.25), Hr: proto.Uint32(0), Cadence: proto.Uint32(88)},
+		{TMs: 62000, Power: proto.Uint32(210), Gap: true},
+	}
+}
+
+// TestHashGolden guards the stored content_hash: changing the encoder's output invalidates stored hashes.
+func TestHashGolden(t *testing.T) {
+	const want = "57145e79c910e9866d87f6251f85033a4fab5506ab7cd618d4daa74fcdedbb36"
+	h := ridecodec.Hash(goldenSamples())
+	if got := hex.EncodeToString(h[:]); got != want {
+		t.Fatalf("hash = %s, want %s", got, want)
 	}
 }

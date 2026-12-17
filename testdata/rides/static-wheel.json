@@ -88,17 +88,16 @@
    "cadence": 86
   },
   {
-   "t_ms": 11000,
+   "t_ms": 11600,
    "speed": 8.75,
-   "distance": 100.5,
    "hr": 133,
    "cadence": 87
   }
  ],
  "expected": {
   "has_distance": true,
-  "distance_m": 100.5,
-  "elapsed_s": 11,
+  "distance_m": 91.75,
+  "elapsed_s": 13,
   "moving_s": 12,
   "avg_speed": 8.375,
   "max_speed": 8.75,

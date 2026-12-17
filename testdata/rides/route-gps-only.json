@@ -194,12 +194,12 @@
  "expected": {
   "has_distance": true,
   "distance_m": 85.6,
-  "elapsed_s": 19,
+  "elapsed_s": 20,
   "moving_s": 17,
   "avg_speed": 5.0,
   "max_speed": 5.0,
   "has_ascent": true,
-  "ascent_m": 6.900000000000006,
+  "ascent_m": 6.900001525878906,
   "zone_s": [
    0,
    0,

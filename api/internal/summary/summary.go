@@ -1,5 +1,25 @@
-// Package summary computes a finished ride's figures from its samples. The TypeScript summary in the phone's
-// ride module must give the same numbers; testdata/rides/*.json pins both.
+// Package summary computes a finished ride's figures from its samples. The TypeScript mirror must copy every
+// decision below; testdata/rides/*.json pins both implementations.
+//
+//   - float32 fields (speed, alt) are compared and summed as float32 values widened to float64; the mirror applies
+//     Math.fround to them before any comparison or sum. The threshold is 1/3.6 m/s as a float64.
+//   - moving: a sample with speed is moving when speed >= 1 km/h. When NO sample of the ride carries speed (per
+//     ride, not per sample), a sample is moving when cadence > 0 or power > 0. In a ride that has a speed source, a
+//     sample without speed is never moving, even with cadence.
+//   - elapsed_s = round-half-up((last t_ms - first t_ms + 1000) / 1000): each sample covers its own second, so
+//     moving_s <= elapsed_s. Pauses are inside elapsed and not in moving_s.
+//   - distance_m is the distance of the last sample that carries one (not necessarily the final sample).
+//   - avg_speed is the mean over moving samples carrying speed; avg_hr/cadence/power are means over moving samples
+//     carrying the metric (a 0 counts), rounded half up (floor(x + 0.5)) to an integer. max_* are over all samples
+//     carrying the metric. avg_speed and energy_kj are stored as float32.
+//   - zone time (1 s per sample) and energy (sum of power in W x 1 s / 1000) run over ALL samples carrying hr or
+//     power, moving or not. A zone is the highest floor <= hr; hr below the first floor counts in no zone.
+//   - ascent: the altitudes of the samples that carry alt, in order, smoothed by a centred 5-sample median whose
+//     window is clipped at both ends (3 values at the first and last sample, 4 at the second and second-to-last,
+//     else 5). For an even window the median is the UPPER middle value, sorted[len/2]. A reference starts at the first
+//     smoothed value; a value >= 3 m above it adds the difference and becomes the reference; a value >= 3 m below it
+//     only becomes the reference.
+//   - has_* flags are true when any sample carries the field (0 counts); has_ascent when any sample carries alt.
 package summary
 
 import (
@@ -86,7 +106,7 @@ func Compute(samples []*trackstandv1.Sample, settings *trackstandv1.RideSettings
 		}
 	}
 
-	elapsedMs := samples[len(samples)-1].TMs - samples[0].TMs
+	elapsedMs := samples[len(samples)-1].TMs - samples[0].TMs + msPerSecond
 	out.ElapsedS = (elapsedMs + msPerSecond/2) / msPerSecond
 	out.AvgSpeed = float32(speed.value())
 	out.AvgHr, out.AvgCadence, out.AvgPower = hr.rounded(), cad.rounded(), pow.rounded()

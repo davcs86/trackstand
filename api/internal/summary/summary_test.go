@@ -57,13 +57,16 @@ func near(a, b float64) bool {
 
 func TestSummaryMatchesSharedRides(t *testing.T) {
 	files, err := filepath.Glob("../../../testdata/rides/*.json")
-	if err != nil || len(files) != 7 {
-		t.Fatalf("want 7 shared rides, got %d (%v)", len(files), err)
+	if err != nil || len(files) != 8 {
+		t.Fatalf("want 8 shared rides, got %d (%v)", len(files), err)
 	}
 	for _, f := range files {
 		t.Run(filepath.Base(f), func(t *testing.T) {
 			r := load(t, f)
 			got := summary.Compute(r.Samples, r.Settings)
+			if got.MovingS > got.ElapsedS {
+				t.Errorf("moving_s %d exceeds elapsed_s %d", got.MovingS, got.ElapsedS)
+			}
 			fields := got.ProtoReflect().Descriptor().Fields()
 			for i := 0; i < fields.Len(); i++ {
 				fd := fields.Get(i)

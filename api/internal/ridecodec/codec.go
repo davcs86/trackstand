@@ -19,8 +19,8 @@ var (
 	dec, _ = zstd.NewReader(nil, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(maxDecoded))
 )
 
-// marshal wraps samples in an AppendRideChunkRequest (samples only) so payload and hash share one wire form;
-// Deterministic is stable only within a protobuf-go version, so never persist a hash across upgrades.
+// marshal wraps samples in an AppendRideChunkRequest (samples only), one wire form for payload and hash.
+// Changing this output invalidates stored content_hash values; TestHashGolden guards it.
 func marshal(samples []*trackstandv1.Sample) ([]byte, error) {
 	return proto.MarshalOptions{Deterministic: true}.Marshal(&trackstandv1.AppendRideChunkRequest{Samples: samples})
 }

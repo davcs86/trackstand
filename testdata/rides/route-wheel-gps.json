@@ -93,9 +93,8 @@
    "lon": -74.0993,
    "alt": 2556.12,
    "accuracy": 4.0,
-   "speed": 7.828,
    "distance": 60.278,
-   "hr": 137,
+   "hr": 200,
    "cadence": 88
   },
   {
@@ -179,13 +178,13 @@
  "expected": {
   "has_distance": true,
   "distance_m": 113.144,
-  "elapsed_s": 14,
-  "moving_s": 15,
-  "avg_speed": 7.542933333333334,
-  "max_speed": 7.995,
+  "elapsed_s": 15,
+  "moving_s": 14,
+  "avg_speed": 7.522571427481515,
+  "max_speed": 7.994999885559082,
   "has_hr": true,
   "avg_hr": 137,
-  "max_hr": 144,
+  "max_hr": 200,
   "has_cadence": true,
   "avg_cadence": 88,
   "max_cadence": 88,
@@ -194,9 +193,9 @@
   "zone_s": [
    0,
    3,
-   12,
+   11,
    0,
-   0
+   1
   ]
  }
 }

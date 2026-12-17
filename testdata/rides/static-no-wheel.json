@@ -62,7 +62,7 @@
   }
  ],
  "expected": {
-  "elapsed_s": 9,
+  "elapsed_s": 10,
   "moving_s": 6,
   "has_hr": true,
   "avg_hr": 115,
