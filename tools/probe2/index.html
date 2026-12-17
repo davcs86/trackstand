@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trackstand probe 2</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; background: #fff; color: #111; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  h2 { font-size: 15px; margin: 16px 0 6px; }
+  button { font: inherit; padding: 10px 12px; margin: 2px 4px 2px 0; }
+  .warn { background: #fde8e8; border: 1px solid #c33; padding: 8px; margin: 8px 0; }
+  .dev { border: 1px solid #888; padding: 8px; margin: 8px 0; }
+  .dev b { word-break: break-all; }
+  pre, textarea { width: 100%; box-sizing: border-box; font: 12px/1.3 monospace; }
+  textarea { height: 12em; }
+  pre { max-height: 14em; overflow: auto; background: #f3f3f3; padding: 6px; white-space: pre-wrap; }
+  label { display: block; margin: 4px 0; }
+</style>
+</head>
+<body>
+<h1>trackstand probe 2</h1>
+<div id="envwarn"></div>
+<div>
+  <button id="add">Add sensor</button>
+  <button id="copy">Copy results</button>
+</div>
+<label><input type="checkbox" id="unfiltered"> Use the unfiltered picker only (Bluefy: the filtered one fails)</label>
+<label><input type="checkbox" id="auto" checked> Reconnect automatically after a drop (retry after 1, 2, 4, 8, 16, 30 s)</label>
+<p>Tap "Add sensor" once per sensor. Leave the page open and in front for 60 s with everything connected, then switch
+one sensor off (press "Mark" at that moment), switch it on, and watch it reconnect. Then hide the page (lock the screen
+or switch app) for about 2 minutes and come back.</p>
+<div id="devices"></div>
+<h2>Status</h2>
+<pre id="status"></pre>
+<h2>Results JSON</h2>
+<textarea id="out" readonly placeholder="Filled when you press Copy results (select and copy by hand if the clipboard is refused)."></textarea>
+<h2>Log</h2>
+<pre id="log"></pre>
+
+<script>
+'use strict';
+(function () {
+  var SPECS = [
+    { name: 'heart_rate', svc: 0x180D, chr: 0x2A37 },
+    { name: 'cycling_speed_cadence', svc: 0x1816, chr: 0x2A5B },
+    { name: 'cycling_power', svc: 0x1818, chr: 0x2A63 }
+  ];
+  var BACKOFF_S = [1, 2, 4, 8, 16, 30];
+  var HEX_WINDOW_MS = 30000;
+  var HIST_SECONDS = 60;
+  var BEFORE_DROP_KEEP = 10;
+
+  var t0 = performance.now();
+  var results = {
+    probe: 'probe2',
+    startedAt: new Date().toISOString(),
+    env: {},
+    pickers: [],
+    devices: [],
+    visibility: [],
+    tickGaps: [],
+    errors: []
+  };
+  var devs = []; // runtime state, parallel to results.devices
+  var logLines = [];
+
+  function now() { return Math.round(performance.now() - t0); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(id) { return document.getElementById(id); }
+
+  function describe(e) {
+    if (e instanceof Error) return { name: e.name, message: e.message };
+    if (e && typeof e === 'object') {
+      var o = { name: String(e.name || typeof e), message: String(e.message || '') };
+      try { o.json = JSON.stringify(e); } catch (x) { /* ignore */ }
+      return o;
+    }
+    return { name: typeof e, message: String(e) };
+  }
+
+  function log(msg) {
+    var line = '+' + now() + 'ms ' + msg;
+    logLines.push(line);
+    if (logLines.length > 300) logLines.shift();
+    $('log').textContent = logLines.join('\n');
+  }
+
+  function hex(dv) {
+    var s = [];
+    for (var i = 0; i < dv.byteLength; i++) s.push(('0' + dv.getUint8(i).toString(16)).slice(-2));
+    return s.join('');
+  }
+
+  // ---- environment
+  var bt = typeof navigator !== 'undefined' ? navigator.bluetooth : undefined;
+  results.env = {
+    userAgent: navigator.userAgent,
+    secureContext: window.isSecureContext,
+    hasBluetooth: !!bt,
+    hasGetDevices: !!(bt && typeof bt.getDevices === 'function'),
+    hasWakeLock: 'wakeLock' in navigator,
+    visibility: document.visibilityState
+  };
+  if (!bt) {
+    var w = document.createElement('div');
+    w.className = 'warn';
+    w.textContent = 'navigator.bluetooth is missing in this browser' +
+      (window.isSecureContext ? '.' : ' and this page is not a secure context (Web Bluetooth needs HTTPS).') +
+      ' Sensors cannot be added; the environment is still recorded in the results.';
+    $('envwarn').appendChild(w);
+    $('add').disabled = true;
+    log('navigator.bluetooth absent');
+  }
+
+  // ---- notifications
+  function newSession(d) {
+    var s = {
+      n: d.rec.sessions.length + 1,
+      connectedAtMs: now(),
+      disconnectedAtMs: null,
+      chars: {}
+    };
+    s._t0 = performance.now();
+    d.rec.sessions.push(s);
+    d.session = s;
+    return s;
+  }
+
+  function onNotif(d, s, spec, ev) {
+    var t = performance.now();
+    var c = s.chars[spec.name];
+    var dv = ev.target.value;
+    var rel = Math.round(t - s._t0);
+    c.count++;
+    d.lastNotifAt = t;
+    var sec = Math.floor(rel / 1000);
+    if (sec < HIST_SECONDS) c.perSecond[sec]++;
+    var h = { tMs: rel, hex: hex(dv) };
+    if (spec.name !== 'heart_rate' && rel <= HEX_WINDOW_MS) c.hexFirst30s.push(h);
+    if (spec.name !== 'heart_rate') {
+      c._recent.push(h);
+      if (c._recent.length > BEFORE_DROP_KEEP) c._recent.shift();
+    }
+    if (document.visibilityState === 'hidden') c.whileHidden++;
+  }
+
+  async function setup(d) {
+    var server = await d.dev.gatt.connect();
+    var s = newSession(d);
+    var found = [];
+    for (var i = 0; i < SPECS.length; i++) {
+      var spec = SPECS[i];
+      var svc;
+      try {
+        svc = await server.getPrimaryService(spec.svc);
+      } catch (e) {
+        var de = describe(e);
+        if (de.name !== 'NotFoundError') log(d.rec.name + ' getPrimaryService ' + spec.name + ': ' + de.name + ' ' + de.message);
+        continue;
+      }
+      try {
+        var ch = await svc.getCharacteristic(spec.chr);
+        s.chars[spec.name] = { count: 0, whileHidden: 0, perSecond: new Array(HIST_SECONDS).fill(0), hexFirst30s: [], hexBeforeDrop: [], _recent: [] };
+        var handler = (function (spec, ch) {
+          var fn = function (ev) {
+            if (d.session !== s) { ch.removeEventListener('characteristicvaluechanged', fn); return; }
+            onNotif(d, s, spec, ev);
+          };
+          return fn;
+        })(spec, ch);
+        ch.addEventListener('characteristicvaluechanged', handler);
+        await ch.startNotifications();
+        found.push(spec.name);
+      } catch (e2) {
+        var d2 = describe(e2);
+        results.errors.push({ atMs: now(), where: 'startNotifications ' + spec.name, error: d2 });
+        log(d.rec.name + ' ' + spec.name + ' failed: ' + d2.name + ' ' + d2.message);
+      }
+    }
+    s.found = found;
+    d.rec.services = d.rec.services.concat(found.filter(function (f) { return d.rec.services.indexOf(f) < 0; }));
+    log(d.rec.name + ' session ' + s.n + ' connected, notifying: ' + (found.join(', ') || 'none'));
+    return s;
+  }
+
+  function endSession(d) {
+    var s = d.session;
+    if (!s) return null;
+    s.disconnectedAtMs = now();
+    Object.keys(s.chars).forEach(function (k) {
+      s.chars[k].hexBeforeDrop = s.chars[k]._recent.slice();
+    });
+    d.session = null;
+    return s;
+  }
+
+  function onDisconnected(d) {
+    var s = d.session;
+    if (!s) return; // already handled
+    var at = performance.now();
+    var drop = {
+      session: s.n,
+      eventAtMs: now(),
+      msFromMark: d.markAt && at - d.markAt < 120000 ? Math.round(at - d.markAt) : null,
+      msSinceLastNotification: d.lastNotifAt ? Math.round(at - d.lastNotifAt) : null,
+      hiddenAtEvent: document.visibilityState === 'hidden',
+      attempts: [],
+      reconnectedAfterMs: null
+    };
+    d.rec.drops.push(drop);
+    endSession(d);
+    log(d.rec.name + ' gattserverdisconnected' + (drop.msFromMark !== null ? ' ' + drop.msFromMark + 'ms after Mark' : ''));
+    if ($('auto').checked && !d.expected) reconnectLoop(d, drop, at);
+    d.expected = false;
+  }
+
+  async function reconnectLoop(d, drop, dropAt) {
+    d.looping = true;
+    for (var i = 0; i < BACKOFF_S.length; i++) {
+      await sleep(BACKOFF_S[i] * 1000);
+      if (d.session) break; // reconnected by hand
+      var a = { delayS: BACKOFF_S[i], atMs: now(), ok: false, error: null };
+      drop.attempts.push(a);
+      try {
+        await setup(d);
+        a.ok = true;
+        drop.reconnectedAfterMs = Math.round(performance.now() - dropAt);
+        break;
+      } catch (e) {
+        a.error = describe(e);
+        log(d.rec.name + ' reconnect after ' + BACKOFF_S[i] + 's failed: ' + a.error.name + ' ' + a.error.message);
+      }
+    }
+    d.looping = false;
+    if (!d.session) log(d.rec.name + ' gave up reconnecting; use "Reconnect now"');
+  }
+
+  async function reconnectNow(d) {
+    if (d.session) return;
+    var drop = d.rec.drops[d.rec.drops.length - 1] || { attempts: [] };
+    var a = { delayS: 0, manual: true, atMs: now(), ok: false, error: null };
+    drop.attempts.push(a);
+    try {
+      await setup(d);
+      a.ok = true;
+      drop.reconnectedAfterMs = drop.eventAtMs !== undefined ? now() - drop.eventAtMs : null;
+    } catch (e) {
+      a.error = describe(e);
+      log(d.rec.name + ' manual reconnect failed: ' + a.error.name + ' ' + a.error.message);
+    }
+  }
+
+  // ---- picker
+  var FILTERS = SPECS.map(function (s) { return { services: [s.svc] }; });
+  var OPTIONAL = SPECS.map(function (s) { return s.svc; });
+
+  async function pick() {
+    var rec = { atMs: now(), tries: [] };
+    results.pickers.push(rec);
+    var dev = null;
+    if (!$('unfiltered').checked) {
+      try {
+        dev = await bt.requestDevice({ filters: FILTERS });
+        rec.tries.push({ kind: 'filtered', ok: true, name: dev.name || null });
+      } catch (e) {
+        rec.tries.push({ kind: 'filtered', ok: false, error: describe(e) });
+        log('filtered picker failed: ' + describe(e).name + ' ' + describe(e).message + '; trying unfiltered');
+      }
+    }
+    if (!dev) {
+      try {
+        dev = await bt.requestDevice({ acceptAllDevices: true, optionalServices: OPTIONAL });
+        rec.tries.push({ kind: 'unfiltered', ok: true, name: dev.name || null });
+      } catch (e2) {
+        rec.tries.push({ kind: 'unfiltered', ok: false, error: describe(e2) });
+        log('unfiltered picker failed: ' + describe(e2).name + ' ' + describe(e2).message);
+      }
+    }
+    return dev;
+  }
+
+  async function addSensor() {
+    var dev = await pick();
+    if (!dev) return;
+    var existing = devs.filter(function (d) { return d.dev.id === dev.id; })[0];
+    if (existing) { log(existing.rec.name + ' is already in the list'); return; }
+    var d = {
+      dev: dev, session: null, lastNotifAt: 0, markAt: 0, expected: false, looping: false,
+      rec: { id: dev.id, name: dev.name || '(no name)', addedAtMs: now(), services: [], sessions: [], drops: [] }
+    };
+    devs.push(d);
+    results.devices.push(d.rec);
+    dev.addEventListener('gattserverdisconnected', function () { onDisconnected(d); });
+    render();
+    try {
+      await setup(d);
+    } catch (e) {
+      var de = describe(e);
+      results.errors.push({ atMs: now(), where: 'first connect ' + d.rec.name, error: de });
+      log(d.rec.name + ' first connect failed: ' + de.name + ' ' + de.message);
+    }
+    render();
+  }
+
+  // ---- visibility and timer freeze
+  var visState = { lastHiddenAt: 0, totalsAtHide: 0 };
+  function totalNotifs() {
+    var n = 0;
+    devs.forEach(function (d) {
+      d.rec.sessions.forEach(function (s) {
+        Object.keys(s.chars).forEach(function (k) { n += s.chars[k].count; });
+      });
+    });
+    return n;
+  }
+  document.addEventListener('visibilitychange', function () {
+    var st = document.visibilityState;
+    var rec = { atMs: now(), state: st, notificationsTotal: totalNotifs() };
+    if (st === 'hidden') {
+      visState.lastHiddenAt = performance.now();
+      visState.totalsAtHide = rec.notificationsTotal;
+    } else if (visState.lastHiddenAt) {
+      rec.hiddenForMs = Math.round(performance.now() - visState.lastHiddenAt);
+      rec.notificationsWhileHidden = rec.notificationsTotal - visState.totalsAtHide;
+      visState.lastHiddenAt = 0;
+    }
+    results.visibility.push(rec);
+    log('visibility ' + st + (rec.hiddenForMs !== undefined ? ' after ' + rec.hiddenForMs + 'ms hidden, ' + rec.notificationsWhileHidden + ' notifications' : ''));
+  });
+
+  var lastTick = performance.now();
+  setInterval(function () {
+    var t = performance.now();
+    var gap = t - lastTick;
+    lastTick = t;
+    if (gap > 2500) {
+      results.tickGaps.push({ atMs: now(), gapMs: Math.round(gap), visible: document.visibilityState });
+      log('timer gap ' + Math.round(gap) + 'ms');
+    }
+  }, 1000);
+
+  // ---- rendering
+  function btn(label, fn) {
+    var b = document.createElement('button');
+    b.textContent = label;
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  function render() {
+    var root = $('devices');
+    root.textContent = '';
+    devs.forEach(function (d) {
+      var box = document.createElement('div');
+      box.className = 'dev';
+      var title = document.createElement('b');
+      title.textContent = d.rec.name;
+      box.appendChild(title);
+      var info = document.createElement('div');
+      info.dataset.info = '1';
+      box.appendChild(info);
+      d.infoEl = info;
+      box.appendChild(btn('Mark: I switched it off now', function () { d.markAt = performance.now(); log(d.rec.name + ' marked'); }));
+      box.appendChild(btn('Disconnect (test)', function () {
+        d.expected = true;
+        try { d.dev.gatt.disconnect(); } catch (e) { log('disconnect: ' + describe(e).message); }
+        setTimeout(function () { onDisconnected(d); }, 0);
+      }));
+      box.appendChild(btn('Reconnect now', function () { reconnectNow(d).then(render); }));
+      root.appendChild(box);
+    });
+    update();
+  }
+
+  function update() {
+    var lines = [];
+    var connected = 0;
+    devs.forEach(function (d) {
+      if (d.session) connected++;
+      if (!d.infoEl) return;
+      var parts = [d.session ? 'connected' : 'NOT connected'];
+      parts.push('services: ' + (d.rec.services.join(', ') || 'none yet'));
+      if (d.session) {
+        Object.keys(d.session.chars).forEach(function (k) {
+          var c = d.session.chars[k];
+          var secs = Math.max(1, Math.min(HIST_SECONDS, (performance.now() - d.session._t0) / 1000));
+          parts.push(k + ': ' + c.count + ' notifications, ' + (c.count / secs).toFixed(2) + '/s');
+        });
+      }
+      parts.push('drops: ' + d.rec.drops.length);
+      d.infoEl.textContent = parts.join(' | ');
+    });
+    lines.push('devices connected at once: ' + connected + ' of ' + devs.length);
+    lines.push('page: ' + document.visibilityState + ', timer gaps: ' + results.tickGaps.length);
+    $('status').textContent = lines.join('\n');
+  }
+  setInterval(update, 1000);
+
+  // ---- results
+  function snapshot() {
+    var copy = JSON.parse(JSON.stringify(results, function (k, v) { return k.charAt(0) === '_' ? undefined : v; }));
+    copy.copiedAt = new Date().toISOString();
+    copy.log = logLines.slice();
+    return JSON.stringify(copy, null, 1);
+  }
+
+  async function copyResults() {
+    var text = snapshot();
+    $('out').value = text;
+    try {
+      await navigator.clipboard.writeText(text);
+      log('results copied (' + text.length + ' characters)');
+    } catch (e) {
+      $('out').focus();
+      $('out').select();
+      log('clipboard refused (' + describe(e).message + '); the text is selected below, copy it by hand');
+    }
+  }
+
+  $('add').addEventListener('click', function () {
+    addSensor().catch(function (e) {
+      results.errors.push({ atMs: now(), where: 'addSensor', error: describe(e) });
+      log('add sensor: ' + describe(e).name + ' ' + describe(e).message);
+    });
+  });
+  $('copy').addEventListener('click', function () { copyResults(); });
+  window.addEventListener('error', function (ev) {
+    results.errors.push({ atMs: now(), where: 'window.onerror', error: describe(ev.error || ev.message) });
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    results.errors.push({ atMs: now(), where: 'unhandledrejection', error: describe(ev.reason) });
+  });
+  update();
+})();
+</script>
+</body>
+</html>
