@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -15,15 +16,52 @@ import (
 	aclfiles "github.com/davcs86/trackstand/api/acl"
 	"github.com/davcs86/trackstand/api/internal/store"
 	"github.com/davcs86/trackstand/api/internal/store/migrations"
+	trackstandv1 "github.com/davcs86/trackstand/gen/trackstand/v1"
 )
 
 func TestDefaultProfilePassesValidation(t *testing.T) {
-	p := store.DefaultProfile()
-	if err := protovalidate.Validate(p); err != nil {
+	if err := protovalidate.Validate(store.DefaultProfile()); err != nil {
 		t.Fatal(err)
 	}
-	if p.GetWheelConfirmed() || p.GetUpdatedAt() != nil || p.GetWheelMm() != 2105 || p.GetMaxHr() != 190 {
-		t.Fatalf("defaults %v", p)
+}
+
+// TestDefaultProfileValues pins the defaults of gate G0.4 and the cue and layout choices as literals.
+func TestDefaultProfileValues(t *testing.T) {
+	p := store.DefaultProfile()
+	if p.GetUnits() != trackstandv1.Units_UNITS_METRIC || p.GetWheelMm() != 2105 || p.GetWheelConfirmed() ||
+		p.GetMaxHr() != 190 || !p.GetAutoPause() || p.GetUpdatedAt() != nil {
+		t.Fatalf("basics %v", p)
+	}
+	if !slices.Equal(p.GetZoneFloors(), []uint32{95, 114, 133, 152, 171}) {
+		t.Fatalf("zone floors %v", p.GetZoneFloors())
+	}
+	if pr := p.GetPrivacy(); pr.GetStartHideM() != 500 || pr.GetEndHideM() != 500 || pr.GetLinkExpiryH() != 24 {
+		t.Fatalf("privacy %v", pr)
+	}
+	c := p.GetCues()
+	if c.GetDistanceOn() || c.GetTimeOn() || c.GetZoneOn() || c.GetSensorOn() || c.GetReadoutOn() ||
+		c.GetDistanceEvery() != 5 || c.GetTimeEveryMin() != 10 || c.GetReadoutEveryMin() != 5 || len(c.GetReadoutMetrics()) != 0 {
+		t.Fatalf("cues %v", c)
+	}
+	kinds := func(l *trackstandv1.Layout) []trackstandv1.TileKind {
+		if len(l.GetPages()) != 1 {
+			t.Fatalf("%d pages, want 1", len(l.GetPages()))
+		}
+		var out []trackstandv1.TileKind
+		for _, tile := range l.GetPages()[0].GetTiles() {
+			out = append(out, tile.GetKind())
+		}
+		return out
+	}
+	wantStatic := []trackstandv1.TileKind{trackstandv1.TileKind_TILE_KIND_RIDE_TIME, trackstandv1.TileKind_TILE_KIND_SPEED, trackstandv1.TileKind_TILE_KIND_DISTANCE,
+		trackstandv1.TileKind_TILE_KIND_CADENCE, trackstandv1.TileKind_TILE_KIND_HEART_RATE, trackstandv1.TileKind_TILE_KIND_POWER}
+	wantRoute := []trackstandv1.TileKind{trackstandv1.TileKind_TILE_KIND_SPEED, trackstandv1.TileKind_TILE_KIND_DISTANCE, trackstandv1.TileKind_TILE_KIND_RIDE_TIME,
+		trackstandv1.TileKind_TILE_KIND_HEART_RATE, trackstandv1.TileKind_TILE_KIND_ASCENT, trackstandv1.TileKind_TILE_KIND_TRACK}
+	if got := kinds(p.GetStaticLayout()); !slices.Equal(got, wantStatic) {
+		t.Fatalf("static tiles %v", got)
+	}
+	if got := kinds(p.GetRouteLayout()); !slices.Equal(got, wantRoute) {
+		t.Fatalf("route tiles %v", got)
 	}
 }
 

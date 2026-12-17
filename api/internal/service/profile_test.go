@@ -51,6 +51,18 @@ func TestAdminCannotGetProfile(t *testing.T) {
 	}
 }
 
+func TestAdminCannotSaveProfile(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "boss", "admin")
+	_, err := e.saveProfile(token, newID(t), store.DefaultProfile(), nil)
+	if connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("err %v, want permission_denied", err)
+	}
+	if n := e.count(t, `SELECT count(*) FROM profiles`); n != 0 {
+		t.Fatalf("%d rows stored for an admin", n)
+	}
+}
+
 func TestSaveFromCurrentVersionSucceeds(t *testing.T) {
 	e := newEnv(t)
 	_, token := e.signIn(t, "rider1", "rider")
