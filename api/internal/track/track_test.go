@@ -249,11 +249,12 @@ func TestVisibleTrackTrailsByEndDistance(t *testing.T) {
 	if got := Distance(p[0], vis[0]); got <= 500 || got > 510.01 {
 		t.Fatalf("first drawn point at %.2f m, want past 500 and by 510", got)
 	}
-	// Path, not straight line: a ride that doubles back trails by path length.
+	// A ride that doubles back: the last 500 m of path (50 points) and, live too, the way out within 500 m of the
+	// rider (0 to 500 m, 51 points, plus the way back's 500 m point) are hidden.
 	back := outAndBack(1500) // 3000 m of path, ending at the start
 	vis = Visible(back, 0, 500, false)
-	if want := len(back) - 50; len(vis) != want {
-		t.Fatalf("%d points drawn, want %d (the last 500 m of path hidden)", len(vis), want)
+	if want := len(back) - 50 - 52; len(vis) != want {
+		t.Fatalf("%d points drawn, want %d", len(vis), want)
 	}
 }
 
@@ -268,24 +269,20 @@ func TestVisibleTrackFinishedHidesEnd(t *testing.T) {
 	}
 	p := line(d)
 	last := p[len(p)-1]
-	live := Visible(p, 500, 500, false)
-	near := false
-	for _, q := range live {
-		if Distance(last, q) <= 500 {
-			near = true
+	// The way out passes within 500 m of the last fix beyond the last 500 m of path: hidden live and finished.
+	for _, finished := range []bool{false, true} {
+		vis := Visible(p, 500, 500, finished)
+		if len(vis) == 0 {
+			t.Fatalf("finished=%v: nothing drawn", finished)
 		}
-	}
-	if !near {
-		t.Fatal("test ride does not exercise the finished rule: live already hides around the last fix")
-	}
-	fin := Visible(p, 500, 500, true)
-	for _, q := range fin {
-		if dist := Distance(last, q); dist <= 500 {
-			t.Fatalf("finished: point %.1f m from the last fix drawn", dist)
+		for _, q := range vis {
+			if dist := Distance(last, q); dist <= 500 {
+				t.Fatalf("finished=%v: point %.1f m from the last fix drawn", finished, dist)
+			}
 		}
+		segmentsAvoid(t, vis, last, 500)
+		segmentsAvoid(t, vis, p[0], 500)
 	}
-	segmentsAvoid(t, fin, last, 500)
-	segmentsAvoid(t, fin, p[0], 500)
 }
 
 func TestVisibleTrackShortRideIsEmpty(t *testing.T) {
@@ -403,5 +400,38 @@ func TestCacheConcurrentUse(t *testing.T) {
 	wg.Wait()
 	if c.Len() > 8 {
 		t.Fatalf("holds %d rides, bound 8", c.Len())
+	}
+}
+
+func TestVisibleTrackStationaryJitterAtEnd(t *testing.T) {
+	// 3 km north, then 240 s standing at "home" (3000 m) with up to ±8 m of wander each second: the wander uses up
+	// the trailing end distance of path, so path length alone would draw the stopping point.
+	p := straight(3000)
+	home := p[len(p)-1]
+	t0 := home.T
+	for i := 1; i <= 240; i++ {
+		dn := 8 * math.Sin(float64(i)*1.7)
+		de := 8 * math.Cos(float64(i)*2.3)
+		p = append(p, Point{Lat: home.Lat + dn/metresPerDegLat, Lon: home.Lon + de/metresPerDegLat, T: t0 + uint32(i*1000)})
+	}
+	newest := p[len(p)-1]
+	for _, finished := range []bool{false, true} {
+		vis := Visible(p, 500, 500, finished)
+		if len(vis) == 0 {
+			t.Fatalf("finished=%v: nothing drawn of a 3 km ride", finished)
+		}
+		for _, q := range vis {
+			if d := Distance(newest, q); d <= 500 {
+				t.Fatalf("finished=%v: point %.1f m from the newest fix drawn", finished, d)
+			}
+		}
+		segmentsAvoid(t, vis, newest, 500)
+		shared := Share(p, 500, 500, finished, 20)
+		for _, q := range shared {
+			if d := Distance(newest, q); d <= 500 {
+				t.Fatalf("finished=%v: thinned point %.1f m from the newest fix drawn", finished, d)
+			}
+		}
+		segmentsAvoid(t, shared, newest, 500)
 	}
 }

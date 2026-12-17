@@ -59,9 +59,10 @@ type circle struct {
 
 // Visible returns the points a shared ride may show, in order, from p's fixes that are not Rough. Hidden: within
 // startHideM of the first fix and of the first accurate one (a cold start's rough first fix may be the true start),
-// the last endHideM of path, and, once finished, within endHideM of the last fix. A path shorter than
-// startHideM+endHideM shows nothing; a distance of 0 turns its hiding off. BreakBefore is set on a kept point (not the
-// first) that follows dropped ones or whose line from the previous kept point would cross a hidden circle.
+// the last endHideM of path, and within endHideM of the newest fix, live or finished (finished no longer changes the
+// result). A path shorter than startHideM+endHideM shows nothing; a distance of 0 turns its hiding off. BreakBefore is
+// set on a kept point (not the first) that follows dropped ones or whose line from the previous kept point would cross
+// a hidden circle.
 func Visible(p []Point, startHideM, endHideM float64, finished bool) []Point {
 	out, _ := visible(p, startHideM, endHideM, finished)
 	return out
@@ -89,7 +90,8 @@ func visible(p []Point, startHideM, endHideM float64, finished bool) ([]Point, [
 	if startHideM > 0 {
 		hidden = append(hidden, circle{p[0], startHideM}, circle{good[0], startHideM})
 	}
-	if finished && endHideM > 0 {
+	// Live too: a rider standing still adds path length by GPS wander, which alone would use up the end distance.
+	if endHideM > 0 {
 		hidden = append(hidden, circle{good[len(good)-1], endHideM})
 	}
 	var out []Point
