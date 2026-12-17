@@ -1,0 +1,22 @@
+// tenantkit: generated, do not edit
+import adapter from '@sveltejs/adapter-node';
+import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+	plugins: [
+		tailwindcss(),
+		sveltekit({
+			compilerOptions: {
+				runes: ({ filename }) =>
+					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+			},
+			adapter: adapter(),
+			// The worker serves one shell and one offline page under any URL: their links must not be relative.
+			paths: { relative: false }
+		})
+	],
+	// The server kit imports $app/server, which resolves only inside the bundle.
+	ssr: { noExternal: ['@hom3lab/tenant-kit-server'] }
+});

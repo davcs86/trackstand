@@ -1,0 +1,278 @@
+package service_test
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"io"
+	"log/slog"
+	"maps"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect"
+	"github.com/davcs86/homelab-tenant-kit/go/acl"
+	identityv1 "github.com/davcs86/homelab-tenant-kit/go/gen/tenantkit/identity/v1"
+	"github.com/davcs86/homelab-tenant-kit/go/gen/tenantkit/identity/v1/identityv1connect"
+	"github.com/davcs86/homelab-tenant-kit/go/identity/local"
+	"github.com/davcs86/homelab-tenant-kit/go/identity/sessionsvc"
+	"github.com/davcs86/homelab-tenant-kit/go/rpc"
+	"github.com/davcs86/homelab-tenant-kit/go/session"
+	kitstore "github.com/davcs86/homelab-tenant-kit/go/store"
+	"google.golang.org/protobuf/proto"
+
+	aclfiles "github.com/davcs86/trackstand/api/acl"
+	"github.com/davcs86/trackstand/api/internal/service"
+	"github.com/davcs86/trackstand/api/internal/store/migrations"
+	apiv1 "github.com/davcs86/trackstand/gen/trackstand/v1"
+	apiv1connect "github.com/davcs86/trackstand/gen/trackstand/v1/trackstandv1connect"
+)
+
+const internalToken = "test-internal-token-0123456789abcdef"
+
+type env struct {
+	db       *kitstore.DB
+	sessions identityv1connect.SessionServiceClient
+	client   apiv1connect.TrackstandServiceClient
+	log      *syncBuffer
+}
+
+// syncBuffer collects the service's log lines; the server writes them on its own goroutines.
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
+}
+
+// newEnv serves the service and the kit's session service behind the kit's real chain over a fresh,
+// migrated database.
+func newEnv(t *testing.T) env {
+	t.Helper()
+	ctx := context.Background()
+	roles, err := acl.LoadRoles(aclfiles.FS, "roles.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := kitstore.Open(ctx, kitstore.Config{Driver: "sqlite", DataDir: t.TempDir(), Name: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if err := migrations.Run(ctx, db, roles); err != nil {
+		t.Fatal(err)
+	}
+	internal, err := rpc.InternalTokenAuthenticator(internalToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions, err := session.NewManager(db, internal, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	discard := slog.New(slog.NewJSONHandler(io.Discard, nil))
+	signIn, err := sessionsvc.New(db, local.NewSource(db), sessions, roles, sessionsvc.AuthModeLocal, discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	methods := maps.Clone(apiv1.Methods)
+	maps.Copy(methods, identityv1.Methods)
+	chain := rpc.NewHandler(methods, []rpc.Authenticator{internal, sessions}, acl.NewAuthorizer(db, roles), rpc.WithLogger(discard), rpc.WithReplay(db))
+	logs := &syncBuffer{}
+	mux := http.NewServeMux()
+	mux.Handle(apiv1connect.NewTrackstandServiceHandler(service.New(db, slog.New(slog.NewJSONHandler(logs, nil))), chain))
+	mux.Handle(identityv1connect.NewSessionServiceHandler(signIn, chain))
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return env{
+		db:       db,
+		sessions: identityv1connect.NewSessionServiceClient(srv.Client(), srv.URL),
+		client:   apiv1connect.NewTrackstandServiceClient(srv.Client(), srv.URL),
+		log:      logs,
+	}
+}
+
+// signIn creates a user holding roles, signs them in as the UI server does, and returns their session token.
+func (e env) signIn(t *testing.T, username string, roles ...string) (userID, token string) {
+	t.Helper()
+	ctx := context.Background()
+	const password = "a test password, long enough"
+	id, err := local.Create(ctx, e.db, username, password, roles...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := connect.NewRequest(&identityv1.SignInRequest{Username: username, Password: password, ClientAddress: "192.0.2.1"})
+	req.Header().Set("Authorization", "Bearer "+internalToken)
+	res, err := e.sessions.SignIn(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id, res.Msg.GetSessionToken()
+}
+
+func as[T any](token string, msg *T) *connect.Request[T] {
+	req := connect.NewRequest(msg)
+	req.Header().Set("Authorization", "Bearer "+internalToken)
+	req.Header().Set(rpc.SessionHeader, token)
+	return req
+}
+
+// newID returns an id in the form the UI's outbox gives items and idempotency keys.
+func newID(t *testing.T) string {
+	t.Helper()
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		t.Fatal(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b[:])
+}
+
+func TestGetStatusIsPublic(t *testing.T) {
+	res, err := newEnv(t).client.GetStatus(context.Background(), connect.NewRequest(&apiv1.GetStatusRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Msg.GetOk() {
+		t.Fatal("status is not ok")
+	}
+}
+
+func TestAdminCreatesAndListsItems(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "tester", "admin")
+	ctx := context.Background()
+	created, err := e.client.CreateItem(ctx, as(token, &apiv1.CreateItemRequest{Id: newID(t), Title: "first"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := e.client.ListItems(ctx, as(token, &apiv1.ListItemsRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Msg.GetItems()) != 1 || res.Msg.GetItems()[0].GetId() != created.Msg.GetItem().GetId() {
+		t.Fatalf("items %v, want the one created", res.Msg.GetItems())
+	}
+}
+
+func TestEmptyTitleIsInvalid(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "tester", "admin")
+	_, err := e.client.CreateItem(context.Background(), as(token, &apiv1.CreateItemRequest{Id: newID(t)}))
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("err %v, want invalid_argument", err)
+	}
+}
+
+func TestStoreFailureIsLoggedNotLeaked(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "tester", "admin")
+	if _, err := e.db.Writer().Exec(`DROP TABLE items`); err != nil {
+		t.Fatal(err)
+	}
+	_, err := e.client.CreateItem(context.Background(), as(token, &apiv1.CreateItemRequest{Id: newID(t), Title: "a private title"}))
+	if connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("err %v, want internal", err)
+	}
+	if strings.Contains(err.Error(), "items") {
+		t.Fatalf("the client sees the store error: %v", err)
+	}
+	logged := e.log.String()
+	if !strings.Contains(logged, "no such table") {
+		t.Fatalf("the store error is not logged; log:\n%s", logged)
+	}
+	if strings.Contains(logged, "a private title") {
+		t.Fatalf("the log carries request content:\n%s", logged)
+	}
+}
+
+func TestUserWithoutRoleIsDenied(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "tester")
+	_, err := e.client.CreateItem(context.Background(), as(token, &apiv1.CreateItemRequest{Id: newID(t), Title: "first"}))
+	if connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("err %v, want permission_denied", err)
+	}
+}
+
+// The outbox may deliver one write twice: the second call answers the first's response and writes nothing.
+func TestCreateItemTwiceWithOneKeyMakesOneRow(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "tester", "admin")
+	ctx := context.Background()
+	msg, key := &apiv1.CreateItemRequest{Id: newID(t), Title: "first"}, newID(t)
+	var answers []*connect.Response[apiv1.CreateItemResponse]
+	for range 2 {
+		req := as(token, msg)
+		req.Header().Set("Idempotency-Key", key)
+		res, err := e.client.CreateItem(ctx, req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		answers = append(answers, res)
+	}
+	if !proto.Equal(answers[0].Msg, answers[1].Msg) {
+		t.Fatalf("answers differ: %v, then %v", answers[0].Msg, answers[1].Msg)
+	}
+	if answers[1].Header().Get("x-replayed") != "true" {
+		t.Fatal("the second call ran the method again instead of answering the stored response")
+	}
+	var rows int
+	if err := e.db.Reader().QueryRowContext(ctx, `SELECT count(*) FROM items`).Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 1 {
+		t.Fatalf("%d rows, want 1", rows)
+	}
+}
+
+func TestCreateItemWithATakenIDIsAlreadyExists(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "tester", "admin")
+	ctx := context.Background()
+	id := newID(t)
+	create := func(title string) error {
+		req := as(token, &apiv1.CreateItemRequest{Id: id, Title: title})
+		req.Header().Set("Idempotency-Key", newID(t))
+		_, err := e.client.CreateItem(ctx, req)
+		return err
+	}
+	if err := create("first"); err != nil {
+		t.Fatal(err)
+	}
+	if err := create("second"); connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatalf("err %v, want already_exists", err)
+	}
+	res, err := e.client.ListItems(ctx, as(token, &apiv1.ListItemsRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Msg.GetItems()) != 1 || res.Msg.GetItems()[0].GetTitle() != "first" {
+		t.Fatalf("items %v, want the first one only", res.Msg.GetItems())
+	}
+}
+
+func TestCreateItemNeedsAnIDOfTheOutboxForm(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "tester", "admin")
+	for _, id := range []string{"", "short", strings.Repeat("a", 65), "not/an-id-of-the-outbox-form"} {
+		_, err := e.client.CreateItem(context.Background(), as(token, &apiv1.CreateItemRequest{Id: id, Title: "first"}))
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("id %q: err %v, want invalid_argument", id, err)
+		}
+	}
+}

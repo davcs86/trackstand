@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import '@hom3lab/tenant-kit-ui/tailwind.css';
+
+/* Restyle the kit by overriding its palette tokens here, light and dark, as the README of @hom3lab/tenant-kit-ui
+   shows; never its other tokens or its component classes. */

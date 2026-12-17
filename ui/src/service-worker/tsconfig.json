@@ -1,0 +1,8 @@
+// tenantkit: generated, do not edit
+{
+	"extends": "$app/tsconfig/service-worker",
+	"compilerOptions": {
+		"strict": true
+	},
+	"include": ["./*.ts"]
+}

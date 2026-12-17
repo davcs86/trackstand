@@ -1,0 +1,4 @@
+// tenantkit: generated, do not edit
+// The kit's listeners first, then the app's own (lib/slots/worker.ts): modules run in import order.
+import './kit.js';
+import '../lib/slots/worker.js';

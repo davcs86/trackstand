@@ -1,13 +1,13 @@
-# The answers tenantkit generates this repository from (.agents/skills/setup-tenant/SKILL.md). Fill the three empty
-# values; tenantkit refuses to run while one is empty. `kit` is kept at the newest kit release by refresh.yml.
-kit: v1.1.0
-name: ""              # lowercase letters, digits and single hyphens, at most 32 characters
-repository: ""        # github.com/<owner>/<repo>; also the Go module path
-image: {registry: ""} # ghcr.io/<owner>: images <registry>/<name>-api and <registry>/<name>-ui
-parts: [api, ui]      # api always; ui and mcp optional
-store: sqlite         # sqlite | postgres
-identity: [local]     # non-empty subset of local, sso, ldap (.agents/skills/configure-identity)
+kit: v1.5.0
+name: trackstand
+repository: github.com/davcs86/trackstand
+image: {registry: ghcr.io/davcs86}
+parts: [api, ui]
+store: sqlite
+identity: [local, sso]
 acl: {resource_grants: false}
 service_auth: token
-exposure: private     # private | public
+exposure: public
 external_accounts: provision
+ui: {offline: true, public_paths: [/share]}
+sessions: {ttl: 720h, sliding: true}

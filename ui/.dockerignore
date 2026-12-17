@@ -1,0 +1,7 @@
+# tenantkit: generated, do not edit
+node_modules
+.svelte-kit
+build
+e2e
+test-results
+playwright-report

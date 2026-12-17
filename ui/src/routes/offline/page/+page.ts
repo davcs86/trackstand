@@ -1,0 +1,3 @@
+// tenantkit: generated, do not edit
+// Precached by the worker and shown for any page the network cannot give: plain HTML, so it runs under any URL.
+export const csr = false;

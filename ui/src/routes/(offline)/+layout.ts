@@ -1,0 +1,3 @@
+// tenantkit: generated, do not edit
+// The (offline) group is client-rendered from the cached shell and takes no data from the server (spec 2026-12-15 §2).
+export const ssr = false;

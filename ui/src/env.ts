@@ -1,0 +1,16 @@
+// tenantkit: generated, do not edit
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+// Lenient here: loadEnv in lib/server/api.ts validates and names what is missing.
+const lenient = { schema: (value: string | undefined) => value ?? '' };
+
+export const variables = defineEnvVars({
+	API_BASE_URL: lenient,
+	INTERNAL_API_TOKEN: lenient,
+	ORIGIN: lenient,
+	AUTH_MODE: lenient,
+	OIDC_ISSUER: lenient,
+	OIDC_CLIENT_ID: lenient,
+	OIDC_CLIENT_SECRET: lenient,
+	SESSION_SEAL_KEY: lenient
+});

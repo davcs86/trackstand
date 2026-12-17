@@ -1,4 +1,5 @@
 ---
+# tenantkit: generated, do not edit
 name: add-mcp-tool
 description: Expose an RPC of a tenant-kit tenant as an MCP tool, write the description the model reads, and test it through MCP. Use when a tenant with the mcp part needs a new tool, or an existing RPC should be callable by an MCP client.
 ---

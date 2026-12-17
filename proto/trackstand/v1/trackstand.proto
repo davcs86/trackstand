@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package trackstand.v1;
+
+import "buf/validate/validate.proto";
+import "tenantkit/auth/v1/options.proto";
+
+option go_package = "github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1";
+
+// TrackstandService is trackstand's API. Every method names who may call it.
+service TrackstandService {
+  // Reports that the service is up. Anyone may call.
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse) {
+    option (tenantkit.auth.v1.access) = {public: true};
+  }
+
+  // Adds an item. The UI's outbox may send it again: it answers the first call's response.
+  rpc CreateItem(CreateItemRequest) returns (CreateItemResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "item:write"};
+    option (tenantkit.auth.v1.replay) = {};
+  }
+
+  // Lists the items the caller may see. Also an MCP tool, served when tenantkit.yaml's parts hold mcp.
+  rpc ListItems(ListItemsRequest) returns (ListItemsResponse) {
+    option (tenantkit.auth.v1.access) = {
+      permission: "item:read"
+    };
+    option (tenantkit.auth.v1.mcp_tool) = {description: "List the items the caller may see."};
+  }
+}
+
+message Item {
+  string id = 1;
+  string title = 2;
+}
+
+message GetStatusRequest {}
+
+message GetStatusResponse {
+  bool ok = 1;
+}
+
+message CreateItemRequest {
+  string title = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  // Chosen by the client, which may be offline. A taken id is refused (already_exists), never replaced.
+  string id = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{22,64}$"
+  ];
+}
+
+message CreateItemResponse {
+  Item item = 1;
+}
+
+message ListItemsRequest {}
+
+message ListItemsResponse {
+  repeated Item items = 1;
+}
