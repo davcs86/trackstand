@@ -62,7 +62,10 @@ export interface Recorder {
 	finish(): Promise<void>;
 	/** The ride left recording or paused on this phone, if any (the newest). */
 	recoverable(): Promise<RideRow | undefined>;
-	/** "Resume": recording again from the stored samples; the first new sample is a gap. */
+	/**
+	 * "Resume": recording again from the stored samples; the first new sample is a gap. Rejects when not idle or the ride
+	 * cannot be read; a refused write afterwards resolves and leaves `state` at 'store_lost'.
+	 */
 	resumeFrom(id: string): Promise<void>;
 	/** "Finish it now": seals what is stored and finishes the ride at its last sample. */
 	finishNow(id: string): Promise<void>;

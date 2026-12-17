@@ -31,8 +31,11 @@ type Source = {
 	watts?: Value;
 	wheel?: RevCounter;
 	crank?: RevCounter;
-	/** Another source gave distance while this wheel was silent: its first delta back spans that and is dropped. */
-	covered: boolean;
+	/**
+	 * When another source last gave distance while this wheel was silent. Until a notification newer than that, the
+	 * wheel is not in charge; the first delta after it spans the covered time and is dropped.
+	 */
+	coveredAt?: number;
 };
 
 export class Sources {
@@ -61,7 +64,7 @@ export class Sources {
 					}
 				for (const sensor of list) {
 					if (this.sources.has(sensor.id)) continue;
-					const src: Source = { sensor, stop: () => undefined, lastPacketMs: -Infinity, covered: false };
+					const src: Source = { sensor, stop: () => undefined, lastPacketMs: -Infinity };
 					src.stop = sensor.onReading((r, nowMs) => this.onReading(src, r, nowMs));
 					this.sources.set(sensor.id, src);
 				}
@@ -108,6 +111,8 @@ export class Sources {
 		const isLive = (s: Source) => get(s.sensor.state) === 'connected' && now - s.lastPacketMs <= STALE_MS;
 		const fresh = (v: Value | undefined): v is Value => v !== undefined && now - v.at <= STALE_MS;
 		const live = [...this.sources.values()].filter(isLive);
+		const backSince = (s: Source) => s.coveredAt === undefined || s.lastPacketMs > s.coveredAt;
+		const inCharge = live.filter(backSince);
 		let hrAt = -Infinity;
 		let wAt = -Infinity;
 		for (const s of live) {
@@ -119,14 +124,15 @@ export class Sources {
 		if (rpm !== undefined) m.cadence = Math.round(rpm);
 
 		// Which speed (design § 4): a wheel sensor, else a power meter's wheel, else GPS on a route ride.
-		const wheel = pick('csc', 'wheel') ?? pick('power', 'wheel');
+		const pickWheel = (kind: 'csc' | 'power') => inCharge.find((s) => s.sensor.kind === kind && s.wheel);
+		const wheel = pickWheel('csc') ?? pickWheel('power');
 		const gpsFresh = this.fix !== undefined && now - this.fix.at <= STALE_MS;
 		if (wheel) {
 			const wrpm = wheel.wheel!.perMinute(now);
 			if (wrpm !== undefined) m.speed = (wrpm / 60) * this.circ;
 			const revs = wheel.wheel!.takeRevs();
-			m.inc = wheel.covered ? 0 : revs * this.circ;
-			wheel.covered = false;
+			m.inc = wheel.coveredAt !== undefined ? 0 : revs * this.circ;
+			wheel.coveredAt = undefined;
 		} else if (this.route && gpsFresh) {
 			if (this.fix!.speed !== undefined) m.speed = this.fix!.speed;
 			m.inc = this.gpsCovered ? 0 : this.gpsTotal - this.gpsTaken;
@@ -135,9 +141,10 @@ export class Sources {
 		// The sources not chosen add nothing now; a silent one another source stood in for adds nothing on its return.
 		for (const s of this.sources.values()) {
 			s.wheel?.takeRevs();
-			if (m.inc !== undefined && s !== wheel && !isLive(s)) s.covered = true;
+			if (m.inc !== undefined && s !== wheel && !(isLive(s) && backSince(s))) s.coveredAt = now;
 		}
-		if (m.inc !== undefined && !gpsFresh) this.gpsCovered = true;
+		// GPS that never had a fix has nothing to carry across: only a GPS that went quiet is covered.
+		if (m.inc !== undefined && !gpsFresh && this.fix !== undefined) this.gpsCovered = true;
 		this.gpsTaken = this.gpsTotal;
 
 		if (this.route && gpsFresh) {

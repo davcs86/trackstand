@@ -483,14 +483,18 @@ test('a wheel sensor back from a drop another source covered adds nothing for th
 		[T0 + 39_500, 'return'],
 		...revScript({ fromMs: 0, toMs: 60_000, revsPerS: 3, part: 'wheel' }).filter(([t]) => t >= T0 + 40_000)
 	];
-	// Route ride: GPS covers the drop.
-	const gps = new FakeGps(gpsScript([{ fromMs: 0, toMs: 60_000, speed: v }]));
+	// Route ride: GPS, first fix at 5 s, covers the drop.
+	const gps = new FakeGps(gpsScript([{ fromMs: 5_000, toMs: 60_000, speed: v }]));
 	const a = setup({ sensors: [new FakeSensor('w', 'Wheel', 'csc', drop())], gps, autoPause: false });
 	const idA = await a.rec.start(RideKind.ROUTE, '');
 	await a.clock.advance(60_000);
 	await a.rec.finish();
-	const da = decode(await samplesOf(a.store, idA)).at(-1)!.distance!;
+	const sa = decode(await samplesOf(a.store, idA));
+	const da = sa.at(-1)!.distance!;
 	expect(Math.abs(da - 60 * v), `route: ${da} m`).toBeLessThanOrEqual(1.5 * v);
+	// The wheel's seconds before GPS had a fix do not count as GPS covered: its first second in charge adds distance.
+	const at = (t: number) => sa.find((s) => s.tMs === t)!.distance!;
+	expect(at(20_000)).toBeGreaterThan(at(19_000));
 
 	// Static ride: a power meter's wheel covers the drop.
 	const pm = new FakeSensor('p', 'Power', 'power', revScript({ fromMs: 0, toMs: 60_000, revsPerS: 3, part: 'wheel', hz: 2048 }));
@@ -547,4 +551,22 @@ test('a gap restarts the 5 s below 1 km/h that auto-pause needs', async () => {
 	await clock.advance(5_000);
 	expect(stateOf(rec)).toBe('recording');
 	expect((await store.entries({ group: id })).filter((e) => e.method === P('AppendRideChunk'))).toHaveLength(0);
+});
+
+test('a wheel back within 3 s is not in charge until its first new notification, which adds nothing GPS covered', async () => {
+	const v = 3 * CIRC;
+	// Last packet at 18 s, lost from 18.5 s to 20.5 s, notifications again from 22 s: GPS covers 19 s to 21 s.
+	const script: ScriptStep[] = [
+		...revScript({ fromMs: 0, toMs: 18_000, revsPerS: 3, part: 'wheel' }),
+		[T0 + 18_500, 'drop'],
+		[T0 + 20_500, 'return'],
+		...revScript({ fromMs: 0, toMs: 60_000, revsPerS: 3, part: 'wheel' }).filter(([t]) => t >= T0 + 22_000)
+	];
+	const gps = new FakeGps(gpsScript([{ fromMs: 0, toMs: 60_000, speed: v }]));
+	const { store, clock, rec } = setup({ sensors: [new FakeSensor('w', 'Wheel', 'csc', script)], gps, autoPause: false });
+	const id = await rec.start(RideKind.ROUTE, '');
+	await clock.advance(60_000);
+	await rec.finish();
+	const d = decode(await samplesOf(store, id)).at(-1)!.distance!;
+	expect(Math.abs(d - 60 * v), `${d} m`).toBeLessThanOrEqual(1.5 * v);
 });
