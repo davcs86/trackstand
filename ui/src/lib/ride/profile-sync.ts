@@ -59,16 +59,20 @@ export async function syncProfile(store: Store): Promise<KeptProfile | undefined
 	return keptProfile(store);
 }
 
+// A stuck save is retried first when the person retries: left in, it would apply and this one be refused as stale.
+const UNSENT: Entry['state'][] = ['waiting', 'stuck'];
+
 /**
  * Keeps `profile` on this phone and queues SaveProfile from the version kept here, in one write; a save of an earlier
- * edit still waiting goes, as this one carries it too (two saves from one base would refuse the second as stale).
+ * edit still waiting or stuck goes, as this one carries it too (two saves from one base would refuse the second as
+ * stale).
  * Rejects when no profile is kept here, and with the store's refusal.
  */
 export async function saveProfile(store: Store, profile: Profile): Promise<void> {
 	const kept = await keptProfile(store);
 	if (!kept) throw new Error('no profile is kept on this phone');
 	const base = kept.profile.updatedAt;
-	const earlier = (await store.entries({ group: PROFILE_GROUP, states: ['waiting'] })).map((e) => e.id);
+	const earlier = (await store.entries({ group: PROFILE_GROUP, states: UNSENT })).map((e) => e.id);
 	const local = clone(ProfileSchema, profile);
 	local.updatedAt = base;
 	const sent = clone(ProfileSchema, profile);
@@ -79,7 +83,7 @@ export async function saveProfile(store: Store, profile: Profile): Promise<void>
 		tx.put('profile', row);
 		tx.enqueue(saveProfileMethod, request, { group: PROFILE_GROUP });
 	});
-	if (earlier.length > 0) await store.discard({ ids: earlier, states: ['waiting'] });
+	if (earlier.length > 0) await store.discard({ ids: earlier, states: UNSENT });
 }
 
 /** SaveProfile applied (collections.ts `applied`): the phone keeps what was saved, with the server's new version. */

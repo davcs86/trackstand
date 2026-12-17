@@ -277,6 +277,20 @@ test.describe('profile sync', () => {
 		expect(kinds(req.profile!.staticLayout!)).toEqual([[CADENCE]]);
 	});
 
+	test('a save made while an earlier one is stuck replaces it: the older one never applies after it', async () => {
+		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
+		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([POWER]) });
+		const [first] = await store.entries();
+		store.stick(first.id);
+		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([CADENCE]) });
+		const entries = await store.entries();
+		expect(entries).toHaveLength(1);
+		expect(entries[0].id).not.toBe(first.id);
+		const req = fromJson(SaveProfileRequestSchema, entries[0].body);
+		expect(req.baseUpdatedAt).toEqual(at('2026-12-17T08:00:00Z'));
+		expect(kinds(req.profile!.staticLayout!)).toEqual([[CADENCE]]);
+	});
+
 	test('once applied, the profile on this phone carries the version the server returned', async () => {
 		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
 		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([POWER]) });
