@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, person, signIn } from './env';
-import { makeRider, newRider } from './ride';
+import { makeRider, newRider, openForm } from './ride';
 import { sharedRouteRide } from './share';
 
 // The settings screens (design § 3, § 9): units, wheel, heart rate and auto-pause under /settings, and the privacy
@@ -24,7 +24,7 @@ const saveIn = (page: Page, section: string) => page.locator(`form[action="?/${s
 
 test('out-of-bound values are refused with the field’s own message, and nothing is saved', async ({ page }) => {
 	await signIn(page, rider);
-	await page.goto('/settings');
+	await openForm(page, '/settings');
 
 	await page.getByLabel('Wheel size (mm)').fill('999');
 	await saveIn(page, 'wheel');
@@ -38,7 +38,7 @@ test('out-of-bound values are refused with the field’s own message, and nothin
 	await expect(page.locator('#max_hr-error')).toHaveText('Enter a whole number from 100 to 230');
 	await expect(page.locator('#zone_floor_3-error')).toHaveText('Each zone must start above the one before');
 
-	await page.goto('/account');
+	await openForm(page, '/account');
 	await page.getByLabel('Hide from the start (m)').fill('5001');
 	await page.getByLabel('Hide before the end (m)').fill('-1');
 	await page.getByLabel('A new link lasts (hours)').fill('25');
@@ -57,7 +57,7 @@ test('every section saves with JavaScript off', async ({ browser }) => {
 	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS, javaScriptEnabled: false });
 	const page = await context.newPage();
 	await signIn(page, rider);
-	await page.goto('/settings');
+	await openForm(page, '/settings');
 
 	await page.getByLabel('Wheel size (mm)').fill('2150');
 	await saveIn(page, 'wheel');
@@ -80,7 +80,7 @@ test('every section saves with JavaScript off', async ({ browser }) => {
 	await expect(page.getByText('Saved.')).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'Pause automatically when stopped' })).not.toBeChecked();
 
-	await page.goto('/account');
+	await openForm(page, '/account');
 	await page.getByLabel('Hide from the start (m)').fill('0');
 	await page.getByLabel('Hide before the end (m)').fill('250');
 	await page.getByLabel('A new link lasts (hours)').fill('6');
@@ -108,7 +108,7 @@ test('every section saves with JavaScript off', async ({ browser }) => {
 
 test('changing units converts the distance cue interval and keeps its meaning', async ({ page }) => {
 	await signIn(page, rider);
-	await page.goto('/settings');
+	await openForm(page, '/settings');
 	await page.getByRole('checkbox', { name: 'Distance', exact: true }).check();
 	await page.getByLabel('Distance: every (kilometres)').fill('10');
 	await saveIn(page, 'cues');
@@ -151,7 +151,7 @@ test('a privacy change shows on a live share at its next refresh', async ({ brow
 		return ((await res.json()) as { track: unknown[] }).track.length;
 	};
 	const nothingHidden = await (async () => {
-		await page.goto('/account');
+		await openForm(page, '/account');
 		await page.getByLabel('Hide from the start (m)').fill('0');
 		await page.getByLabel('Hide before the end (m)').fill('0');
 		await saveIn(page, 'privacy.save');
@@ -177,7 +177,7 @@ test('a privacy change shows on a live share at its next refresh', async ({ brow
 
 test('the privacy section is for people who can share: an administrator does not see it', async ({ page }) => {
 	await signIn(page, person);
-	await page.goto('/account');
+	await openForm(page, '/account');
 	await expect(page.getByRole('heading', { name: 'Sharing privacy' })).toHaveCount(0);
 	await expect(page.getByLabel('Hide from the start (m)')).toHaveCount(0);
 	const res = await page.request.post('/account?/privacy.save', { headers: { origin, 'x-sveltekit-action': 'true' }, form: { start_hide_m: '1', end_hide_m: '1', link_expiry_h: '1', version: '' } });
@@ -188,9 +188,9 @@ const STALE = 'Your settings were changed on another device. Those are shown now
 
 test('a wheel save from an older copy is refused and the settings changed elsewhere are shown', async ({ page, context }) => {
 	await signIn(page, rider);
-	await page.goto('/settings');
+	await openForm(page, '/settings');
 	const other = await context.newPage();
-	await other.goto('/settings');
+	await openForm(other, '/settings');
 	await other.getByLabel('Wheel size (mm)').fill('2111');
 	await saveIn(other, 'wheel');
 	await expect(other.getByText('Saved.')).toBeVisible();
@@ -204,9 +204,9 @@ test('a wheel save from an older copy is refused and the settings changed elsewh
 
 test('a privacy save from an older copy is refused and the settings changed elsewhere are shown', async ({ page, context }) => {
 	await signIn(page, rider);
-	await page.goto('/account');
+	await openForm(page, '/account');
 	const other = await context.newPage();
-	await other.goto('/account');
+	await openForm(other, '/account');
 	await other.getByLabel('A new link lasts (hours)').fill('3');
 	await saveIn(other, 'privacy.save');
 	await expect(other.getByText('Saved.')).toBeVisible();
