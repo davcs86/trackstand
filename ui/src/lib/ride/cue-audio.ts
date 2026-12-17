@@ -4,11 +4,11 @@
 /** What the engine uses of window.speechSynthesis. */
 export type SpeechSynthesisLike = { speak(utterance: SpeechSynthesisUtterance): void; cancel(): void };
 
-const SPEECH_LIMIT_MS = 30_000;
+export const SPEECH_LIMIT_MS = 15_000;
 
 /**
  * `speak` resolves when the utterance ends, rejects when it fails or does not end within `limitMs` (some mobile engines
- * never say), and treats a cancelled one as ended. Called inside a tap, the first utterance unlocks speech on mobile.
+ * never say; it is then cancelled), and treats a cancelled one as ended. Called inside a tap, the first utterance unlocks speech on mobile.
  */
 export function speaker(
 	synth: SpeechSynthesisLike,
@@ -19,7 +19,10 @@ export function speaker(
 		speak(text: string): Promise<void> {
 			return new Promise<void>((resolve, reject) => {
 				const utterance = make(text);
-				const timer = setTimeout(() => reject(new Error('speech did not finish')), limitMs);
+				const timer = setTimeout(() => {
+					synth.cancel(); // a hung utterance stays queued and every later cue waits behind it
+					reject(new Error('speech did not finish'));
+				}, limitMs);
 				utterance.onend = () => {
 					clearTimeout(timer);
 					resolve();

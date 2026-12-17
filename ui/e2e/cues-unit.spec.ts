@@ -2,7 +2,7 @@ import { create, type MessageInitShape } from '@bufbuild/protobuf';
 import { expect, test } from '@playwright/test';
 import { CueRulesSchema, ReadoutMetric, type CueRules } from '../src/lib/gen/trackstand/v1/profile_pb';
 import { RideSummarySchema, SampleSchema } from '../src/lib/gen/trackstand/v1/rides_pb';
-import { createTone, speaker, type SpeechSynthesisLike } from '../src/lib/ride/cue-audio';
+import { createTone, SPEECH_LIMIT_MS, speaker, type SpeechSynthesisLike } from '../src/lib/ride/cue-audio';
 import { parseCues } from '../src/lib/ride/cue-form';
 import { createCueEngine, type CueContext } from '../src/lib/ride/cues';
 import type { LiveFigures } from '../src/lib/ride/recorder';
@@ -351,6 +351,20 @@ test('speaker: a cancelled or interrupted utterance is not a failure; one that n
 	await expect(stuck.speak('x')).rejects.toThrow('did not finish');
 	const synth = synthWith(() => undefined);
 	speaker(synth, make).cancel();
+	expect(synth.cancelled).toBe(1);
+});
+
+test('speaker: an utterance that never ends is cancelled at the limit, so the next cue is spoken', async () => {
+	expect(SPEECH_LIMIT_MS).toBe(15_000);
+	let first = true;
+	const synth = synthWith((u) => {
+		if (first) first = false; // the engine hangs on the first utterance and never fires onend
+		else u.onend?.();
+	});
+	const s = speaker(synth, make, 20);
+	await expect(s.speak('hung')).rejects.toThrow('did not finish');
+	expect(synth.cancelled).toBe(1);
+	await s.speak('next');
 	expect(synth.cancelled).toBe(1);
 });
 
