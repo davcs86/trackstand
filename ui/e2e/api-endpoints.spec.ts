@@ -1,0 +1,131 @@
+import { randomBytes } from 'node:crypto';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { origin, ownAddress, person, signIn } from './env';
+
+// One rider, made by the administrator (the e2e person holds no ride permission): the endpoints need ride:read,
+// ride:write, profile:write and share:write.
+test.describe.configure({ mode: 'serial' });
+test.use({ extraHTTPHeaders: ownAddress('api-endpoints') });
+
+const rider = { username: `e2e-${randomBytes(4).toString('hex')}`, password: randomBytes(16).toString('hex') };
+const id = () => randomBytes(16).toString('base64url');
+const post = (request: APIRequestContext, path: string, data: unknown, headers: Record<string, string> = { origin }) =>
+	request.post(path, { headers, data });
+
+const ride = () => ({
+	id: id(),
+	kind: 'RIDE_KIND_ROUTE',
+	started_at: new Date().toISOString(),
+	settings: { wheel_mm: 2105, zone_floors: [95, 114, 133, 152, 171] }
+});
+
+async function makeRider(page: Page) {
+	await signIn(page, person);
+	await page.goto('/admin/users');
+	await page.getByRole('link', { name: 'Add user' }).click();
+	const add = page.getByRole('dialog', { name: 'Add user' });
+	await add.getByLabel('Username').fill(rider.username);
+	await add.getByLabel('Password', { exact: true }).fill(rider.password);
+	await add.getByLabel('Repeat the password').fill(rider.password);
+	await add.getByRole('button', { name: 'Create user' }).click();
+	await expect(add).toBeHidden();
+	await page.getByRole('button', { name: `Edit roles for ${rider.username}`, exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: `Roles for ${rider.username}` });
+	const box = dialog.getByRole('checkbox', { name: 'rider', exact: true });
+	await box.click();
+	await expect(box).toBeChecked();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+}
+
+test('signed out, every endpoint answers 401', async ({ request }) => {
+	expect((await request.get('/api/profile')).status()).toBe(401);
+	expect((await request.get('/api/rides/recent')).status()).toBe(401);
+	for (const path of ['/api/shares', '/api/live', '/api/live/end']) {
+		expect((await post(request, path, {})).status(), path).toBe(401);
+	}
+});
+
+test('the administrator holds no ride permission: 403, never the data', async ({ page }) => {
+	await signIn(page, person);
+	for (const path of ['/api/profile', '/api/rides/recent']) {
+		const res = await page.request.get(path);
+		expect(res.status(), path).toBe(403);
+		expect(res.headers()['cache-control']).toBe('no-store');
+	}
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+});
+
+test('a rider reads the profile and recent rides, mints a link once, publishes and ends', async ({ page }) => {
+	await makeRider(page);
+	await signIn(page, rider);
+	const { request } = page;
+
+	const profile = await request.get('/api/profile');
+	expect(profile.status()).toBe(200);
+	expect(profile.headers()['cache-control']).toBe('no-store');
+	const body = await profile.json();
+	expect(body.wheel_mm).toBe(2105);
+	expect('updated_at' in body).toBe(false); // never saved: unset, as the API answers it
+
+	const recent = await request.get('/api/rides/recent');
+	expect(recent.status()).toBe(200);
+	expect(recent.headers()['cache-control']).toBe('no-store');
+	expect(await recent.json()).toEqual({});
+
+	const minted = ride();
+	const mint = await post(request, '/api/shares', { ride: minted, with_location: true });
+	expect(mint.status()).toBe(200);
+	expect(mint.headers()['cache-control']).toBe('no-store');
+	const share = (await mint.json()) as { share_id: string; token: string; expires_at: string };
+	expect(Object.keys(share).sort()).toEqual(['expires_at', 'share_id', 'token']);
+	expect(share.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+	expect(Date.parse(share.expires_at)).toBeGreaterThan(Date.now());
+
+	// A second mint is a second link: the token is not repeated.
+	const again = await post(request, '/api/shares', { ride: minted, with_location: true });
+	expect(again.status()).toBe(200);
+	expect(((await again.json()) as { token: string }).token).not.toBe(share.token);
+
+	const live = await post(request, '/api/live', {
+		ride_id: minted.id,
+		snapshot: { ride_time_s: 12, distance_m: 80, speed: 6.5, hr: 120, t_ms: 12000, accuracy: 5 }
+	});
+	expect(live.status()).toBe(204);
+	expect(live.headers()['cache-control']).toBe('no-store');
+	const end = await post(request, '/api/live/end', { ride_id: minted.id });
+	expect(end.status()).toBe(204);
+
+	const recentNow = await request.get('/api/rides/recent');
+	expect(recentNow.status()).toBe(200);
+
+	// Ending the session on the server (the cookie is re-set by a sliding session, so clearing it proves nothing).
+	await request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	expect((await request.get('/api/profile')).status()).toBe(401);
+});
+
+test('a body the schema does not describe is 400, and an error answer is not cached', async ({ page }) => {
+	await signIn(page, rider);
+	const { request } = page;
+	const unknown = await post(request, '/api/live/end', { ride_id: id(), extra: 1 });
+	expect(unknown.status()).toBe(400);
+	expect(unknown.headers()['cache-control']).toBe('no-store');
+	expect((await post(request, '/api/live/end', 'not json{')).status()).toBe(400);
+	expect((await post(request, '/api/live/end', { ride_id: 'short' })).status()).toBe(400);
+	const unknownRide = await post(request, '/api/live/end', { ride_id: id() });
+	expect(unknownRide.status()).toBe(404);
+	// The token is not in an error answer.
+	const bad = await post(request, '/api/shares', { ride: { id: 'short' } });
+	expect(bad.status()).toBe(400);
+	expect(await bad.json()).toEqual({ message: 'The request is not valid' });
+});
+
+test('a POST from another origin is refused', async ({ page }) => {
+	await signIn(page, rider);
+	const res = await post(page.request, '/api/live/end', { ride_id: id() }, { origin: 'https://evil.example' });
+	expect(res.status()).toBe(400);
+	expect(await res.text()).toBe('Bad origin');
+	const noOrigin = await post(page.request, '/api/live/end', { ride_id: id() }, {});
+	expect(noOrigin.status()).toBe(400);
+});
