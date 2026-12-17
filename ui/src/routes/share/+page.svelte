@@ -9,30 +9,59 @@
 
 	// A ride in progress as its link shows it (design § 9): the rider's name, the latest figures, and with location the
 	// visible stretch of the track. It refreshes every 5 s by this script, and every 15 s by the <noscript> meta refresh
-	// without it. The server renders times in UTC; once the script runs they are the viewer's own.
+	// without it. A refresh that fails keeps what is shown and the next one tries again; only a link that has ended
+	// (404) turns the page into the 404 page. Ages are measured on the server's clock (an offset taken at each read),
+	// so a viewer's wrong clock cannot fake "No signal". The server renders times in UTC; with the script, the viewer's.
 	let { data } = $props();
 
 	const REFETCH_MS = 5_000;
 	const NO_SIGNAL_MS = 30_000;
 
-	// The server's clock until the script runs, so the first render matches the server's.
+	let view = $state(untrack(() => data));
+	// Server time minus the viewer's clock; 0 until the script runs, so the first render matches the server's.
+	let skew = $state(0);
 	let now = $state(untrack(() => data.renderedAt));
 	let timeZone = $state<string | undefined>('UTC');
+
+	// A new load (a navigation, or the 404 check below) replaces what the refresh kept.
+	$effect(() => {
+		view = data;
+		skew = data.renderedAt - Date.now();
+	});
+
+	let asking = false;
+	async function refresh() {
+		if (asking || navigator.onLine === false) return;
+		asking = true;
+		try {
+			const res = await fetch(location.pathname + location.search, { headers: { accept: 'application/json' }, cache: 'no-store' });
+			if (res.status === 404) await invalidateAll();
+			else if (res.ok) {
+				const next = (await res.json()) as Omit<typeof data, 'refreshS'>;
+				view = { ...next, refreshS: view.refreshS };
+				skew = next.renderedAt - Date.now();
+			}
+		} catch {
+			// No answer: keep what is shown; the next refresh tries again.
+		} finally {
+			asking = false;
+		}
+	}
 
 	$effect(() => {
 		now = Date.now();
 		timeZone = undefined;
 		const tick = setInterval(() => (now = Date.now()), 1000);
-		const refetch = setInterval(() => void invalidateAll(), REFETCH_MS);
+		const refetch = setInterval(() => void refresh(), REFETCH_MS);
 		return () => {
 			clearInterval(tick);
 			clearInterval(refetch);
 		};
 	});
 
-	const s = $derived(data.snapshot);
-	const age = $derived(data.snapshotAt === undefined ? undefined : Math.max(0, now - data.snapshotAt));
-	const silent = $derived(!data.finished && age !== undefined && age > NO_SIGNAL_MS);
+	const s = $derived(view.snapshot);
+	const age = $derived(view.snapshotAt === undefined ? undefined : Math.max(0, now + skew - view.snapshotAt));
+	const silent = $derived(!view.finished && age !== undefined && age > NO_SIGNAL_MS);
 	const hhmm = (ms: number) =>
 		new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(ms);
 
@@ -49,20 +78,20 @@
 </script>
 
 <svelte:head>
-	<title>{data.riderName}'s ride · {appName}</title>
+	<title>{view.riderName}'s ride · {appName}</title>
 	<noscript><meta http-equiv="refresh" content={String(data.refreshS)} /></noscript>
 </svelte:head>
 
 <main class="mx-auto grid max-w-[448px] gap-4.5 p-4">
-	<PageHeader title="{data.riderName}'s ride" description="{kindWord(data.kind)}, shared while it is ridden" />
+	<PageHeader title="{view.riderName}'s ride" description="{kindWord(view.kind)}, shared while it is ridden" />
 
-	{#if data.finished}
+	{#if view.finished}
 		<Alert.Root>
 			<Alert.Description>The ride has finished.</Alert.Description>
 		</Alert.Root>
-	{:else if silent && data.snapshotAt !== undefined}
+	{:else if silent && view.snapshotAt !== undefined}
 		<Alert.Root>
-			<Alert.Description>No signal from the rider since {hhmm(data.snapshotAt)}</Alert.Description>
+			<Alert.Description>No signal from the rider since {hhmm(view.snapshotAt)}</Alert.Description>
 		</Alert.Root>
 	{/if}
 
@@ -91,11 +120,11 @@
 		{/if}
 	</Card.Root>
 
-	{#if data.withLocation}
+	{#if view.withLocation}
 		<section aria-labelledby="track" class="grid gap-2">
 			<h2 id="track" class="text-(length:--font-size-section) font-(--heading-weight)">Track</h2>
-			{#if data.track.length > 0}
-				<TrackMap points={data.track} tileUrl={data.tileUrl} rider />
+			{#if view.track.length > 0}
+				<TrackMap points={view.track} tileUrl={view.tileUrl} rider />
 			{:else}
 				<p>No part of the track can be shown yet: its start and its end are hidden.</p>
 			{/if}

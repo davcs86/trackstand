@@ -80,7 +80,7 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	// Offline the action is disabled, with its sentence.
 	await context.setOffline(true);
 	await expect(shareButton(page)).toBeDisabled();
-	await expect(page.getByText('Sharing needs a connection.')).toBeVisible();
+	await expect(page.getByText('Sharing needs the phone online.')).toBeVisible();
 	await context.setOffline(false);
 	await expect(shareButton(page)).toBeEnabled();
 
@@ -131,19 +131,23 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	// The page that was open follows: its next refresh gets the 404.
 	await expect(watch.getByRole('heading', { level: 1, name: 'This link has ended' })).toBeVisible({ timeout: 15_000 });
 
-	// Every link that cannot be shown gets the same 404: revoked, unknown, malformed, missing.
-	const bodies = await Promise.all(
-		[`/share?t=${token}`, `/share?t=${randomBytes(32).toString('base64url')}`, '/share?t=short', '/share'].map(
-			async (path) => {
-				const r = await viewer.request.get(path);
-				expect(r.status(), path).toBe(404);
-				expect(r.headers()['x-robots-tag']).toBe('noindex');
-				return r.text();
-			}
-		)
-	);
-	for (const b of bodies) expect(b).toBe(bodies[0]);
-	expect(bodies[0]).not.toContain(token);
+	// Every link that cannot be shown gets the same 404: revoked, unknown, malformed, missing; as the page and as the
+	// JSON its refresh asks for.
+	for (const accept of ['text/html', 'application/json']) {
+		const bodies = await Promise.all(
+			[`/share?t=${token}`, `/share?t=${randomBytes(32).toString('base64url')}`, '/share?t=short', '/share'].map(
+				async (path) => {
+					const r = await viewer.request.get(path, { headers: { accept } });
+					expect(r.status(), path).toBe(404);
+					expect(r.headers()['x-robots-tag']).toBe('noindex');
+					expect(r.headers()['content-type']).toContain(accept);
+					return r.text();
+				}
+			)
+		);
+		for (const b of bodies) expect(b).toBe(bodies[0]);
+		expect(bodies[0]).not.toContain(token);
+	}
 
 	// Finishing tells the server at once: a live link shows the ride has finished.
 	await shareButton(page).click();
@@ -184,8 +188,11 @@ async function sharedRouteRide(request: APIRequestContext, withLocation: boolean
 		data: { ride_id: ride.id, snapshot: { ride_time_s: 61, distance_m: 1950, speed: 8, hr: 150, t_ms: 61000, lat: 51.52, lon: -0.12, accuracy: 5 } }
 	});
 	expect(live.status()).toBe(204);
-	return { token, publishedAt: Date.now() };
+	return { token, rideId: ride.id, publishedAt: Date.now() };
 }
+
+const publish = (request: APIRequestContext, rideId: string, hr: number) =>
+	request.post('/api/live', { headers: { origin }, data: { ride_id: rideId, snapshot: { ride_time_s: 70, distance_m: 2000, speed: 8, hr, t_ms: 70000 } } });
 
 test('with location, the viewer gets the visible track on the stubbed map, and the tile server only the origin', async ({
 	browser,
@@ -223,7 +230,7 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	expect(await attributes(watch)).not.toContain(token);
 	// The 5 s refresh redraws the track on the same map: it is not built again.
 	await map.evaluate((el) => ((el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept = 'yes'));
-	await watch.waitForResponse((r) => r.url().includes('/share/__data.json'), { timeout: 10_000 });
+	await watch.waitForResponse((r) => r.url().startsWith(`${origin}/share?t=`) && !r.request().isNavigationRequest(), { timeout: 10_000 });
 	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(2);
 	expect(await map.evaluate((el) => (el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept)).toBe('yes');
 
@@ -277,17 +284,56 @@ test('30 s without a snapshot, the viewer says since when there has been no sign
 
 	const viewer = await viewerContext(browser);
 	const watch = await viewer.newPage();
-	await watch.clock.install();
+	// The viewer's clock runs 2 minutes fast: ages are measured on the server's clock, so it fakes no "No signal".
+	await watch.clock.install({ time: Date.now() + 120_000 });
 	await watch.goto(`/share?t=${token}`);
-	await expect(watch.getByText(/^updated \d+ seconds ago$/)).toBeVisible();
+	const updated = watch.getByText(/^updated \d+ seconds ago$/);
+	await expect(updated).toBeVisible();
+	expect(Number(/\d+/.exec((await updated.textContent())!)![0])).toBeLessThan(20);
 	// Without location there is no track and no map.
 	await expect(watch.getByRole('heading', { name: 'Track' })).toHaveCount(0);
 	await expect(watch.getByText(/^No signal from the rider/)).toHaveCount(0);
+	// 31 s pass for the viewer while its refreshes get no answer (they would bring the server's real clock back).
+	await watch.route(
+		(url) => url.pathname === '/share',
+		(route) => (route.request().isNavigationRequest() ? route.fallback() : route.abort('internetdisconnected'))
+	);
 	await watch.clock.fastForward(31_000);
 	const since = watch.getByText(/^No signal from the rider since \d\d:\d\d$/);
 	await expect(since).toBeVisible();
 	// The snapshot's time, in the viewer's zone (UTC here); the server keeps it to the second.
 	const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 	expect([hhmm(publishedAt - 2000), hhmm(publishedAt)]).toContain((await since.textContent())!.slice(-5));
+	await viewer.close();
+});
+
+test('the 5 s refresh goes on after a refresh that fails and one answered 500', async ({ browser, page }) => {
+	test.setTimeout(60_000);
+	await signIn(page, rider);
+	const { token, rideId } = await sharedRouteRide(page.request, false);
+
+	const viewer = await viewerContext(browser);
+	const watch = await viewer.newPage();
+	await watch.goto(`/share?t=${token}`);
+	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
+	// The page's own refreshes (not its navigation): the first fails on the network, the second gets a 500.
+	const failures = ['abort', 500];
+	let refreshes = 0;
+	await watch.route(
+		(url) => url.pathname === '/share' || url.pathname === '/share/__data.json',
+		async (route) => {
+			if (route.request().isNavigationRequest()) return route.fallback();
+			refreshes++;
+			const next = failures.shift();
+			if (next === 'abort') return route.abort('internetdisconnected');
+			if (next === 500) return route.fulfill({ status: 500, contentType: 'text/plain', body: 'no' });
+			return route.fallback();
+		}
+	);
+	await expect.poll(() => refreshes, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+	expect((await publish(page.request, rideId, 160)).status()).toBe(204);
+	await expect(watch.getByText(/^160 bpm$/)).toBeVisible({ timeout: 10_000 });
+	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}'s ride` })).toBeVisible();
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
 	await viewer.close();
 });

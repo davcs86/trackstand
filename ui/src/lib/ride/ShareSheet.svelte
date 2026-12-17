@@ -115,7 +115,7 @@
 		</Card.Root>
 	{:else if !online}
 		<Button disabled>Share this ride</Button>
-		<p>Sharing needs a connection.</p>
+		<p>Sharing needs the phone online.</p>
 	{:else if !recording}
 		<Button disabled>Share this ride</Button>
 		<p>A link can be made while the ride is recording.</p>
