@@ -6,13 +6,15 @@
 	import { RideKind } from '../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { offline, type Offline } from '../../../lib/offline/client.js';
 	import type { RideRow } from '../../../lib/ride/chunks.js';
-	import { syncProfile } from '../../../lib/ride/profile-sync.js';
+	import Dashboard from '../../../lib/ride/dashboard/Dashboard.svelte';
+	import type { TileContext } from '../../../lib/ride/dashboard/tiles.js';
+	import { REPLACED, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
 	import type { LiveFigures, RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
 	import { rideSession, type RideSession } from '../../../lib/ride/session.js';
-	import { formatDistance, formatDuration, formatSpeed, type Units as UnitName } from '../../../lib/ride/units.js';
+	import type { Units as UnitName } from '../../../lib/ride/units.js';
 
-	// The ride screen (design § 3): Start, the live figures, Pause and Finish, and the recovery of a ride left open.
+	// The ride screen (design § 3): Start, the rider's dashboard (§ 8), Pause and Finish, and the recovery of a ride left open.
 	// Everything it shows comes from this phone: the profile kept by profile-sync.ts and the recorder's store.
 	const SESSION_WARN_MS = 4 * 3600_000;
 	const DASH = '—';
@@ -28,6 +30,7 @@
 	let failure = $state<string>();
 	let finishedNow = $state(false);
 	let wallClock = $state(Date.now());
+	let replaced = $state(false);
 
 	const noState = readable<RecorderState>('idle');
 	const notMuted = readable(false);
@@ -44,6 +47,7 @@
 
 	$effect(() => {
 		let gone = false;
+		let unwatch: (() => void) | undefined;
 		offline().then(
 			async (opened) => {
 				// The layout says why there is no store.
@@ -62,12 +66,19 @@
 				profile = s.profile;
 				session = s;
 				ready = true;
+				// Another device saved settings first: the server's are taken and said so.
+				unwatch = watchStaleProfile(opened, (kept) => {
+					s.profile = kept.profile;
+					profile = kept.profile;
+					replaced = true;
+				});
 			},
 			() => undefined
 		);
 		const tick = setInterval(() => (wallClock = Date.now()), 1000);
 		return () => {
 			gone = true;
+			unwatch?.();
 			clearInterval(tick);
 		};
 	});
@@ -115,18 +126,25 @@
 			finishedNow = get(s.recorder.state) === 'finished';
 		});
 
-	const shown = $derived.by(() => {
+	const sensorWords = { connected: 'Connected', connecting: 'Connecting', lost: 'Lost' } as const;
+	let sensorStates = $state<Record<string, keyof typeof sensorWords>>({});
+	$effect(() => {
+		const stops = $sensors.map((sensor) => sensor.state.subscribe((st) => (sensorStates[sensor.id] = st)));
+		return () => stops.forEach((stop) => stop());
+	});
+
+	const layout = $derived(session?.kind === RideKind.ROUTE ? profile?.routeLayout : profile?.staticLayout);
+	const tileContext = $derived.by((): TileContext | undefined => {
 		const f = $figures;
-		const sample = f?.sample;
-		const known = (v: number | undefined, unit: string) => (v === undefined ? DASH : `${v} ${unit}`);
-		return [
-			{ label: 'Ride time', value: f ? formatDuration(f.elapsedMs / 1000) : DASH },
-			{ label: 'Distance', value: f?.summary.hasDistance ? formatDistance(f.summary.distanceM, units) : DASH },
-			{ label: 'Speed', value: sample?.speed === undefined ? DASH : formatSpeed(sample.speed, units) },
-			{ label: 'Cadence', value: known(sample?.cadence, 'rpm') },
-			{ label: 'Heart rate', value: known(sample?.hr, 'bpm') },
-			{ label: 'Power', value: known(sample?.power, 'W') }
-		];
+		if (!f || !session) return undefined;
+		return {
+			figures: f,
+			units,
+			rideKind: session.kind,
+			zoneFloors: profile?.zoneFloors ?? [],
+			nowMs: wallClock,
+			sensors: $sensors.map((sensor) => ({ name: sensor.name, state: sensorStates[sensor.id] ?? 'connecting' }))
+		};
 	});
 
 	// The GPS indicator follows the newest fix, not the watch's state alone: a fix older than 3 s is no signal.
@@ -136,13 +154,6 @@
 		if (session.gps.latest(performance.timeOrigin + performance.now())) return 'Signal';
 		const st = session.gps.state;
 		return st === 'denied' ? 'Location not allowed' : st === 'unavailable' ? 'No location' : 'Waiting for a fix';
-	});
-
-	const sensorWords = { connected: 'Connected', connecting: 'Connecting', lost: 'Lost' } as const;
-	let sensorStates = $state<Record<string, keyof typeof sensorWords>>({});
-	$effect(() => {
-		const stops = $sensors.map((sensor) => sensor.state.subscribe((st) => (sensorStates[sensor.id] = st)));
-		return () => stops.forEach((stop) => stop());
 	});
 </script>
 
@@ -159,6 +170,11 @@
 	{#if !ready}
 		<Spinner />
 	{:else}
+		{#if replaced}
+			<Alert.Root>
+				<Alert.Description>{REPLACED}</Alert.Description>
+			</Alert.Root>
+		{/if}
 		{#if failure}
 			<Alert.Root variant="destructive">
 				<Alert.Description>{failure}</Alert.Description>
@@ -171,20 +187,9 @@
 				<Alert.Description>What was recorded is kept on this phone.</Alert.Description>
 			</Alert.Root>
 		{:else if open}
-			<Card.Root>
-				<Card.Content>
-					<dl class="grid grid-cols-2 gap-3 md:grid-cols-3">
-						{#each shown as figure (figure.label)}
-							<div class="grid gap-1">
-								<dt class="text-(length:--font-size-secondary-sm) text-muted-foreground">{figure.label}</dt>
-								<dd class="text-(length:--font-size-title) font-(--heading-weight) tabular-nums">
-									{figure.value}
-								</dd>
-							</div>
-						{/each}
-					</dl>
-				</Card.Content>
-			</Card.Root>
+			{#if layout && tileContext}
+				<Dashboard {layout} context={tileContext} />
+			{/if}
 			{#if session?.kind === RideKind.ROUTE}
 				<p class="text-(length:--font-size-secondary)"><span class="text-muted-foreground">GPS:</span> {gpsWords}</p>
 			{/if}
@@ -250,6 +255,9 @@
 				<RadioGroup.Item value="route" description="Outdoors: GPS position and a drawn track">Route</RadioGroup.Item>
 			</RadioGroup.Root>
 			<Button disabled={!canStart} onclick={start}>Start</Button>
+			{#if profile}
+				<a href="/dashboard/edit?kind={kind}" class="flex min-h-11 items-center font-semibold underline">Edit dashboard</a>
+			{/if}
 		{/if}
 
 		<div>

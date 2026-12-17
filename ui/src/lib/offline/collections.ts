@@ -1,5 +1,6 @@
 import type { Collections, Outbox } from '@hom3lab/tenant-kit-ui/offline';
 import { finishApplied } from '../ride/chunks';
+import { profileApplied } from '../ride/profile-sync';
 
 /**
  * What the app keeps on the device for each person: one IndexedDB object store per collection, with its key path and
@@ -7,7 +8,8 @@ import { finishApplied } from '../ride/chunks';
  *
  * - rides: one row per ride the phone holds, by its id (lib/ride/chunks.ts RideRow); `state` is the recorder's state.
  * - samples: the open rides' samples, by ride and index `i`; `seq` is set when a sample is sealed into a chunk.
- * - profile: one row, key 'me', with the last fetched `profile` and `fetchedAt`.
+ * - profile: one row, key 'me', with the last fetched or saved `profile` (its updatedAt the server version it was
+ *   saved from or as) and `fetchedAt`.
  * - shares: the links minted for a ride, by share id.
  */
 export const collections: Collections = {
@@ -37,5 +39,7 @@ export const names: Record<string, string> = {
  */
 export const applied: Record<string, Parameters<Outbox['onApplied']>[1]> = {
 	// The server has every chunk: the samples go; the row keeps the summary stored at finish.
-	'/trackstand.v1.TrackstandService/FinishRide': finishApplied
+	'/trackstand.v1.TrackstandService/FinishRide': finishApplied,
+	// The profile kept on this phone takes the server's new version: the next save names it as its base.
+	'/trackstand.v1.TrackstandService/SaveProfile': profileApplied
 };

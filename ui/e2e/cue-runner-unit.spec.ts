@@ -14,7 +14,8 @@ const rules = (r: MessageInitShape<typeof CueRulesSchema>) => create(CueRulesSch
 const figures = (min: number): LiveFigures => ({
 	elapsedMs: min * 60_000,
 	sample: create(SampleSchema, {}),
-	summary: create(RideSummarySchema, {})
+	summary: create(RideSummarySchema, {}),
+	samples: []
 });
 
 function rig(cueRules: CueRules | undefined = rules({ timeOn: true, sensorOn: true })) {

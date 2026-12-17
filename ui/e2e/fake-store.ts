@@ -165,11 +165,23 @@ export class FakeStore implements Store {
 	}
 
 	/** The outbox acknowledging an entry: its handler's operations and the entry's delete, in one write. */
-	async acknowledge(id: string, handler?: (tx: WriteTx, entry: Entry, response: JsonValue) => void): Promise<void> {
+	async acknowledge(
+		id: string,
+		handler?: (tx: WriteTx, entry: Entry, response: JsonValue) => void,
+		response: JsonValue = {}
+	): Promise<void> {
 		const entry = this.outbox.find((e) => e.id === id);
 		if (!entry) throw new Error(`no entry ${id}`);
-		await this.write((tx) => handler?.(tx, structuredClone(entry), {}));
+		await this.write((tx) => handler?.(tx, structuredClone(entry), response));
 		this.outbox = this.outbox.filter((e) => e.id !== id);
+	}
+
+	/** The outbox recording the server's refusal of an entry, by the refusal's name. */
+	refuse(id: string, name: string): void {
+		const entry = this.outbox.find((e) => e.id === id);
+		if (!entry) throw new Error(`no entry ${id}`);
+		entry.state = 'refused';
+		entry.refusal = { name };
 	}
 }
 

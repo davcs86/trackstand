@@ -20,7 +20,8 @@ function figures(f: Fig): LiveFigures {
 	return {
 		elapsedMs: ((f.min ?? 0) * 60 + (f.sec ?? 0)) * 1000,
 		sample: create(SampleSchema, { hr: f.hr, speed: f.speed, cadence: f.cadence, power: f.power }),
-		summary: create(RideSummarySchema, { distanceM: f.distanceM ?? 0, hasDistance: f.distanceM !== undefined, avgSpeed: f.avgSpeed ?? 0 })
+		summary: create(RideSummarySchema, { distanceM: f.distanceM ?? 0, hasDistance: f.distanceM !== undefined, avgSpeed: f.avgSpeed ?? 0 }),
+		samples: []
 	};
 }
 

@@ -22,3 +22,8 @@ export function formatDuration(seconds: number): string {
 	const two = (n: number) => String(n).padStart(2, '0');
 	return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 }
+
+/** "120 m" or "394 ft": whole units. */
+export function formatAscent(metres: number, units: Units): string {
+	return units === 'imperial' ? `${Math.round(metres * 3.28084)} ft` : `${Math.round(metres)} m`;
+}

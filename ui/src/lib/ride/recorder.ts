@@ -41,7 +41,8 @@ const AUTO_PAUSE_SAMPLES = 5;
 export type Timers = { every(ms: number, fn: () => void): () => void };
 
 export type RecorderState = 'idle' | 'recording' | 'paused' | 'finished' | 'store_lost';
-export type LiveFigures = { elapsedMs: number; sample?: Sample; summary: RideSummary };
+/** samples: the open ride's samples so far, oldest first (the dashboard's 3 s power and track); never mutated by a reader. */
+export type LiveFigures = { elapsedMs: number; sample?: Sample; summary: RideSummary; samples: readonly Sample[] };
 
 export type RecorderDeps = {
 	store: Store;
@@ -78,7 +79,7 @@ function newId(): string {
 	return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, (c) => (c === '+' ? '-' : c === '/' ? '_' : ''));
 }
 
-const emptyFigures = (): LiveFigures => ({ elapsedMs: 0, summary: create(RideSummarySchema) });
+const emptyFigures = (): LiveFigures => ({ elapsedMs: 0, summary: create(RideSummarySchema), samples: [] });
 
 export function createRecorder(deps: RecorderDeps): Recorder {
 	const { store } = deps;
@@ -170,7 +171,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			if (sealed) writeSealed(tx, sealed, r.id);
 			else tx.put('samples', row);
 		});
-		figures.set({ elapsedMs: now - r.startedAt, sample, summary: computeSummary(samples, settings) });
+		figures.set({ elapsedMs: now - r.startedAt, sample, summary: computeSummary(samples, settings), samples });
 	}
 
 	function setRide(next: RideRow): RideRow {
