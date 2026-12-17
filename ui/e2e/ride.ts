@@ -1,0 +1,131 @@
+// Helpers for the ride screens' end-to-end tests (ride-offline.spec.ts, ride-store-lost.spec.ts).
+import { randomBytes } from 'node:crypto';
+import { expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+import type { FakeConfig } from '../src/lib/ride/sensors/e2e-fakes';
+import { origin, person, signIn } from './env';
+
+export type Rider = { username: string; password: string };
+
+export const newRider = (): Rider => ({ username: `e2e-${randomBytes(4).toString('hex')}`, password: randomBytes(16).toString('hex') });
+const id = () => randomBytes(16).toString('base64url');
+
+export const SAVED = "Saved on this phone. It will be sent when you're back online.";
+export const WHEEL_MM = 2000;
+
+/** The administrator (the e2e person) adds a rider; their profile is saved with a confirmed wheel when confirmed. */
+export async function makeRider(context: BrowserContext, rider: Rider, confirmed: boolean) {
+	const page = await context.newPage();
+	await signIn(page, person);
+	await page.goto('/admin/users');
+	await page.getByRole('link', { name: 'Add user' }).click();
+	const add = page.getByRole('dialog', { name: 'Add user' });
+	await add.getByLabel('Username').fill(rider.username);
+	await add.getByLabel('Password', { exact: true }).fill(rider.password);
+	await add.getByLabel('Repeat the password').fill(rider.password);
+	await add.getByRole('button', { name: 'Create user' }).click();
+	await expect(add).toBeHidden();
+	await page.getByRole('button', { name: `Edit roles for ${rider.username}`, exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: `Roles for ${rider.username}` });
+	const box = dialog.getByRole('checkbox', { name: 'rider', exact: true });
+	await box.click();
+	await expect(box).toBeChecked();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await signOut(page.request);
+	if (confirmed) {
+		await signIn(page, rider);
+		await saveConfirmedProfile(page.request);
+		await signOut(page.request);
+	}
+	await page.close();
+}
+
+/** Ends the session on the server (never by clearing the cookie: a sliding session sets it again). */
+export async function signOut(request: APIRequestContext) {
+	await request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+}
+
+/** SaveProfile through the kit's outbox route, as the settings screen will: the defaults with a confirmed wheel. */
+async function saveConfirmedProfile(request: APIRequestContext) {
+	const { userId } = (await (await request.get('/offline/identity')).json()) as { userId: string };
+	const profile = (await (await request.get('/api/profile')).json()) as Record<string, unknown>;
+	const res = await request.post('/offline/outbox', {
+		headers: { origin },
+		data: {
+			v: 1,
+			entries: [
+				{
+					id: id(),
+					userId,
+					method: '/trackstand.v1.TrackstandService/SaveProfile',
+					body: { profile: { ...profile, wheel_mm: WHEEL_MM, wheel_confirmed: true } },
+					createdAt: new Date().toISOString()
+				}
+			]
+		}
+	});
+	expect(res.status()).toBe(200);
+	const { results } = (await res.json()) as { results: { result: string }[] };
+	expect(results.map((r) => r.result)).toEqual(['applied']);
+}
+
+/** The sensors the page gets from the e2e build's fakes (src/lib/ride/sensors/e2e-fakes.ts), every page of context. */
+export async function fakeSensors(context: BrowserContext, config: FakeConfig) {
+	await context.addInitScript((c) => {
+		(window as { __trackstandFakes?: unknown }).__trackstandFakes = c;
+	}, config);
+}
+
+/** Waits until this page's origin has an active worker, so the (offline) pages load with the network gone. */
+export async function workerActive(page: Page) {
+	await page.evaluate(async () => {
+		const reg = await navigator.serviceWorker.ready;
+		const worker = reg.active!;
+		if (worker.state !== 'activated')
+			await new Promise<void>((resolve) =>
+				worker.addEventListener('statechange', () => worker.state === 'activated' && resolve())
+			);
+	});
+}
+
+/** The header's sync status, by the words it shows. */
+export const status = (page: Page, words: string | RegExp) => page.getByRole('link', { name: words });
+
+/** Moves the page's fake clock (page.clock.install) a second at a time, so the recorder ticks once each. */
+export async function seconds(page: Page, n: number) {
+	for (let i = 0; i < n; i++) await page.clock.runFor(1000);
+}
+
+export type DeviceSample = { rideId: string; i: number; seq?: number; sample: { tMs?: number; gap?: boolean; distance?: number } };
+export type DeviceRide = { id: string; state: string; chunkCount?: number; summary?: { distanceM?: number; elapsedS?: number } };
+export type DeviceEntry = { method: string; state: string; group?: string; userId: string };
+
+/** What this device holds for the person whose database name is given, or for the one person when there is one. */
+export const onDevice = (page: Page, userId?: string) =>
+	page.evaluate(
+		async ({ prefix, userId }) => {
+			const names = (await indexedDB.databases()).flatMap((d) => (d.name?.startsWith(prefix) ? [d.name] : []));
+			const name = userId === undefined ? names[0] : `${prefix}${encodeURIComponent(userId)}`;
+			if (userId === undefined && names.length !== 1) throw new Error(`${names.length} databases on this device`);
+			const db = await new Promise<IDBDatabase>((resolve, reject) => {
+				const open = indexedDB.open(name);
+				open.onsuccess = () => resolve(open.result);
+				open.onerror = () => reject(open.error);
+			});
+			const all = (store: string) =>
+				new Promise<unknown[]>((resolve, reject) => {
+					const get = db.transaction(store).objectStore(store).getAll();
+					get.onsuccess = () => resolve(get.result);
+					get.onerror = () => reject(get.error);
+				});
+			try {
+				return { rides: await all('rides'), samples: await all('samples'), entries: await all('__outbox') };
+			} finally {
+				db.close();
+			}
+		},
+		{ prefix: 'tk:trackstand:u:', userId }
+	) as Promise<{ rides: DeviceRide[]; samples: DeviceSample[]; entries: DeviceEntry[] }>;
+
+/** The procedure's method name, from an outbox entry. */
+export const methodOf = (e: DeviceEntry) => e.method.split('/').at(-1);

@@ -8,7 +8,7 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-		"test:e2e": "bash ../scripts/ui-e2e.sh",
+		"test:e2e": "VITE_TRACKSTAND_E2E=1 bash ../scripts/ui-e2e.sh",
 		"test:visual": "bash ../scripts/ui-e2e.sh visual",
 		"test:visual:update": "bash ../scripts/ui-e2e.sh visual --update-snapshots"
 	},

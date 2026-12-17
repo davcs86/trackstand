@@ -1,0 +1,314 @@
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { origin, ownAddress, signIn } from './env';
+import {
+	fakeSensors,
+	makeRider,
+	methodOf,
+	newRider,
+	onDevice,
+	SAVED,
+	seconds,
+	status,
+	workerActive
+} from './ride';
+import { viewport, WIDTHS } from './views';
+
+// The ride screen and the rides on this phone (design § 3, § 6): recorded with the network gone, through a reload,
+// uploaded once; Start refused without settings; a refused upload sent again.
+test.describe.configure({ mode: 'serial' });
+test.use({ extraHTTPHeaders: ownAddress('ride-offline') });
+
+const rider = newRider();
+const unconfirmed = newRider();
+// 4 wheel revolutions a second on the riders' 2000 mm wheel (ride.ts WHEEL_MM): 8 m/s, 28.8 km/h.
+const FAKES = { wheelRevsPerS: 4, cadence: 90, hr: 140, power: 200 };
+
+test.beforeAll(async ({ browser }) => {
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('ride-offline') });
+	await makeRider(context, rider, true);
+	await makeRider(context, unconfirmed, false);
+	await context.close();
+});
+
+test.afterEach(async ({ context }) => context.setOffline(false));
+
+const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
+const start = (page: Page) => page.getByRole('button', { name: 'Start', exact: true });
+
+/** Signs in and opens /ride online once, so the worker is active and the profile is kept on this phone. */
+async function openRide(page: Page, who = rider) {
+	await signIn(page, who);
+	await workerActive(page);
+	await expect(status(page, 'Synced')).toBeVisible();
+	await page.goto('/ride');
+	await expect(heading(page, 'Ride')).toBeVisible();
+	await expect(page.getByText(`Recording as ${who.username}`)).toBeVisible();
+}
+
+test('the production build leaves the test fakes out; the e2e build has them', async () => {
+	test.setTimeout(120_000);
+	const grep = (dir: string) =>
+		readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(
+			(f) => /\.(js|html)$/.test(f) && readFileSync(join(dir, f), 'utf8').includes('__trackstandFakes')
+		);
+	// This run's build (pnpm test:e2e sets VITE_TRACKSTAND_E2E=1): the hook is there.
+	expect(grep('build').length, 'run through pnpm test:e2e, which builds with VITE_TRACKSTAND_E2E=1').toBeGreaterThan(0);
+	// The image's build, `pnpm build` with nothing set, from a copy of the sources.
+	const copy = mkdtempSync(join(tmpdir(), 'trackstand-prod-'));
+	try {
+		for (const f of ['src', 'static', 'package.json', 'tsconfig.json', 'vite.config.ts'])
+			cpSync(f, join(copy, f), { recursive: true });
+		symlinkSync(join(process.cwd(), 'node_modules'), join(copy, 'node_modules'), 'dir');
+		const env = { ...process.env };
+		delete env.VITE_TRACKSTAND_E2E;
+		execFileSync(join(copy, 'node_modules/.bin/vite'), ['build'], { cwd: copy, env, stdio: 'pipe' });
+		expect(readdirSync(join(copy, 'build', 'client')).length).toBeGreaterThan(0);
+		expect(grep(join(copy, 'build'))).toEqual([]);
+	} finally {
+		rmSync(copy, { recursive: true, force: true });
+	}
+});
+
+test('Start is refused without settings fetched on this phone, and until the wheel size is set', async ({
+	page,
+	context
+}) => {
+	await signIn(page, rider);
+	await workerActive(page);
+	await expect(status(page, 'Synced')).toBeVisible();
+	await context.setOffline(true);
+	const res = await page.goto('/ride');
+	expect(res?.fromServiceWorker()).toBe(true);
+	await expect(page.getByText('Connect once to load your settings.')).toBeVisible();
+	await expect(start(page)).toBeDisabled();
+	await context.setOffline(false);
+	await page.reload();
+	await expect(start(page)).toBeEnabled();
+	await expect(page.getByText('Connect once to load your settings.')).toBeHidden();
+	// No sensor is added yet in a build without the fakes' config.
+	await expect(page.getByText('No sensors yet')).toBeVisible();
+
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await openRide(page, unconfirmed);
+	await expect(page.getByRole('link', { name: 'Set your wheel size first' })).toHaveAttribute('href', '/settings');
+	await expect(start(page)).toBeDisabled();
+});
+
+test('a ride recorded offline goes on after a reload, and reaches the server exactly once', async ({
+	page,
+	context
+}) => {
+	await fakeSensors(context, FAKES);
+	await page.clock.install();
+	await openRide(page);
+	await expect(page.getByText('Fake speed and cadence: Connected')).toBeVisible();
+	await context.setOffline(true);
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await seconds(page, 65);
+	const before = await onDevice(page);
+	expect(before.rides).toHaveLength(1);
+	expect(before.rides[0].state).toBe('recording');
+	expect(before.entries.map(methodOf)).toEqual(['CreateRide', 'AppendRideChunk']);
+	expect(before.samples.length).toBeGreaterThanOrEqual(64);
+	await expect(page.getByText(/^28\.8 km\/h$/)).toBeVisible();
+	await expect(page.getByText(/^140 bpm$/)).toBeVisible();
+	await expect(page.getByText(/^90 rpm$/)).toBeVisible();
+	await expect(page.getByText(/^200 W$/)).toBeVisible();
+
+	// The page loads again from the worker with the network gone: the ride is offered back.
+	const res = await page.reload();
+	expect(res?.fromServiceWorker()).toBe(true);
+	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
+	await page.getByRole('button', { name: 'Resume', exact: true }).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await seconds(page, 30);
+	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await expect(page.getByText(SAVED)).toBeVisible();
+
+	const held = await onDevice(page);
+	const ride = held.rides[0];
+	expect(ride.state).toBe('finished');
+	expect(ride.chunkCount).toBe(2);
+	expect(held.entries.map(methodOf)).toEqual(['CreateRide', 'AppendRideChunk', 'AppendRideChunk', 'FinishRide']);
+	// Every sample before the reload is kept, then one gap, then the rest.
+	const samples = held.samples.sort((a, b) => a.i - b.i);
+	expect(samples.map((s) => s.i)).toEqual(samples.map((_, i) => i));
+	expect(samples.slice(0, before.samples.length)).toEqual(
+		expect.arrayContaining(before.samples.map((s) => expect.objectContaining({ i: s.i, sample: s.sample })))
+	);
+	expect(samples.filter((s) => s.sample.gap)).toHaveLength(1);
+	const times = samples.map((s) => s.sample.tMs ?? 0);
+	expect(times.every((t, i) => i === 0 || t > times[i - 1]), `sample times ${times.join()}`).toBe(true);
+	expect(samples.length).toBeGreaterThanOrEqual(94);
+	await expect(status(page, 'Offline · 4 waiting')).toBeVisible();
+
+	await context.setOffline(false);
+	await expect(status(page, 'Synced')).toBeVisible({ timeout: 15_000 });
+	const recent = (await (await page.request.get('/api/rides/recent')).json()) as {
+		rides: { id: string; summary: { distance_m: number; elapsed_s: number } }[];
+	};
+	const listed = recent.rides.filter((r) => r.id === ride.id);
+	expect(listed).toHaveLength(1);
+	// The server's summary from the uploaded chunks is the one the phone computed.
+	expect(listed[0].summary.distance_m).toBeCloseTo(ride.summary!.distanceM!, 3);
+	expect(listed[0].summary.elapsed_s).toBe(ride.summary!.elapsedS);
+	expect(ride.summary!.distanceM!).toBeGreaterThan(90 * 8 - 3 * 8);
+	// Applied: the samples are gone, the summary stays and is listed once.
+	await expect.poll(async () => (await onDevice(page)).samples).toEqual([]);
+	await page.goto('/rides');
+	await expect(page.getByText('Every ride on this phone is uploaded.')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 3, name: /^Static ride/ })).toHaveCount(1);
+});
+
+test('a refused FinishRide shows "Not uploaded", and "Send again" uploads the ride', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await page.clock.install();
+	await openRide(page);
+	await context.setOffline(true);
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await seconds(page, 65);
+	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await expect(page.getByText(SAVED)).toBeVisible();
+	// The first chunk's entry is lost (discarded on another screen, say): FinishRide names a chunk the server lacks.
+	await page.evaluate(async () => {
+		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const open = indexedDB.open(name);
+			open.onsuccess = () => resolve(open.result);
+			open.onerror = () => reject(open.error);
+		});
+		await new Promise<void>((resolve, reject) => {
+			const tx = db.transaction('__outbox', 'readwrite');
+			const cursor = tx.objectStore('__outbox').openCursor();
+			let done = false;
+			cursor.onsuccess = () => {
+				const c = cursor.result;
+				if (!c || done) return;
+				if ((c.value as { method: string }).method.endsWith('/AppendRideChunk')) {
+					c.delete();
+					done = true;
+				} else c.continue();
+			};
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => reject(tx.error);
+		});
+		db.close();
+	});
+	await context.setOffline(false);
+	await expect(status(page, '1 not accepted')).toBeVisible({ timeout: 15_000 });
+
+	await page.goto('/rides');
+	await expect(page.getByText(/^Not uploaded ·/)).toBeVisible();
+	await page.getByRole('button', { name: 'Send again' }).click();
+	await expect(status(page, 'Synced')).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByText('Every ride on this phone is uploaded.')).toBeVisible();
+	const { rides } = await onDevice(page);
+	const recent = (await (await page.request.get('/api/rides/recent')).json()) as { rides: { id: string }[] };
+	expect(recent.rides.filter((r) => r.id === rides[0].id)).toHaveLength(1);
+});
+
+test('"Delete from this phone" asks first, then removes the ride and its entries', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await page.clock.install();
+	await openRide(page);
+	await context.setOffline(true);
+	await start(page).click();
+	await seconds(page, 3);
+	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await expect(page.getByText(SAVED)).toBeVisible();
+	const rideId = (await onDevice(page)).rides.find((r) => r.state === 'finished')!.id;
+	// The server refuses it: a ride id the API does not take.
+	await page.evaluate(async () => {
+		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const open = indexedDB.open(name);
+			open.onsuccess = () => resolve(open.result);
+			open.onerror = () => reject(open.error);
+		});
+		await new Promise<void>((resolve, reject) => {
+			const tx = db.transaction('__outbox', 'readwrite');
+			const cursor = tx.objectStore('__outbox').openCursor();
+			cursor.onsuccess = () => {
+				const c = cursor.result;
+				if (!c) return;
+				const v = c.value as { method: string; body: { kind?: string } };
+				if (v.method.endsWith('/CreateRide')) c.update({ ...v, body: { ...v.body, kind: 'RIDE_KIND_UNSPECIFIED' } });
+				c.continue();
+			};
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => reject(tx.error);
+		});
+		db.close();
+	});
+	await context.setOffline(false);
+	await expect(status(page, /not accepted$/)).toBeVisible({ timeout: 15_000 });
+	await page.goto('/rides');
+	await page.getByRole('button', { name: 'Delete from this phone' }).click();
+	const ask = page.getByRole('alertdialog', { name: 'Delete this ride from this phone?' });
+	await ask.getByRole('button', { name: 'Delete from this phone' }).click();
+	await expect(ask).toBeHidden();
+	await expect(page.getByText('Every ride on this phone is uploaded.')).toBeVisible();
+	await expect(status(page, 'Synced')).toBeVisible();
+	const held = await onDevice(page);
+	// The rides listed are the server's summaries of this rider's earlier rides; the deleted one is not among them.
+	expect(held.rides.map((r) => r.id)).not.toContain(rideId);
+	expect(held.samples).toEqual([]);
+	expect(held.entries).toEqual([]);
+});
+
+for (const theme of ['light', 'dark'] as const) {
+	test.describe(`${theme} theme`, () => {
+		test.use({ colorScheme: theme });
+		test.beforeEach(async ({ context }) => {
+			await context.addCookies([{ name: 'tenantkit_theme', value: theme, url: origin }]);
+		});
+
+		test('Ride (start, recording) and On this phone pass axe at 390, 980 and 1280 px', async ({ page, context }) => {
+			await fakeSensors(context, FAKES);
+			await openRide(page);
+			const axe = async (where: string) => {
+				await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+				const { violations } = await new AxeBuilder({ page }).analyze();
+				expect.soft(violations, where).toEqual([]);
+			};
+			for (const width of WIDTHS) {
+				await page.setViewportSize(viewport(width));
+				await page.goto('/ride');
+				await expect(start(page)).toBeEnabled();
+				await axe(`Ride at ${width} px`);
+				await start(page).click();
+				await expect(heading(page, 'Recording')).toBeVisible();
+				await expect(page.getByText(/^\d+\.\d km\/h$/)).toBeVisible();
+				await axe(`Ride, recording, at ${width} px`);
+				await page.getByRole('button', { name: 'Finish', exact: true }).click();
+				await expect(page.getByText(SAVED)).toBeVisible();
+				await axe(`Ride, finished, at ${width} px`);
+				await page.goto('/rides');
+				await expect(heading(page, 'On this phone')).toBeVisible();
+				await expect(page.getByRole('heading', { level: 3 }).first()).toBeVisible();
+				await axe(`On this phone at ${width} px`);
+			}
+		});
+	});
+}
+
+test.describe('without JavaScript', () => {
+	test.use({ javaScriptEnabled: false });
+
+	for (const path of ['/ride', '/rides'])
+		test(`${path} says it needs JavaScript, and nothing else`, async ({ page }) => {
+			await signIn(page, rider);
+			await page.goto(path);
+			const notice = page.locator('noscript > p');
+			await expect(notice).toBeVisible();
+			await expect(notice).toHaveText('This screen needs JavaScript');
+			await expect(page.getByRole('heading')).toHaveCount(0);
+		});
+});
