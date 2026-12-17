@@ -1,10 +1,11 @@
 import type { Collections, Outbox } from '@hom3lab/tenant-kit-ui/offline';
+import { finishApplied } from '../ride/chunks';
 
 /**
  * What the app keeps on the device for each person: one IndexedDB object store per collection, with its key path and
  * indexes (lib/offline/client.ts opens them). Raise version whenever collections change; migrate runs in the upgrade.
  *
- * - rides: one row per ride the phone holds, by its id; `state` is the recorder's state.
+ * - rides: one row per ride the phone holds, by its id (lib/ride/chunks.ts RideRow); `state` is the recorder's state.
  * - samples: the open rides' samples, by ride and index `i`; `seq` is set when a sample is sealed into a chunk.
  * - profile: one row, key 'me', with the last fetched `profile` and `fetchedAt`.
  * - shares: the links minted for a ride, by share id.
@@ -34,4 +35,7 @@ export const names: Record<string, string> = {
  * Runs in the transaction that deletes an applied entry, whichever page drains (lib/offline/client.ts registers each).
  * Its operations commit with that delete; a handler that throws keeps the entry and counts as a server error.
  */
-export const applied: Record<string, Parameters<Outbox['onApplied']>[1]> = {};
+export const applied: Record<string, Parameters<Outbox['onApplied']>[1]> = {
+	// The server has every chunk: the samples go; the row keeps the summary stored at finish.
+	'/trackstand.v1.TrackstandService/FinishRide': finishApplied
+};
