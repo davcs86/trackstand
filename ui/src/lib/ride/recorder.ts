@@ -1,0 +1,369 @@
+// The ride recorder (design § 3): one sample a second from the sensors and GPS, kept in the local store, sealed into
+// 60-sample chunks queued in the outbox, recoverable after a crash. Every write is one store.write built beforehand.
+import { create, fromJson, toJson } from '@bufbuild/protobuf';
+import { OfflineError, type Store, type WriteTx } from '@hom3lab/tenant-kit-ui/offline';
+import { get, writable, type Readable } from 'svelte/store';
+import {
+	RideKind,
+	RideSettingsSchema,
+	RideSummarySchema,
+	SampleSchema,
+	type RideSettings,
+	type RideSummary,
+	type Sample
+} from '../gen/trackstand/v1/rides_pb';
+import {
+	appendRideChunk,
+	CHUNK_SAMPLES,
+	createRide,
+	createRideMessage,
+	finishRide,
+	finishRideMessage,
+	loadRide,
+	pruneFinished,
+	sealChunk,
+	type RideRow,
+	type SampleRow
+} from './chunks';
+import type { Sensor } from './sensors/sensor';
+import { Sources, type GpsSource, type Measured } from './sources';
+import { computeSummary } from './summary';
+
+export type { GpsFix, GpsSource } from './sources';
+
+const TICK_MS = 1000;
+/** A tick this late after the previous one means the page was suspended: the next sample is a gap. */
+const GAP_MS = 2000;
+const MOVING_MS = 1 / 3.6;
+const AUTO_PAUSE_SAMPLES = 5;
+
+/** A repeating timer; the returned function cancels it. */
+export type Timers = { every(ms: number, fn: () => void): () => void };
+
+export type RecorderState = 'idle' | 'recording' | 'paused' | 'finished' | 'store_lost';
+/** samples: the open ride's samples so far, oldest first (the dashboard's 3 s power and track); never mutated by a reader. */
+export type LiveFigures = { elapsedMs: number; sample?: Sample; summary: RideSummary; samples: readonly Sample[] };
+
+export type RecorderDeps = {
+	store: Store;
+	/** Epoch milliseconds from a monotonic clock (performance.timeOrigin + performance.now()); tMs never decreases. */
+	now: () => number;
+	setTimer: Timers;
+	sensors: Readable<Sensor[]>;
+	gps?: GpsSource;
+	settings: RideSettings;
+	autoPause: boolean;
+};
+
+export interface Recorder {
+	/** Queues CreateRide and starts ticking; rejects, with nothing kept, when the store refuses the write. */
+	start(kind: RideKind, name: string): Promise<string>;
+	pause(): Promise<void>;
+	resume(): Promise<void>;
+	finish(): Promise<void>;
+	/** The ride left recording or paused on this phone, if any (the newest). */
+	recoverable(): Promise<RideRow | undefined>;
+	/**
+	 * "Resume": recording again from the stored samples; the first new sample is a gap. Rejects when not idle or the ride
+	 * cannot be read; a refused write afterwards resolves and leaves `state` at 'store_lost'.
+	 */
+	resumeFrom(id: string): Promise<void>;
+	/** "Finish it now": seals what is stored and finishes the ride at its last sample. */
+	finishNow(id: string): Promise<void>;
+	state: Readable<RecorderState>;
+	figures: Readable<LiveFigures>;
+}
+
+function newId(): string {
+	const bytes = crypto.getRandomValues(new Uint8Array(16));
+	return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, (c) => (c === '+' ? '-' : c === '/' ? '_' : ''));
+}
+
+const emptyFigures = (): LiveFigures => ({ elapsedMs: 0, summary: create(RideSummarySchema), samples: [] });
+
+export function createRecorder(deps: RecorderDeps): Recorder {
+	const { store } = deps;
+	const state = writable<RecorderState>('idle');
+	const figures = writable<LiveFigures>(emptyFigures());
+
+	let ride: RideRow | undefined;
+	let settings: RideSettings = deps.settings;
+	let samples: Sample[] = [];
+	let unsealed: { i: number; sample: Sample }[] = [];
+	let nextI = 0;
+	let nextSeq = 0;
+	let distance = 0;
+	let gapNext = false;
+	let lastTickMs = 0;
+	let slow = 0;
+	let autoPaused = false;
+	let stopTimer: (() => void) | undefined;
+	let chain: Promise<void> = Promise.resolve();
+	let sources: Sources | undefined;
+	/** Set synchronously while a start, a recovery or a finish is under way: every other control waits it out. */
+	let busy: 'starting' | 'resuming' | 'finishing' | undefined;
+
+	const current = () => get(state);
+
+	function listen(): void {
+		// The circumference is the one the ride was started under (a recovered ride keeps its own).
+		sources = new Sources(settings.wheelMm / 1000, ride!.kind === RideKind.ROUTE);
+		sources.listen(deps.sensors, deps.gps);
+	}
+
+	function stopAll(): void {
+		stopTimer?.();
+		stopTimer = undefined;
+		sources?.stop();
+		sources = undefined;
+	}
+
+	/** The store refused a write: stop at once, never look like recording; what was written stays for "Resume". */
+	function lose(e: unknown): void {
+		if (current() === 'store_lost') return;
+		stopAll();
+		state.set('store_lost');
+		if (!(e instanceof OfflineError)) console.error('ride recorder: write failed', e);
+	}
+
+	/** Queues a write behind the earlier ones; after a refused write none of the later ones applies. */
+	function persist(fn: (tx: WriteTx) => void): Promise<void> {
+		const p = chain.then(() => {
+			if (current() === 'store_lost') throw new Error('the local store was lost');
+			return store.write(fn);
+		});
+		chain = p.catch(lose);
+		return p;
+	}
+
+	function sealOps(): { rows: SampleRow[]; chunk: ReturnType<typeof sealChunk> } | undefined {
+		if (!ride || unsealed.length === 0) return undefined;
+		const seq = nextSeq;
+		const chunk = sealChunk(ride.id, seq, unsealed.map((u) => u.sample));
+		const rows = unsealed.map((u) => ({ rideId: ride!.id, i: u.i, seq, sample: toJson(SampleSchema, u.sample) }));
+		nextSeq++;
+		unsealed = [];
+		return { rows, chunk };
+	}
+
+	function writeSealed(tx: WriteTx, sealed: ReturnType<typeof sealOps>, group: string): void {
+		if (!sealed) return;
+		for (const r of sealed.rows) tx.put('samples', r);
+		tx.enqueue(appendRideChunk, sealed.chunk, { group });
+	}
+
+	function record(m: Measured, now: number): void {
+		const r = ride!;
+		const { inc, ...fields } = m;
+		const tMs = Math.max(samples.at(-1)?.tMs ?? 0, Math.round(now - r.startedAt)); // a clock stepped back
+		const sample = create(SampleSchema, { ...fields, tMs, gap: gapNext });
+		if (inc !== undefined) {
+			distance += inc;
+			sample.distance = distance;
+		}
+		gapNext = false;
+		const i = nextI++;
+		samples.push(sample);
+		unsealed.push({ i, sample });
+		const sealed = unsealed.length >= CHUNK_SAMPLES ? sealOps() : undefined;
+		const row: SampleRow = { rideId: r.id, i, sample: toJson(SampleSchema, sample) };
+		void persist((tx) => {
+			if (sealed) writeSealed(tx, sealed, r.id);
+			else tx.put('samples', row);
+		});
+		figures.set({ elapsedMs: now - r.startedAt, sample, summary: computeSummary(samples, settings), samples });
+	}
+
+	function setRide(next: RideRow): RideRow {
+		ride = next;
+		return next;
+	}
+
+	function pauseNow(auto: boolean): Promise<void> {
+		const r = ride!;
+		state.set('paused');
+		autoPaused = auto;
+		slow = 0;
+		gapNext = true;
+		const sealed = sealOps();
+		const row = setRide({ ...r, state: 'paused' });
+		return persist((tx) => {
+			writeSealed(tx, sealed, r.id);
+			tx.put('rides', row);
+		});
+	}
+
+	function resumeNow(): Promise<void> {
+		state.set('recording');
+		autoPaused = false;
+		slow = 0;
+		gapNext = true;
+		const row = setRide({ ...ride!, state: 'recording' });
+		return persist((tx) => tx.put('rides', row));
+	}
+
+	function tick(): void {
+		const s = current();
+		if (!ride || !sources || busy || (s !== 'recording' && s !== 'paused')) return;
+		try {
+			const now = deps.now();
+			if (now - lastTickMs >= GAP_MS) {
+				// Suspended: the missing seconds are neither samples nor slow, and the slow run starts again.
+				gapNext = true;
+				slow = 0;
+			}
+			lastTickMs = now;
+			const m: Measured = sources.measure(now);
+			if (s === 'paused') {
+				if (!autoPaused || m.speed === undefined || m.speed < MOVING_MS) return;
+				void resumeNow().catch(() => undefined);
+			}
+			record(m, now);
+			if (ride.kind !== RideKind.ROUTE || !deps.autoPause) return;
+			slow = m.speed !== undefined && m.speed < MOVING_MS ? slow + 1 : 0;
+			if (slow >= AUTO_PAUSE_SAMPLES) void pauseNow(true).catch(() => undefined);
+		} catch (e) {
+			lose(e);
+		}
+	}
+
+	function run(now: number): void {
+		lastTickMs = now;
+		listen();
+		stopTimer = deps.setTimer.every(TICK_MS, tick);
+	}
+
+	function reset(): void {
+		samples = [];
+		unsealed = [];
+		nextI = nextSeq = 0;
+		distance = 0;
+		slow = 0;
+		autoPaused = false;
+		gapNext = false;
+	}
+
+	/** Seals what is left, queues FinishRide and stores the row with its summary, in one write. */
+	async function finishAt(endedAt: number): Promise<void> {
+		const r = ride!;
+		busy = 'finishing';
+		stopAll();
+		const sealed = sealOps();
+		const summary = computeSummary(samples, settings);
+		const row = setRide({ ...r, state: 'finished', endedAt, chunkCount: nextSeq, summary: toJson(RideSummarySchema, summary) });
+		const msg = finishRideMessage(r.id, nextSeq, endedAt);
+		await persist((tx) => {
+			writeSealed(tx, sealed, r.id);
+			tx.enqueue(finishRide, msg, { group: r.id });
+			tx.put('rides', row);
+		}).catch(() => undefined);
+		busy = undefined;
+		if (current() === 'store_lost') return;
+		state.set('finished');
+		// Housekeeping only: the next finish tries again.
+		await pruneFinished(store).catch(() => undefined);
+	}
+
+	async function load(id: string): Promise<void> {
+		const found = await loadRide(store, id);
+		if (!found) throw new Error(`no ride ${id} on this phone`);
+		reset();
+		ride = found.row;
+		settings = fromJson(RideSettingsSchema, found.row.settings);
+		for (const r of found.samples) {
+			const sample = fromJson(SampleSchema, r.sample);
+			samples.push(sample);
+			if (r.seq === undefined) unsealed.push({ i: r.i, sample });
+			else nextSeq = Math.max(nextSeq, r.seq + 1);
+			if (sample.distance !== undefined) distance = sample.distance;
+			nextI = r.i + 1;
+		}
+	}
+
+	return {
+		state: { subscribe: state.subscribe },
+		figures: { subscribe: figures.subscribe },
+
+		async start(kind, name) {
+			if (busy || (current() !== 'idle' && current() !== 'finished'))
+				throw new Error(`cannot start while ${busy ?? current()}`);
+			busy = 'starting';
+			const now = deps.now();
+			reset();
+			settings = deps.settings;
+			const row: RideRow = {
+				id: newId(),
+				kind,
+				name,
+				startedAt: now,
+				settings: toJson(RideSettingsSchema, settings),
+				state: 'recording'
+			};
+			const msg = createRideMessage(row);
+			try {
+				await store.write((tx) => {
+					tx.put('rides', row);
+					tx.enqueue(createRide, msg, { group: row.id });
+				});
+			} finally {
+				busy = undefined;
+			}
+			ride = row;
+			figures.set(emptyFigures());
+			state.set('recording');
+			run(now);
+			return row.id;
+		},
+
+		async pause() {
+			if (busy) return;
+			if (current() === 'paused') autoPaused = false; // a tap makes an automatic pause a manual one
+			if (current() !== 'recording') return;
+			await pauseNow(false).catch(() => undefined);
+		},
+
+		async resume() {
+			if (busy || current() !== 'paused') return;
+			await resumeNow().catch(() => undefined);
+		},
+
+		async finish() {
+			const s = current();
+			if (busy || (s !== 'recording' && s !== 'paused')) return;
+			await finishAt(deps.now());
+		},
+
+		async recoverable() {
+			const open = (await store.list<RideRow>('rides')).filter((r) => r.state === 'recording' || r.state === 'paused');
+			return open.sort((a, b) => b.startedAt - a.startedAt)[0];
+		},
+
+		async resumeFrom(id) {
+			if (busy || current() !== 'idle') throw new Error(`cannot resume while ${busy ?? current()}`);
+			busy = 'resuming';
+			try {
+				await load(id);
+			} finally {
+				busy = undefined;
+			}
+			const now = deps.now();
+			gapNext = true;
+			state.set('recording');
+			if (ride!.state !== 'recording') void resumeNow().catch(() => undefined);
+			run(now);
+		},
+
+		async finishNow(id) {
+			if (busy || current() !== 'idle') throw new Error(`cannot finish while ${busy ?? current()}`);
+			busy = 'finishing';
+			try {
+				await load(id);
+			} catch (e) {
+				busy = undefined;
+				throw e;
+			}
+			const last = samples.at(-1);
+			await finishAt(ride!.startedAt + (last?.tMs ?? 0));
+		}
+	};
+}

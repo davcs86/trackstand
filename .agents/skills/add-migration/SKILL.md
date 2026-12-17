@@ -1,4 +1,5 @@
 ---
+# tenantkit: generated, do not edit
 name: add-migration
 description: Write a tenant-kit tenant's database migration - the next numbered SQL file in the dialect of tenantkit.yaml's store (SQLite or PostgreSQL) - and prove it applies. Use when a tenant needs a new table, column or index, or any other change to its schema.
 ---

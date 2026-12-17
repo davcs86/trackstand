@@ -1,0 +1,10 @@
+// tenantkit: generated, do not edit
+import { redirect } from '@sveltejs/kit';
+import { auth } from '@hom3lab/tenant-kit-server';
+import { server } from '../../lib/server/api.js';
+import type { RequestHandler } from './$types';
+
+export const POST: RequestHandler = async (event) => {
+	await auth.signOut(event, server().api);
+	redirect(303, '/login');
+};

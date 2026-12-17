@@ -1,0 +1,80 @@
+{
+ "settings": {
+  "wheel_mm": 2105,
+  "zone_floors": [
+   95,
+   114,
+   133,
+   152,
+   171
+  ]
+ },
+ "samples": [
+  {
+   "t_ms": 0,
+   "alt": 100.0,
+   "cadence": 70
+  },
+  {
+   "t_ms": 1000,
+   "alt": 101.0,
+   "cadence": 70
+  },
+  {
+   "t_ms": 2000,
+   "alt": 104.0,
+   "cadence": 70
+  },
+  {
+   "t_ms": 3000,
+   "alt": 104.0,
+   "cadence": 70
+  },
+  {
+   "t_ms": 4000,
+   "alt": 101.0,
+   "cadence": 70
+  },
+  {
+   "t_ms": 5000,
+   "alt": 102.0,
+   "cadence": 70
+  },
+  {
+   "t_ms": 6000,
+   "alt": 104.0,
+   "cadence": 70
+  },
+  {
+   "t_ms": 7000,
+   "alt": 103.0,
+   "cadence": 70
+  },
+  {
+   "t_ms": 8000,
+   "alt": 105.0,
+   "cadence": 70
+  },
+  {
+   "t_ms": 9000,
+   "alt": 104.0,
+   "cadence": 70
+  }
+ ],
+ "expected": {
+  "elapsed_s": 10,
+  "moving_s": 10,
+  "has_cadence": true,
+  "avg_cadence": 70,
+  "max_cadence": 70,
+  "has_ascent": true,
+  "ascent_m": 6.0,
+  "zone_s": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ }
+}

@@ -1,0 +1,118 @@
+{
+ "settings": {
+  "wheel_mm": 2105,
+  "zone_floors": [
+   95,
+   114,
+   133,
+   152,
+   171
+  ]
+ },
+ "samples": [
+  {
+   "t_ms": 0,
+   "speed": 8.0,
+   "distance": 8.0,
+   "hr": 100,
+   "cadence": 85
+  },
+  {
+   "t_ms": 1000,
+   "speed": 8.25,
+   "distance": 16.25,
+   "hr": 103,
+   "cadence": 86
+  },
+  {
+   "t_ms": 2000,
+   "speed": 8.5,
+   "distance": 24.75,
+   "hr": 106,
+   "cadence": 87
+  },
+  {
+   "t_ms": 3000,
+   "speed": 8.75,
+   "distance": 33.5,
+   "hr": 109,
+   "cadence": 85
+  },
+  {
+   "t_ms": 4000,
+   "speed": 8.0,
+   "distance": 41.5,
+   "hr": 112,
+   "cadence": 86
+  },
+  {
+   "t_ms": 5000,
+   "speed": 8.25,
+   "distance": 49.75,
+   "hr": 115,
+   "cadence": 87
+  },
+  {
+   "t_ms": 6000,
+   "speed": 8.5,
+   "distance": 58.25,
+   "hr": 118,
+   "cadence": 85
+  },
+  {
+   "t_ms": 7000,
+   "speed": 8.75,
+   "distance": 67.0,
+   "hr": 121,
+   "cadence": 86
+  },
+  {
+   "t_ms": 8000,
+   "speed": 8.0,
+   "distance": 75.0,
+   "hr": 124,
+   "cadence": 87
+  },
+  {
+   "t_ms": 9000,
+   "speed": 8.25,
+   "distance": 83.25,
+   "hr": 127,
+   "cadence": 85
+  },
+  {
+   "t_ms": 10000,
+   "speed": 8.5,
+   "distance": 91.75,
+   "hr": 130,
+   "cadence": 86
+  },
+  {
+   "t_ms": 11600,
+   "speed": 8.75,
+   "hr": 133,
+   "cadence": 87
+  }
+ ],
+ "expected": {
+  "has_distance": true,
+  "distance_m": 91.75,
+  "elapsed_s": 13,
+  "moving_s": 12,
+  "avg_speed": 8.375,
+  "max_speed": 8.75,
+  "has_hr": true,
+  "avg_hr": 117,
+  "max_hr": 133,
+  "has_cadence": true,
+  "avg_cadence": 86,
+  "max_cadence": 87,
+  "zone_s": [
+   5,
+   6,
+   1,
+   0,
+   0
+  ]
+ }
+}

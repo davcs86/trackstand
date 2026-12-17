@@ -1,0 +1,61 @@
+<!-- tenantkit: generated, do not edit -->
+<script lang="ts">
+	import { applyAction, deserialize } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { AccessTokensScreen } from '@hom3lab/tenant-kit-ui';
+	import { appName } from '../../../../lib/app.js';
+
+	// With JavaScript, Revoke posts the action after its dialog; without it, the forms post and the answer comes back
+	// as form. A New token sheet's answer reaches form too, so only this page's own action is read from it.
+	let { data, form } = $props();
+	let busy = $state(false);
+	let revoked = $state(false);
+	let revokeError = $state<string>();
+
+	const answer = $derived(form?.action === 'revoke' ? form : undefined);
+
+	async function revoke(id: string) {
+		busy = true;
+		revoked = false;
+		revokeError = undefined;
+		try {
+			const body = new FormData();
+			body.set('id', id);
+			body.set('confirmed', 'yes');
+			const res = await fetch('?/revoke', {
+				method: 'POST',
+				body,
+				headers: { 'x-sveltekit-action': 'true' }
+			});
+			const result = deserialize<{ revoked?: boolean }, { message?: string }>(await res.text());
+			if (result.type === 'success') {
+				await invalidateAll();
+				revoked = true;
+			} else if (result.type === 'failure') {
+				revokeError = result.data?.message ?? 'The change failed';
+			} else if (result.type === 'error') {
+				revokeError = 'Something went wrong, try again';
+			} else await applyAction(result);
+		} catch {
+			revokeError = 'The app cannot be reached, try again';
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<svelte:head><title>Access tokens · {appName}</title></svelte:head>
+
+<!-- New token opens its page in a sheet (newTokenHref), so the screen's own form and callbacks for it are unused. -->
+<AccessTokensScreen
+	tokens={data.tokens}
+	scopes={[]}
+	{busy}
+	{revoked}
+	revokeError={revokeError ?? answer?.message}
+	confirmRevoke={answer?.revoked ? undefined : answer?.confirm}
+	newTokenHref="/account/tokens/new"
+	onCreate={() => {}}
+	onRevoke={revoke}
+	onDismissCreated={() => {}}
+/>

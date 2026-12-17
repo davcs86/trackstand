@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# What scripts/smoke.sh calls of trackstand's own contract. Yours: written once, never rewritten by tenantkit upgrade.
+# The defaults call the generated sample; when your proto replaces it, name your own method, scope and tool here.
+# shellcheck disable=SC2034 # scripts/smoke.sh reads these
+
+# A method the smoke's signed-in person may call (package.v1.Service/Method), and its JSON request. That person holds
+# the role in api/acl/roles.yaml that manages users, or else the first that `trackstand-api admin roles` lists.
+# The smoke signs in as the role holding tenantkit_users:manage (admin), which holds none of trackstand's own
+# permissions (an admin cannot read rides), so the guarded method is the kit's.
+SMOKE_GUARDED_METHOD=tenantkit.identity.v1.AdminService/ListUsers
+SMOKE_GUARDED_BODY='{"limit":1}'
+
+# trackstand has no MCP part; unused.
+SMOKE_MCP_SCOPE=
+SMOKE_MCP_TOOL=
+SMOKE_MCP_TOOL_ARGS=
+
+# Settings of your own that serve needs to start, as NAME=value, passed with -e to every docker run of the API image;
+# none by default. For example: SMOKE_ENV=(REGION=eu "GREETING=hello there")
+SMOKE_ENV=()
+
+# Services of your own beyond one per service class, as name:class: each gets a throwaway SERVICE_KEYS entry next to
+# the one per class, in the smoke and in scripts/ui-e2e.sh, when your serve needs a service by name. For example:
+# SMOKE_SERVICES=(ops:app)
+SMOKE_SERVICES=()

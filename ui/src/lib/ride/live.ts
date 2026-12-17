@@ -1,0 +1,71 @@
+// The live feed of a shared ride (design § 9): while a link is live, the page is online and the ride is recording,
+// a snapshot of the latest figures goes to /api/live every 5 s. Not through the outbox: a late snapshot is worthless,
+// so a failed post is dropped, never retried. The position goes only when some live link shares it.
+import { create, toJson, type JsonValue } from '@bufbuild/protobuf';
+import { get, type Readable } from 'svelte/store';
+import { PublishLiveRequestSchema, SnapshotSchema, type Snapshot } from '../gen/trackstand/v1/shares_pb';
+import type { LiveFigures } from './recorder';
+
+export const LIVE_EVERY_MS = 5_000;
+
+/** The snapshot of `figures`: ride time, distance and the latest sample's readings; its position only with location. */
+export function snapshotOf(figures: LiveFigures, withLocation: boolean): Snapshot {
+	const s = figures.sample;
+	const snap = create(SnapshotSchema, {
+		rideTimeS: Math.floor(figures.elapsedMs / 1000),
+		tMs: s?.tMs ?? 0,
+		...(figures.summary.hasDistance && { distanceM: figures.summary.distanceM }),
+		...(s?.speed !== undefined && { speed: s.speed }),
+		...(s?.hr !== undefined && { hr: s.hr }),
+		...(s?.cadence !== undefined && { cadence: s.cadence }),
+		...(s?.power !== undefined && { power: s.power })
+	});
+	if (withLocation && s?.lat !== undefined && s.lon !== undefined) {
+		snap.lat = s.lat;
+		snap.lon = s.lon;
+		if (s.accuracy !== undefined) snap.accuracy = s.accuracy;
+	}
+	return snap;
+}
+
+/** What the feed asks of the page each time: undefined when no link is live, else whether one shares location. */
+export type LiveLinks = () => { location: boolean } | undefined;
+
+export type LiveDeps = {
+	every(ms: number, fn: () => void): () => void;
+	online(): boolean;
+	post(path: string, body: JsonValue): Promise<unknown>;
+};
+
+const postJson = (path: string, body: JsonValue) =>
+	fetch(path, {
+		method: 'POST',
+		credentials: 'same-origin',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+
+export const browserLive: LiveDeps = {
+	every(ms, fn) {
+		const id = setInterval(fn, ms);
+		return () => clearInterval(id);
+	},
+	online: () => navigator.onLine !== false,
+	post: postJson
+};
+
+/** Posts a snapshot of the ride every 5 s while a link is live and the page is online. Returns the stop. */
+export function startLive(rideId: string, figures: Readable<LiveFigures>, links: LiveLinks, deps: LiveDeps = browserLive): () => void {
+	return deps.every(LIVE_EVERY_MS, () => {
+		const live = links();
+		if (!live || !deps.online()) return;
+		const request = create(PublishLiveRequestSchema, { rideId, snapshot: snapshotOf(get(figures), live.location) });
+		deps.post('/api/live', toJson(PublishLiveRequestSchema, request, { useProtoFieldName: true })).catch(() => undefined);
+	});
+}
+
+/** Tells the server the ride finished, so its links end 15 minutes later; offline, or failing, FinishRide does it. */
+export function endLive(rideId: string, deps: LiveDeps = browserLive): void {
+	if (!deps.online()) return;
+	deps.post('/api/live/end', { ride_id: rideId }).catch(() => undefined);
+}

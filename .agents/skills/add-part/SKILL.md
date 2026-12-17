@@ -1,4 +1,5 @@
 ---
+# tenantkit: generated, do not edit
 name: add-part
 description: Add the UI or MCP part to an existing tenant-kit tenant with tenantkit add, merge the manifest entries it prints into platform-tenant.yml, and bring the new part's checks to green. Use when a tenant generated without ui or mcp in tenantkit.yaml's parts needs a web UI or MCP tools.
 ---

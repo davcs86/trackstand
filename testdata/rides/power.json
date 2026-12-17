@@ -1,0 +1,120 @@
+{
+ "settings": {
+  "wheel_mm": 2105,
+  "zone_floors": [
+   95,
+   114,
+   133,
+   152,
+   171
+  ]
+ },
+ "samples": [
+  {
+   "t_ms": 0,
+   "speed": 0.0,
+   "distance": 0.0,
+   "power": 0,
+   "cadence": 0
+  },
+  {
+   "t_ms": 1000,
+   "speed": 6.0,
+   "distance": 6.0,
+   "power": 150,
+   "cadence": 80
+  },
+  {
+   "t_ms": 2000,
+   "speed": 6.0,
+   "distance": 12.0,
+   "power": 180,
+   "cadence": 80
+  },
+  {
+   "t_ms": 3000,
+   "speed": 6.0,
+   "distance": 18.0,
+   "power": 210,
+   "cadence": 80
+  },
+  {
+   "t_ms": 4000,
+   "speed": 6.0,
+   "distance": 24.0,
+   "power": 0,
+   "cadence": 0
+  },
+  {
+   "t_ms": 5000,
+   "speed": 6.0,
+   "distance": 30.0,
+   "power": 0,
+   "cadence": 0
+  },
+  {
+   "t_ms": 6000,
+   "speed": 6.0,
+   "distance": 36.0,
+   "power": 250,
+   "cadence": 80
+  },
+  {
+   "t_ms": 7000,
+   "speed": 6.0,
+   "distance": 42.0,
+   "power": 300,
+   "cadence": 80
+  },
+  {
+   "t_ms": 8000,
+   "speed": 6.0,
+   "distance": 48.0,
+   "power": 320,
+   "cadence": 80
+  },
+  {
+   "t_ms": 9000,
+   "speed": 6.0,
+   "distance": 54.0,
+   "power": 0,
+   "cadence": 0
+  },
+  {
+   "t_ms": 10000,
+   "speed": 6.0,
+   "distance": 60.0,
+   "power": 140,
+   "cadence": 80
+  },
+  {
+   "t_ms": 11000,
+   "speed": 6.0,
+   "distance": 66.0,
+   "power": 160,
+   "cadence": 80
+  }
+ ],
+ "expected": {
+  "has_distance": true,
+  "distance_m": 66.0,
+  "elapsed_s": 12,
+  "moving_s": 11,
+  "avg_speed": 6.0,
+  "max_speed": 6.0,
+  "has_cadence": true,
+  "avg_cadence": 58,
+  "max_cadence": 80,
+  "has_power": true,
+  "avg_power": 155,
+  "max_power": 320,
+  "zone_s": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "energy_kj": 1.71
+ }
+}

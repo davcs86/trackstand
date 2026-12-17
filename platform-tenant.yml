@@ -1,0 +1,46 @@
+# Manifest for the edge platform. Yours to extend; `tenantkit check` requires the entries your parts need.
+schema: 1
+name: trackstand
+# One directory group trackstand-<role> per role; a person needs one, and the group trackstand, to sign in.
+roles: [rider, admin]
+images:
+  api: {repository: ghcr.io/davcs86/trackstand-api}
+  ui: {repository: ghcr.io/davcs86/trackstand-ui}
+secrets:
+  internal_api_token: {source: generated, kind: token, length: 48, min_length: 32}
+  session_seal_key: {source: generated, kind: token, length: 48, min_length: 32}
+settings:
+  auth_mode: {type: string, enum: [local, oidc, both], default: both}
+  map_tile_url: {type: string, default: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"}
+routes:
+  ui: {service: ui, port: 3000, body_limit: 64KB}
+oidc:
+  - {client: web, route: ui, redirect_path: /auth/callback, groups: true}
+services:
+  api:
+    image: api
+    env:
+      INTERNAL_API_TOKEN: "${secret.internal_api_token}"
+      OIDC_ISSUER: "${platform.sso_issuer}"
+      AUTH_MODE: "${setting.auth_mode}"
+    volumes: {data: /data}
+    needs_sso_issuer: true
+    mem_limit: 96m
+  ui:
+    image: ui
+    env:
+      INTERNAL_API_TOKEN: "${secret.internal_api_token}"
+      API_BASE_URL: "http://${service.api.host}:8080"
+      ORIGIN: "${route.ui.origin}"
+      OIDC_ISSUER: "${platform.sso_issuer}"
+      OIDC_CLIENT_ID: "${oidc.web.id}"
+      OIDC_CLIENT_SECRET: "${oidc.web.secret}"
+      SESSION_SEAL_KEY: "${secret.session_seal_key}"
+      AUTH_MODE: "${setting.auth_mode}"
+      MAP_TILE_URL: "${setting.map_tile_url}"
+    depends_on: [api]
+    needs_sso_issuer: true
+    mem_limit: 192m
+    healthcheck: {http: {port: 3000, path: /healthz, runtime: node}}
+backup:
+  - {volume: data, sqlite: trackstand.db, uid: 10001}

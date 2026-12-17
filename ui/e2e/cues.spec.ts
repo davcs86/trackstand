@@ -1,0 +1,165 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { ownAddress, signIn } from './env';
+import { makeRider, newRider, seconds, workerActive, status, type Rider } from './ride';
+
+// The cue settings (design § 3, § 5) and the ride screen's spoken cues: "Ride started" on the Start tap, a cue while
+// riding, the mute switch, and the cues ending with the ride.
+test.describe.configure({ mode: 'serial' });
+test.use({ extraHTTPHeaders: ownAddress('cues') });
+
+const rider = newRider();
+
+test.beforeAll(async ({ browser }) => {
+	const context = await browser.newContext({ baseURL: process.env.E2E_ORIGIN, extraHTTPHeaders: ownAddress('cues') });
+	await makeRider(context, rider, true);
+	await context.close();
+});
+
+/** Replaces window.speechSynthesis with one that records what it is asked to say and ends each utterance at once. */
+async function stubSpeech(context: BrowserContext) {
+	await context.addInitScript(() => {
+		const spoken: string[] = [];
+		(window as unknown as { __spoken: string[] }).__spoken = spoken;
+		const synth = {
+			speak(u: SpeechSynthesisUtterance) {
+				spoken.push(u.text);
+				queueMicrotask(() => u.onend?.(new Event('end') as SpeechSynthesisEvent));
+			},
+			cancel() {}
+		};
+		Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+	});
+}
+const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
+
+const box = (page: Page, name: string) => page.getByRole('checkbox', { name, exact: true });
+const save = (page: Page) => page.locator('form[action="?/cues"]').getByRole('button', { name: 'Save', exact: true }).click();
+
+/** Signs in and saves cues: the time rule every `minutes`, nothing else. */
+async function saveTimeCue(page: Page, who: Rider, minutes: number) {
+	await signIn(page, who);
+	await page.goto('/settings');
+	await box(page, 'Time').check();
+	await page.getByLabel('Time: every (minutes)').fill(String(minutes));
+	await save(page);
+	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(box(page, 'Time')).toBeChecked();
+	await expect(page.getByLabel('Time: every (minutes)')).toHaveValue(String(minutes));
+}
+
+test('the cue settings save, show what is stored, and refuse a bad interval in words', async ({ page }) => {
+	await signIn(page, rider);
+	await page.goto('/settings');
+	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+	// A rider who never saved cues has them all off, with the default intervals.
+	await expect(box(page, 'Distance')).not.toBeChecked();
+	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('5');
+
+	await box(page, 'Distance').check();
+	await page.getByLabel('Distance: every (kilometres)').fill('0');
+	await box(page, 'Readout').check();
+	await save(page);
+	const summary = page.getByRole('alert').filter({ hasText: 'Check the fields with a message.' });
+	await expect(summary).toBeVisible();
+	await expect(page.getByText('Enter a whole number from 1 to 100')).toHaveCount(2); // the summary and the field
+	await expect(page.getByText('Choose at least one value to read out')).toHaveCount(2);
+	// What was typed is still there, and nothing was stored.
+	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('0');
+	await expect(box(page, 'Readout')).toBeChecked();
+	await page.goto('/settings');
+	await expect(box(page, 'Distance')).not.toBeChecked();
+
+	await box(page, 'Distance').check();
+	await page.getByLabel('Distance: every (kilometres)').fill('10');
+	await box(page, 'Heart-rate zone changes').check();
+	await box(page, 'Readout').check();
+	await box(page, 'Heart rate').check();
+	await box(page, 'Power').check();
+	await save(page);
+	await expect(page.getByText('Saved.')).toBeVisible();
+	await page.goto('/settings');
+	await expect(box(page, 'Distance')).toBeChecked();
+	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('10');
+	await expect(box(page, 'Heart-rate zone changes')).toBeChecked();
+	await expect(box(page, 'Heart rate')).toBeChecked();
+	await expect(box(page, 'Power')).toBeChecked();
+	await expect(box(page, 'Speed')).not.toBeChecked();
+	// The saved cues reach the phone's copy of the profile through the profile endpoint.
+	const profile = (await (await page.request.get('/api/profile')).json()) as { cues: { distance_on: boolean; distance_every: number; readout_metrics: string[] } };
+	expect(profile.cues).toMatchObject({ distance_on: true, distance_every: 10, readout_metrics: ['READOUT_METRIC_HEART_RATE', 'READOUT_METRIC_POWER'] });
+});
+
+test('a save from an older copy is refused, and the settings changed elsewhere are shown', async ({ page, context }) => {
+	await signIn(page, rider);
+	await page.goto('/settings');
+	const other = await context.newPage();
+	await other.goto('/settings');
+	// The other device saves first: the sensor rule on.
+	await box(other, 'A sensor lost or back').check();
+	await save(other);
+	await expect(other.getByText('Saved.')).toBeVisible();
+	// This page still holds the copy from before: it turns the zone rule off and saves.
+	await box(page, 'Heart-rate zone changes').uncheck();
+	await save(page);
+	await expect(page.getByText('Your settings were changed on another device. Those are shown now.')).toBeVisible();
+	await expect(box(page, 'A sensor lost or back')).toBeChecked();
+	await expect(box(page, 'Heart-rate zone changes')).toBeChecked(); // this page's change was not applied
+});
+
+test('Start speaks "Ride started"; a cue is spoken while riding; mute silences them and unmuting dumps nothing; finishing ends them', async ({
+	page,
+	context
+}) => {
+	await stubSpeech(context);
+	await page.clock.install();
+	await saveTimeCue(page, rider, 1);
+	await page.goto('/ride');
+	await workerActive(page);
+	await expect(status(page, 'Synced')).toBeVisible();
+	await page.reload();
+	await expect(page.getByText(`Recording as ${rider.username}`)).toBeVisible();
+	const mute = page.getByRole('button', { name: 'Mute cues', exact: true });
+	await expect(mute).toHaveAttribute('aria-pressed', 'false');
+
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	expect(await spoken(page)).toEqual(['Ride started']);
+
+	await seconds(page, 61);
+	expect(await spoken(page)).toEqual(['Ride started', '1 minute.']);
+
+	await mute.click();
+	await expect(mute).toHaveAttribute('aria-pressed', 'true');
+	await seconds(page, 61); // 2 minutes pass in silence
+	expect(await spoken(page)).toEqual(['Ride started', '1 minute.']);
+	await mute.click();
+	await expect(mute).toHaveAttribute('aria-pressed', 'false');
+	await seconds(page, 60);
+	// The minute missed while muted is not said afterwards; the next one is.
+	expect(await spoken(page)).toEqual(['Ride started', '1 minute.', '3 minutes.']);
+
+	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await expect(page.getByText("Saved on this phone. It will be sent when you're back online.")).toBeVisible();
+	await seconds(page, 70);
+	expect(await spoken(page)).toHaveLength(3);
+});
+
+test('after a reload, Resume speaks "Ride resumed" inside the tap and the cues go on', async ({ page, context }) => {
+	await stubSpeech(context);
+	await page.clock.install();
+	await signIn(page, rider);
+	await page.goto('/ride');
+	await workerActive(page);
+	await expect(status(page, 'Synced')).toBeVisible();
+	await page.reload();
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	await seconds(page, 5);
+	await page.reload();
+	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
+	expect(await spoken(page)).toEqual([]);
+	await page.getByRole('button', { name: 'Resume', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	expect(await spoken(page)).toEqual(['Ride resumed']);
+	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+});
