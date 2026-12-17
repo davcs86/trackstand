@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Alert, Button, Card, PageHeader, RadioGroup, Spinner } from '@hom3lab/tenant-kit-ui';
+	import { Alert, Button, Card, PageHeader, RadioGroup, Spinner, Toggle } from '@hom3lab/tenant-kit-ui';
 	import { get, readable } from 'svelte/store';
 	import { appName } from '../../../lib/app.js';
 	import { Units, type Profile } from '../../../lib/gen/trackstand/v1/profile_pb.js';
@@ -30,9 +30,11 @@
 	let wallClock = $state(Date.now());
 
 	const noState = readable<RecorderState>('idle');
+	const notMuted = readable(false);
 	const noFigures = readable<LiveFigures | undefined>(undefined);
 	const rec = $derived(session?.recorder.state ?? noState);
 	const figures = $derived(session?.recorder.figures ?? noFigures);
+	const muted = $derived(session?.cues.muted ?? notMuted);
 	const open = $derived($rec === 'recording' || $rec === 'paused');
 	const units: UnitName = $derived(profile?.units === Units.IMPERIAL ? 'imperial' : 'metric');
 	const hasWorker = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
@@ -83,11 +85,14 @@
 		}
 	}
 
-	const start = () =>
-		act(async (s) => {
+	// "Ride started" is spoken here, inside the tap, before anything is awaited: that is what unlocks speech on a phone.
+	const start = () => {
+		session?.announceStart();
+		return act(async (s) => {
 			finishedNow = false;
 			await s.start(kind === 'route' ? RideKind.ROUTE : RideKind.STATIC);
 		});
+	};
 
 	const finish = () =>
 		act(async (s) => {
@@ -246,6 +251,13 @@
 			</RadioGroup.Root>
 			<Button disabled={!canStart} onclick={start}>Start</Button>
 		{/if}
+
+		<div>
+			<Toggle pressed={$muted} onPressedChange={(on) => session?.cues.setMuted(on)}>
+				{#if $muted}<span aria-hidden="true">✓</span>{/if}
+				Mute cues
+			</Toggle>
+		</div>
 
 		<section aria-labelledby="sensors" class="grid gap-2">
 			<h2 id="sensors" class="text-(length:--font-size-section) font-(--heading-weight)">Sensors</h2>

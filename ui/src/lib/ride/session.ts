@@ -4,10 +4,12 @@
 import { create } from '@bufbuild/protobuf';
 import type { Store } from '@hom3lab/tenant-kit-ui/offline';
 import { get } from 'svelte/store';
-import type { Profile } from '../gen/trackstand/v1/profile_pb';
+import { Units, type Profile } from '../gen/trackstand/v1/profile_pb';
 import { RideKind, RideSettingsSchema } from '../gen/trackstand/v1/rides_pb';
 import { rideActive } from './active';
 import type { RideRow } from './chunks';
+import { browserAudio } from './cue-audio';
+import { createCueRunner } from './cue-runner';
 import { GpsSource } from './gps';
 import { createRecorder, type Recorder, type RecorderState } from './recorder';
 import { sensors } from './sensors/registry';
@@ -24,6 +26,8 @@ export class RideSession {
 	rideId: string | undefined;
 	readonly gps = new GpsSource();
 	readonly recorder: Recorder;
+	/** The spoken cues (design § 5): follow the recorder from `announceStart` or `resumeFrom` until the ride ends. */
+	readonly cues;
 	private releaseWake: (() => void) | undefined;
 
 	constructor(readonly store: Store) {
@@ -48,7 +52,27 @@ export class RideSession {
 				return session.profile?.autoPause ?? false;
 			}
 		});
+		this.cues = createCueRunner({
+			now,
+			state: this.recorder.state,
+			figures: this.recorder.figures,
+			sensors,
+			rules: () => session.profile?.cues,
+			context: () => ({
+				units: session.profile?.units === Units.IMPERIAL ? 'imperial' : 'metric',
+				zoneFloors: session.profile?.zoneFloors ?? []
+			}),
+			...browserAudio()
+		});
 		this.recorder.state.subscribe((s) => this.follow(s));
+	}
+
+	/**
+	 * Call inside the Start tap, before anything is awaited: it speaks "Ride started", which is what lets later cues
+	 * sound on a phone, and begins the ride's cues.
+	 */
+	announceStart(): void {
+		this.cues.begin('Ride started');
 	}
 
 	async start(kind: RideKind): Promise<string> {
@@ -61,6 +85,7 @@ export class RideSession {
 	resumeFrom(row: RideRow): Promise<void> {
 		this.kind = row.kind;
 		this.rideId = row.id;
+		this.cues.begin();
 		return this.recorder.resumeFrom(row.id);
 	}
 
