@@ -11,10 +11,12 @@ import (
 	trackstandv1 "github.com/davcs86/trackstand/gen/trackstand/v1"
 )
 
-// Point is one fix; T is milliseconds since the ride's start.
+// Point is one fix; T is milliseconds since the ride's start. Visible sets BreakBefore on a point that follows hidden
+// points, so no line is drawn through a hidden region.
 type Point struct {
-	Lat, Lon float64
-	T        uint32
+	Lat, Lon    float64
+	T           uint32
+	BreakBefore bool
 }
 
 // maxAccuracyM is the worst fix drawn, as for GPS distance (design § 4).
@@ -47,7 +49,8 @@ func Downsample[T any](p []T, limit int) []T {
 
 // Visible returns the points a shared ride may show, in order: none within startHideM of the first fix, none in the
 // last endHideM of path, and, once finished, none within endHideM of the last fix. A path shorter than
-// startHideM+endHideM shows nothing. A distance of 0 turns its hiding off.
+// startHideM+endHideM shows nothing. A distance of 0 turns its hiding off. A kept point that follows dropped ones,
+// other than the first kept, has BreakBefore set.
 func Visible(p []Point, startHideM, endHideM float64, finished bool) []Point {
 	if len(p) == 0 {
 		return nil
@@ -62,12 +65,18 @@ func Visible(p []Point, startHideM, endHideM float64, finished bool) []Point {
 	}
 	first, last := p[0], p[len(p)-1]
 	var out []Point
+	gap := false
 	for i, q := range p {
 		switch {
 		case startHideM > 0 && Distance(first, q) <= startHideM:
+			gap = true
 		case endHideM > 0 && fromEnd[i] < endHideM:
+			gap = true
 		case finished && endHideM > 0 && Distance(last, q) <= endHideM:
+			gap = true
 		default:
+			q.BreakBefore = gap && len(out) > 0
+			gap = false
 			out = append(out, q)
 		}
 	}

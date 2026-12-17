@@ -58,7 +58,8 @@ export type Snapshot = Message<"trackstand.v1.Snapshot"> & {
   power?: number | undefined;
 
   /**
-   * The current position; dropped by the server unless the link was minted with location.
+   * The current position, as the phone publishes it. GetSharedRide never returns it: with location, the viewer's
+   * marker is the track's last visible point, which trails the rider by the end distance.
    *
    * @generated from field: optional double lat = 7;
    */

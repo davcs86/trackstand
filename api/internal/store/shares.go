@@ -138,13 +138,13 @@ type SharedRide struct {
 }
 
 // SharedRideByTokenTx returns the ride of the link whose token hashes to tokenHash, or ErrShareNotFound when there is
-// none, or it is revoked, expired, or 15 minutes past its ride's known finish. The rider's name is the kit's
-// username: its users table has no display name.
+// none, or it is revoked, expired, or 15 minutes past its ride's known finish.
 func SharedRideByTokenTx(ctx context.Context, tx *sql.Tx, tokenHash []byte, now time.Time) (SharedRide, error) {
 	var r SharedRide
 	var kind, status string
 	var started, expires int64
 	var revoked, known, chunkCount sql.NullInt64
+	// The rider's name is the kit's username: the kit's users table has no display name.
 	err := tx.QueryRowContext(ctx, `SELECT r.id, r.user_id, u.username, s.with_location, s.expires_at, s.revoked_at,
 			r.kind, r.started_at, r.status, r.finish_known_at, r.chunk_count
 		FROM shares s JOIN rides r ON r.id = s.ride_id JOIN users u ON u.id = r.user_id

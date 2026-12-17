@@ -34,7 +34,8 @@ type Snapshot struct {
 	Hr      *uint32  `protobuf:"varint,4,opt,name=hr,proto3,oneof" json:"hr,omitempty"`
 	Cadence *uint32  `protobuf:"varint,5,opt,name=cadence,proto3,oneof" json:"cadence,omitempty"`
 	Power   *uint32  `protobuf:"varint,6,opt,name=power,proto3,oneof" json:"power,omitempty"`
-	// The current position; dropped by the server unless the link was minted with location.
+	// The current position, as the phone publishes it. GetSharedRide never returns it: with location, the viewer's
+	// marker is the track's last visible point, which trails the rider by the end distance.
 	Lat           *float64 `protobuf:"fixed64,7,opt,name=lat,proto3,oneof" json:"lat,omitempty"`
 	Lon           *float64 `protobuf:"fixed64,8,opt,name=lon,proto3,oneof" json:"lon,omitempty"`
 	unknownFields protoimpl.UnknownFields

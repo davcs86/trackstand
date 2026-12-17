@@ -65,6 +65,94 @@ func TestVisibleTrackHidesStartAllRide(t *testing.T) {
 	}
 }
 
+// segmentsAvoid fails when a drawn segment (two consecutive points, the second without BreakBefore) comes within r
+// metres of c anywhere along it.
+func segmentsAvoid(t *testing.T, vis []Point, c Point, r float64) {
+	t.Helper()
+	for i := 1; i < len(vis); i++ {
+		if vis[i].BreakBefore {
+			continue
+		}
+		a, b := vis[i-1], vis[i]
+		for k := 0; k <= 20; k++ {
+			f := float64(k) / 20
+			q := Point{Lat: a.Lat + f*(b.Lat-a.Lat), Lon: a.Lon + f*(b.Lon-a.Lon)}
+			if d := Distance(c, q); d <= r {
+				t.Fatalf("segment %d-%d passes %.1f m from a hidden centre (radius %.0f)", i-1, i, d, r)
+			}
+		}
+	}
+}
+
+// segments counts the lines a client draws from vis.
+func segments(vis []Point) int {
+	n := 0
+	for i, q := range vis {
+		if i == 0 || q.BreakBefore {
+			n++
+		}
+	}
+	return n
+}
+
+func TestVisibleTrackBreaksThroughStartCircle(t *testing.T) {
+	// North 2000 m, back south through the start, then 2000 m south: the line leaves, re-enters and leaves the circle.
+	var d []float64
+	for m := 0.0; m <= 2000; m += 10 {
+		d = append(d, m)
+	}
+	for m := 1990.0; m >= -2000; m -= 10 {
+		d = append(d, m)
+	}
+	p := line(d)
+	vis := Visible(p, 500, 0, false)
+	if got := segments(vis); got != 2 {
+		t.Fatalf("%d segments, want 2", got)
+	}
+	if vis[0].BreakBefore {
+		t.Fatal("the first point carries a break")
+	}
+	var reentry Point
+	for _, q := range vis {
+		if q.BreakBefore {
+			reentry = q
+		}
+	}
+	if got := Distance(p[0], reentry); reentry.Lat >= 0 || got <= 500 || got > 510.01 {
+		t.Fatalf("break on the point %.1f m from the start (lat %v), want the first past the circle going south", got, reentry.Lat)
+	}
+	segmentsAvoid(t, vis, p[0], 500)
+	// Every prefix, live and finished, with both distances.
+	for n := 1; n <= len(p); n += 7 {
+		for _, finished := range []bool{false, true} {
+			v := Visible(p[:n], 500, 500, finished)
+			if len(v) > 0 && v[0].BreakBefore {
+				t.Fatalf("prefix %d: the first point carries a break", n)
+			}
+			segmentsAvoid(t, v, p[0], 500)
+			if finished {
+				segmentsAvoid(t, v, p[n-1], 500)
+			}
+		}
+	}
+}
+
+func TestVisibleTrackNoHiddenMiddleHasNoBreaks(t *testing.T) {
+	for _, tc := range []struct{ start, end float64 }{{0, 0}, {500, 500}, {500, 0}, {0, 500}} {
+		for _, finished := range []bool{false, true} {
+			vis := Visible(straight(3000), tc.start, tc.end, finished)
+			if len(vis) == 0 {
+				t.Fatalf("%v finished=%v: nothing drawn", tc, finished)
+			}
+			for i, q := range vis {
+				if q.BreakBefore {
+					t.Fatalf("%v finished=%v: break at point %d of a ride with no hidden middle", tc, finished, i)
+				}
+			}
+		}
+	}
+}
+
 func TestVisibleTrackTrailsByEndDistance(t *testing.T) {
 	p := straight(2000)
 	vis := Visible(p, 500, 500, false)
@@ -107,11 +195,14 @@ func TestVisibleTrackFinishedHidesEnd(t *testing.T) {
 	if !near {
 		t.Fatal("test ride does not exercise the finished rule: live already hides around the last fix")
 	}
-	for _, q := range Visible(p, 500, 500, true) {
+	fin := Visible(p, 500, 500, true)
+	for _, q := range fin {
 		if dist := Distance(last, q); dist <= 500 {
 			t.Fatalf("finished: point %.1f m from the last fix drawn", dist)
 		}
 	}
+	segmentsAvoid(t, fin, last, 500)
+	segmentsAvoid(t, fin, p[0], 500)
 }
 
 func TestVisibleTrackShortRideIsEmpty(t *testing.T) {

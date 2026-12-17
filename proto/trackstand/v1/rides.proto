@@ -143,6 +143,8 @@ message ChartPoint {
 message TrackPoint {
   double lat = 1;
   double lon = 2;
+  // Points were hidden before this one: start a new line here, never join it to the previous point.
+  bool break_before = 3;
 }
 
 message CreateRideRequest {

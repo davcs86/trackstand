@@ -337,6 +337,52 @@ func TestSharedRideNeverShowsLivePosition(t *testing.T) {
 	}
 }
 
+// TestSharedTrackBreaksAtHiddenStart: a ride that comes back through its start reaches the viewer as two lines.
+func TestSharedTrackBreaksAtHiddenStart(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-10*time.Minute))
+	if _, err := e.client.CreateRide(context.Background(), keyed(token, newID(t), r)); err != nil {
+		t.Fatal(err)
+	}
+	// About 1.7 km north, back through the start, then 1.7 km south: a fix every ~11 m.
+	var offsets []int
+	for k := 0; k <= 150; k++ {
+		offsets = append(offsets, k)
+	}
+	for k := 149; k >= -150; k-- {
+		offsets = append(offsets, k)
+	}
+	var all []*apiv1.Sample
+	for i, k := range offsets {
+		all = append(all, &apiv1.Sample{TMs: uint32(i * 1000), Lat: proto.Float64(4.6 + float64(k)*1e-4), Lon: proto.Float64(-74.1)})
+	}
+	for seq := 0; seq*60 < len(all); seq++ {
+		_, err := e.client.AppendRideChunk(context.Background(), keyed(token, newID(t),
+			&apiv1.AppendRideChunkRequest{RideId: r.GetId(), Seq: uint32(seq), Samples: all[seq*60 : min(len(all), seq*60+60)]}))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := e.mustMint(t, token, r, true)
+	trk := e.mustShared(t, link.GetToken()).GetTrack()
+	breaks := 0
+	for i, q := range trk {
+		if q.GetBreakBefore() {
+			breaks++
+			if i == 0 {
+				t.Fatal("the first point carries a break")
+			}
+			if q.GetLat() >= 4.6 {
+				t.Fatalf("break at lat %v, want on the way south", q.GetLat())
+			}
+		}
+	}
+	if breaks != 1 {
+		t.Fatalf("%d breaks, want 1", breaks)
+	}
+}
+
 func TestSharedRideShowsOneRideOnly(t *testing.T) {
 	e := newEnv(t)
 	_, token := e.signIn(t, "rider1", "rider")

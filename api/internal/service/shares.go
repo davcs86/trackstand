@@ -131,7 +131,7 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 	}
 	privacy := profile.GetPrivacy()
 	for _, p := range track.Visible(points, float64(privacy.GetStartHideM()), float64(privacy.GetEndHideM()), ride.Finished) {
-		res.Track = append(res.Track, &apiv1.TrackPoint{Lat: p.Lat, Lon: p.Lon})
+		res.Track = append(res.Track, &apiv1.TrackPoint{Lat: p.Lat, Lon: p.Lon, BreakBefore: p.BreakBefore})
 	}
 	return connect.NewResponse(res), nil
 }
