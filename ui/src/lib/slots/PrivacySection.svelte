@@ -19,6 +19,9 @@
 		{#if form?.saved}
 			<Alert.Root><Alert.Description>Saved.</Alert.Description></Alert.Root>
 		{/if}
+		{#if form?.refused}
+			<Alert.Root variant="destructive"><Alert.Description>{form.refused}</Alert.Description></Alert.Root>
+		{/if}
 		{#if form?.stale}
 			<Alert.Root variant="destructive"><Alert.Description>{form.stale}</Alert.Description></Alert.Root>
 		{/if}

@@ -9,6 +9,7 @@ import {
 	parseHeartRate,
 	parseUnits,
 	parseWheel,
+	refusalMessage,
 	STALE,
 	versionFrom,
 	versionOf,
@@ -73,6 +74,9 @@ async function save(event: RequestEvent, section: string, parse: (form: FormData
 	} catch (err) {
 		// The page is rendered again with what the API holds.
 		if (isStale(err)) return fail(409, { section, stale: STALE });
+		// A refusal of the values themselves is shown in the section; anything else stays an error page.
+		const refused = refusalMessage(err);
+		if (refused) return fail(400, { section, refused, values: Object.fromEntries(entries(form)) });
 		throw toHttpError(err);
 	}
 	return { section, saved: true };

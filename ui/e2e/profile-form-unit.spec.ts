@@ -1,7 +1,7 @@
 import { create } from '@bufbuild/protobuf';
 import { expect, test } from '@playwright/test';
 import { ProfileSchema, Units } from '../src/lib/gen/trackstand/v1/profile_pb';
-import { parseAutoPause, parseHeartRate, parsePrivacy, parseUnits, parseWheel, zonesFromMax } from '../src/lib/ride/profile-form';
+import { parseAutoPause, parseHeartRate, parsePrivacy, parseUnits, parseWheel, refusalMessage, zonesFromMax } from '../src/lib/ride/profile-form';
 
 // The settings forms' parsing (design § 3, § 9): bounds are the proto's, the message names the field.
 
@@ -63,4 +63,18 @@ test('privacy: distances 0 to 5000 m, expiry 1 to 24 h', () => {
 		start_hide_m: 'Enter a whole number of metres from 0 to 5000',
 		link_expiry_h: 'Enter a whole number of hours from 1 to 24'
 	});
+});
+
+test('an API refusal reads as a form-level message; a stale or unexpected error does not', () => {
+	const refused = (code: number) => Object.assign(new Error('x'), { code });
+	expect(refusalMessage(refused(3))).toBe("These settings couldn't be saved: the server refused them.");
+	expect(refusalMessage(refused(9))).toBe("These settings couldn't be saved: the server refused them.");
+	expect(refusalMessage(refused(13))).toBeUndefined();
+	expect(refusalMessage(new TypeError('boom'))).toBeUndefined();
+	expect(refusalMessage(null)).toBeUndefined();
+	const named = Object.assign(new Error('x'), {
+		code: 3,
+		findDetails: () => [{ violations: [{ field: { elements: [{ fieldName: 'privacy' }, { fieldName: 'start_hide_m' }] } }] }]
+	});
+	expect(refusalMessage(named)).toBe("These settings couldn't be saved: the server refused privacy.start hide m.");
 });

@@ -183,3 +183,36 @@ test('the privacy section is for people who can share: an administrator does not
 	const res = await page.request.post('/account?/privacy.save', { headers: { origin, 'x-sveltekit-action': 'true' }, form: { start_hide_m: '1', end_hide_m: '1', link_expiry_h: '1', version: '' } });
 	expect(res.status()).toBe(404);
 });
+
+const STALE = 'Your settings were changed on another device. Those are shown now.';
+
+test('a wheel save from an older copy is refused and the settings changed elsewhere are shown', async ({ page, context }) => {
+	await signIn(page, rider);
+	await page.goto('/settings');
+	const other = await context.newPage();
+	await other.goto('/settings');
+	await other.getByLabel('Wheel size (mm)').fill('2111');
+	await saveIn(other, 'wheel');
+	await expect(other.getByText('Saved.')).toBeVisible();
+	// This page still holds the copy from before.
+	await page.getByLabel('Wheel size (mm)').fill('2222');
+	await saveIn(page, 'wheel');
+	await expect(page.getByText(STALE)).toBeVisible();
+	await expect(page.getByLabel('Wheel size (mm)')).toHaveValue('2111');
+	await other.close();
+});
+
+test('a privacy save from an older copy is refused and the settings changed elsewhere are shown', async ({ page, context }) => {
+	await signIn(page, rider);
+	await page.goto('/account');
+	const other = await context.newPage();
+	await other.goto('/account');
+	await other.getByLabel('A new link lasts (hours)').fill('3');
+	await saveIn(other, 'privacy.save');
+	await expect(other.getByText('Saved.')).toBeVisible();
+	await page.getByLabel('A new link lasts (hours)').fill('9');
+	await saveIn(page, 'privacy.save');
+	await expect(page.getByText(STALE)).toBeVisible();
+	await expect(page.getByLabel('A new link lasts (hours)')).toHaveValue('3');
+	await other.close();
+});

@@ -3,7 +3,7 @@ import { fail } from '@sveltejs/kit';
 import { PrivacySchema, ProfileSchema } from '../gen/trackstand/v1/profile_pb.js';
 import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb.js';
 import type { AccountSection } from '../account-sections.js';
-import { isStale, parsePrivacy, STALE, versionFrom, versionOf } from '../ride/profile-form.js';
+import { isStale, parsePrivacy, refusalMessage, STALE, versionFrom, versionOf } from '../ride/profile-form.js';
 import PrivacySection from './PrivacySection.svelte';
 
 export type { AccountSection };
@@ -45,6 +45,8 @@ export const sections: AccountSection[] = [
 					await service.saveProfile({ profile, baseUpdatedAt: versionFrom(form.get('version')) });
 				} catch (err) {
 					if (isStale(err)) return fail(409, { stale: STALE });
+					const refused = refusalMessage(err);
+					if (refused) return fail(400, { refused, values: Object.fromEntries([...form.entries()].filter(([k]) => k !== 'version').map(([k, v]) => [k, String(v)])) });
 					throw err;
 				}
 				return { saved: true };

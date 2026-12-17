@@ -3,6 +3,9 @@
 import { create } from '@bufbuild/protobuf';
 import { CueRulesSchema, ReadoutMetric, type CueRules } from '../gen/trackstand/v1/profile_pb';
 
+/** The proto's protovalidate upper bounds (profile.proto, lower bound 1); e2e/profile-bounds-unit.spec.ts ties them to the descriptor. */
+export const CUE_BOUNDS = { distance_every: 100, time_every_min: 120, readout_every_min: 60 } as const;
+
 export const READOUT_METRICS = [
 	{ value: 'speed', label: 'Speed', metric: ReadoutMetric.SPEED },
 	{ value: 'heart_rate', label: 'Heart rate', metric: ReadoutMetric.HEART_RATE },
@@ -31,13 +34,13 @@ export function parseCues(form: FormData, current: CueRules): { cues: CueRules; 
 	if (on('readout_on') && readoutMetrics.length === 0) errors.readout_metric = 'Choose at least one value to read out';
 	const cues = create(CueRulesSchema, {
 		distanceOn: on('distance_on'),
-		distanceEvery: interval('distance_every', 100, current.distanceEvery),
+		distanceEvery: interval('distance_every', CUE_BOUNDS.distance_every, current.distanceEvery),
 		timeOn: on('time_on'),
-		timeEveryMin: interval('time_every_min', 120, current.timeEveryMin),
+		timeEveryMin: interval('time_every_min', CUE_BOUNDS.time_every_min, current.timeEveryMin),
 		zoneOn: on('zone_on'),
 		sensorOn: on('sensor_on'),
 		readoutOn: on('readout_on'),
-		readoutEveryMin: interval('readout_every_min', 60, current.readoutEveryMin),
+		readoutEveryMin: interval('readout_every_min', CUE_BOUNDS.readout_every_min, current.readoutEveryMin),
 		readoutMetrics
 	});
 	return { cues, errors };
