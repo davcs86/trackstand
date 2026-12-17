@@ -114,10 +114,15 @@ test('a ride started at a fractional millisecond (the monotonic clock) encodes t
 		settings: toJson(RideSettingsSchema, create(RideSettingsSchema, { wheelMm: 2000 })),
 		state: 'recording'
 	};
+	// Whole milliseconds: the fraction is dropped, so the timestamp is the floor's, to the millisecond.
 	const created = toJson(CreateRideRequestSchema, createRideMessage(row)) as { startedAt: string };
+	expect(created.startedAt).toBe(new Date(Math.floor(row.startedAt)).toISOString());
+	expect(createRideMessage(row).startedAt!.nanos % 1_000_000).toBe(0);
 	expect(() => fromJson(CreateRideRequestSchema, created)).not.toThrow();
-	expect(created.startedAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3,9})?Z$/);
-	const finished = toJson(FinishRideRequestSchema, finishRideMessage(row.id, 1, row.startedAt + 61_000.5)) as JsonValue;
+	const endedAt = row.startedAt + 61_000.5;
+	const finished = toJson(FinishRideRequestSchema, finishRideMessage(row.id, 1, endedAt)) as { endedAt: string };
+	expect(finished.endedAt).toBe(new Date(Math.floor(endedAt)).toISOString());
+	expect(finishRideMessage(row.id, 1, endedAt).endedAt!.nanos % 1_000_000).toBe(0);
 	expect(() => fromJson(FinishRideRequestSchema, finished)).not.toThrow();
 });
 

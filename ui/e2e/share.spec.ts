@@ -191,6 +191,7 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	browser,
 	page
 }) => {
+	test.setTimeout(60_000);
 	await signIn(page, rider);
 	const { token } = await sharedRouteRide(page.request, true);
 	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
@@ -203,7 +204,8 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	const headers = res!.headers();
 	expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
 	expect(headers['x-robots-tag']).toBe('noindex');
-	expect(headers['refresh']).toBe('15');
+	// No Refresh header: it would reload pages that run JavaScript too.
+	expect(headers['refresh']).toBeUndefined();
 	expect(headers['cache-control']).toBe('no-store');
 
 	const map = watch.getByRole('region', { name: 'Map of the ride' });
@@ -225,6 +227,16 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(2);
 	expect(await map.evaluate((el) => (el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept)).toBe('yes');
 
+	// With JavaScript the page is never reloaded whole (the 15 s refresh is for pages without it): 20 s, one navigation.
+	let navigations = 0;
+	watch.on('framenavigated', (f) => {
+		if (f === watch.mainFrame()) navigations++;
+	});
+	await watch.waitForTimeout(20_000);
+	expect(navigations).toBe(0);
+	await expect(map).toBeVisible();
+	expect(await map.evaluate((el) => (el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept)).toBe('yes');
+
 	// The page's data is reachable without a session too (kit public_paths holds /share exactly).
 	const data = await viewer.request.get(`/share/__data.json?t=${token}`, { maxRedirects: 0 });
 	expect(data.status()).toBe(200);
@@ -233,7 +245,8 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	await viewer.close();
 });
 
-test('without JavaScript the page renders the figures and the drawn track, and refreshes itself', async ({ browser, page }) => {
+test('without JavaScript the page renders the figures and the drawn track, and reloads itself by a meta refresh', async ({ browser, page }) => {
+	test.setTimeout(60_000);
 	await signIn(page, rider);
 	const { token } = await sharedRouteRide(page.request, true);
 	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
@@ -243,11 +256,16 @@ test('without JavaScript the page renders the figures and the drawn track, and r
 	const seen = await stubTiles(watch);
 	const res = await watch.goto(`/share?t=${token}`);
 	expect(res?.status()).toBe(200);
-	expect(res!.headers()['refresh']).toBe('15');
+	expect(res!.headers()['refresh']).toBeUndefined();
+	await expect(watch.locator('head meta[http-equiv="refresh"]')).toHaveAttribute('content', '15');
 	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}'s ride` })).toBeVisible();
 	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
 	await expect(watch.getByText(/^updated \d+ seconds ago$/)).toBeVisible();
 	await expect(watch.getByRole('img', { name: 'Track of the ride, north up' })).toBeVisible();
+	// The meta refresh loads the page again after 15 s, with no script.
+	const again = await watch.waitForResponse((r) => r.url().startsWith(`${origin}/share?t=`) && r.request().isNavigationRequest(), { timeout: 20_000 });
+	expect(again.status()).toBe(200);
+	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
 	expect(seen).toHaveLength(0);
 	await viewer.close();
 });

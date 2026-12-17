@@ -8,8 +8,8 @@
 	import { formatDistance, formatDuration, formatSpeed } from '../../lib/ride/units.js';
 
 	// A ride in progress as its link shows it (design § 9): the rider's name, the latest figures, and with location the
-	// visible stretch of the track. It refreshes every 5 s by this script, and every 15 s by the Refresh header without
-	// it. The server renders times in UTC; once the script runs they are the viewer's own.
+	// visible stretch of the track. It refreshes every 5 s by this script, and every 15 s by the <noscript> meta refresh
+	// without it. The server renders times in UTC; once the script runs they are the viewer's own.
 	let { data } = $props();
 
 	const REFETCH_MS = 5_000;
@@ -50,6 +50,7 @@
 
 <svelte:head>
 	<title>{data.riderName}'s ride · {appName}</title>
+	<noscript><meta http-equiv="refresh" content={String(data.refreshS)} /></noscript>
 </svelte:head>
 
 <main class="mx-auto grid max-w-[448px] gap-4.5 p-4">

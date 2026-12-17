@@ -12,8 +12,9 @@ import type { PageServerLoad } from './$types';
 // from the query and goes nowhere else: not into the page, an error or a log. lib/slots/handle.ts sets the headers
 // every answer of /share carries (Referrer-Policy, noindex, no-store).
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-const GONE = 'This link has ended, or it never existed';
+// Without JavaScript the page reloads itself by a <noscript> meta refresh (never a header: it would reload JS pages too).
 const REFRESH_S = 15;
+const GONE = 'This link has ended, or it never existed';
 
 export const load: PageServerLoad = async (event) => {
 	const token = event.url.searchParams.get('t') ?? '';
@@ -26,10 +27,9 @@ export const load: PageServerLoad = async (event) => {
 		if (failure.status === 404 || failure.status === 400) error(404, GONE);
 		throw failure;
 	}
-	// Without JavaScript the page reloads itself; with it, the page's own script refreshes every 5 s.
-	event.setHeaders({ refresh: String(REFRESH_S) });
 	const s = got.snapshot;
 	return {
+		refreshS: REFRESH_S,
 		renderedAt: Date.now(),
 		riderName: got.riderName,
 		kind: got.kind,
