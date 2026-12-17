@@ -33,7 +33,7 @@ async function stubSpeech(context: BrowserContext) {
 const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
 
 const box = (page: Page, name: string) => page.getByRole('checkbox', { name, exact: true });
-const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true }).click();
+const save = (page: Page) => page.locator('form[action="?/cues"]').getByRole('button', { name: 'Save', exact: true }).click();
 
 /** Signs in and saves cues: the time rule every `minutes`, nothing else. */
 async function saveTimeCue(page: Page, who: Rider, minutes: number) {

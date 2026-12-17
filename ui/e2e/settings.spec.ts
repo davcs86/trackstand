@@ -1,0 +1,185 @@
+import { expect, test, type Page } from '@playwright/test';
+import { origin, ownAddress, person, signIn } from './env';
+import { makeRider, newRider } from './ride';
+import { sharedRouteRide } from './share';
+
+// The settings screens (design § 3, § 9): units, wheel, heart rate and auto-pause under /settings, and the privacy
+// section of the account page. Plain form posts, so each also works with JavaScript off.
+test.describe.configure({ mode: 'serial' });
+const HEADERS = ownAddress('settings');
+test.use({ extraHTTPHeaders: HEADERS });
+
+const rider = newRider();
+const newcomer = newRider();
+
+test.beforeAll(async ({ browser }) => {
+	test.setTimeout(120_000);
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS });
+	await makeRider(context, rider, true);
+	await makeRider(context, newcomer, false);
+	await context.close();
+});
+
+const saveIn = (page: Page, section: string) => page.locator(`form[action="?/${section}"]`).getByRole('button', { name: 'Save', exact: true }).click();
+
+test('out-of-bound values are refused with the field’s own message, and nothing is saved', async ({ page }) => {
+	await signIn(page, rider);
+	await page.goto('/settings');
+
+	await page.getByLabel('Wheel size (mm)').fill('999');
+	await saveIn(page, 'wheel');
+	await expect(page.locator('#wheel_mm-error')).toHaveText('Enter a whole number from 1000 to 3000');
+	await expect(page.getByLabel('Wheel size (mm)')).toHaveValue('999');
+	await expect(page.getByLabel('Wheel size (mm)')).toHaveAttribute('aria-invalid', 'true');
+
+	await page.getByLabel('Maximum heart rate (bpm)').fill('99');
+	await page.getByLabel('Zone 3 starts at (bpm)').fill('50');
+	await saveIn(page, 'heart');
+	await expect(page.locator('#max_hr-error')).toHaveText('Enter a whole number from 100 to 230');
+	await expect(page.locator('#zone_floor_3-error')).toHaveText('Each zone must start above the one before');
+
+	await page.goto('/account');
+	await page.getByLabel('Hide from the start (m)').fill('5001');
+	await page.getByLabel('Hide before the end (m)').fill('-1');
+	await page.getByLabel('A new link lasts (hours)').fill('25');
+	await saveIn(page, 'privacy.save');
+	await expect(page.locator('#start_hide_m-error')).toHaveText('Enter a whole number of metres from 0 to 5000');
+	await expect(page.locator('#end_hide_m-error')).toHaveText('Enter a whole number of metres from 0 to 5000');
+	await expect(page.locator('#link_expiry_h-error')).toHaveText('Enter a whole number of hours from 1 to 24');
+
+	// Still the defaults: nothing was stored.
+	const profile = (await (await page.request.get('/api/profile')).json()) as { wheel_mm: number; privacy: { start_hide_m: number } };
+	expect(profile.wheel_mm).toBe(2000);
+	expect(profile.privacy.start_hide_m).toBe(500);
+});
+
+test('every section saves with JavaScript off', async ({ browser }) => {
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS, javaScriptEnabled: false });
+	const page = await context.newPage();
+	await signIn(page, rider);
+	await page.goto('/settings');
+
+	await page.getByLabel('Wheel size (mm)').fill('2150');
+	await saveIn(page, 'wheel');
+	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByLabel('Wheel size (mm)')).toHaveValue('2150');
+
+	await page.getByLabel('Maximum heart rate (bpm)').fill('200');
+	await page.getByRole('button', { name: 'Set from maximum heart rate' }).click();
+	// Filled, not yet saved, and still editable.
+	await expect(page.getByLabel('Zone 1 starts at (bpm)')).toHaveValue('100');
+	await expect(page.getByLabel('Zone 5 starts at (bpm)')).toHaveValue('180');
+	await page.getByLabel('Zone 5 starts at (bpm)').fill('181');
+	await saveIn(page, 'heart');
+	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByLabel('Maximum heart rate (bpm)')).toHaveValue('200');
+	await expect(page.getByLabel('Zone 5 starts at (bpm)')).toHaveValue('181');
+
+	await page.getByRole('checkbox', { name: 'Pause automatically when stopped' }).uncheck();
+	await saveIn(page, 'autopause');
+	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'Pause automatically when stopped' })).not.toBeChecked();
+
+	await page.goto('/account');
+	await page.getByLabel('Hide from the start (m)').fill('0');
+	await page.getByLabel('Hide before the end (m)').fill('250');
+	await page.getByLabel('A new link lasts (hours)').fill('6');
+	await saveIn(page, 'privacy.save');
+	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByLabel('Hide from the start (m)')).toHaveValue('0');
+	await expect(page.getByLabel('Hide before the end (m)')).toHaveValue('250');
+	await expect(page.getByLabel('A new link lasts (hours)')).toHaveValue('6');
+	await expect(page.getByText('The distances are read when the page is drawn, so tightening them applies to links already out.')).toBeVisible();
+	await expect(page.getByText('The expiry is fixed when a link is minted.')).toBeVisible();
+
+	const profile = (await (await context.request.get('/api/profile')).json()) as {
+		wheel_mm: number;
+		wheel_confirmed: boolean;
+		max_hr: number;
+		zone_floors: number[];
+		auto_pause: boolean;
+		privacy: { start_hide_m?: number; end_hide_m: number; link_expiry_h: number };
+	};
+	expect(profile).toMatchObject({ wheel_mm: 2150, wheel_confirmed: true, max_hr: 200, zone_floors: [100, 120, 140, 160, 181] });
+	expect(profile.auto_pause ?? false).toBe(false);
+	expect(profile.privacy).toMatchObject({ end_hide_m: 250, link_expiry_h: 6 });
+	await context.close();
+});
+
+test('changing units converts the distance cue interval and keeps its meaning', async ({ page }) => {
+	await signIn(page, rider);
+	await page.goto('/settings');
+	await page.getByRole('checkbox', { name: 'Distance', exact: true }).check();
+	await page.getByLabel('Distance: every (kilometres)').fill('10');
+	await saveIn(page, 'cues');
+	await expect(page.getByText('Saved.')).toBeVisible();
+
+	await page.getByRole('radio', { name: 'Imperial' }).check();
+	await saveIn(page, 'units');
+	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByLabel('Distance: every (miles)')).toHaveValue('6');
+
+	await page.getByRole('radio', { name: 'Metric' }).check();
+	await saveIn(page, 'units');
+	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('10');
+});
+
+test('saving the wheel size lets Start through on the ride screen', async ({ page }) => {
+	await signIn(page, newcomer);
+	await page.goto('/ride');
+	await expect(page.getByRole('link', { name: 'Set your wheel size first' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
+
+	await page.getByRole('link', { name: 'Set your wheel size first' }).click();
+	await page.getByLabel('Wheel size (mm)').fill('2105');
+	await saveIn(page, 'wheel');
+	await expect(page.getByText('Saved.')).toBeVisible();
+
+	await page.goto('/ride');
+	await expect(page.getByRole('link', { name: 'Set your wheel size first' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
+});
+
+test('a privacy change shows on a live share at its next refresh', async ({ browser, page }) => {
+	test.setTimeout(60_000);
+	await signIn(page, rider);
+	const { token } = await sharedRouteRide(page.request, true);
+	const viewer = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS });
+	const points = async () => {
+		const res = await viewer.request.get(`/share?t=${token}`, { headers: { accept: 'application/json' } });
+		expect(res.status()).toBe(200);
+		return ((await res.json()) as { track: unknown[] }).track.length;
+	};
+	const nothingHidden = await (async () => {
+		await page.goto('/account');
+		await page.getByLabel('Hide from the start (m)').fill('0');
+		await page.getByLabel('Hide before the end (m)').fill('0');
+		await saveIn(page, 'privacy.save');
+		await expect(page.getByText('Saved.')).toBeVisible();
+		return points();
+	})();
+	expect(nothingHidden).toBeGreaterThan(50);
+
+	await page.getByLabel('Hide from the start (m)').fill('1000');
+	await page.getByLabel('Hide before the end (m)').fill('500');
+	await saveIn(page, 'privacy.save');
+	await expect(page.getByText('Saved.')).toBeVisible();
+	const tightened = await points();
+	expect(tightened).toBeLessThan(nothingHidden - 30);
+	expect(tightened).toBeGreaterThan(0);
+
+	await page.getByLabel('Hide from the start (m)').fill('5000');
+	await saveIn(page, 'privacy.save');
+	await expect(page.getByText('Saved.')).toBeVisible();
+	expect(await points()).toBe(0);
+	await viewer.close();
+});
+
+test('the privacy section is for people who can share: an administrator does not see it', async ({ page }) => {
+	await signIn(page, person);
+	await page.goto('/account');
+	await expect(page.getByRole('heading', { name: 'Sharing privacy' })).toHaveCount(0);
+	await expect(page.getByLabel('Hide from the start (m)')).toHaveCount(0);
+	const res = await page.request.post('/account?/privacy.save', { headers: { origin, 'x-sveltekit-action': 'true' }, form: { start_hide_m: '1', end_hide_m: '1', link_expiry_h: '1', version: '' } });
+	expect(res.status()).toBe(404);
+});

@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, upload, WHEEL_MM } from './ride';
+import { fakeSensors, makeRider, newRider } from './ride';
+import { sharedRouteRide } from './share';
 
 // Sharing a ride in progress (design § 9): the sheet on the ride screen mints a link shown once and revokes it through
 // the outbox; the ride screen feeds the link; /share shows the ride to anyone with the link, signed out. The tile
@@ -16,7 +17,6 @@ const FAKES = { wheelRevsPerS: 4, cadence: 90, hr: 140, power: 200 };
 const LINK = /^https?:\/\/[^/]+\/share\?t=([A-Za-z0-9_-]{43})$/;
 const TILES = 'https://tile.openstreetmap.org/**';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-const id = () => randomBytes(16).toString('base64url');
 
 test.beforeAll(async ({ browser }) => {
 	test.setTimeout(120_000);
@@ -165,31 +165,6 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await viewer.close();
 	await context.close();
 });
-
-/** A route ride recording on the server with one chunk of 60 fixes heading north, ~33 m apart, and a live link. */
-async function sharedRouteRide(request: APIRequestContext, withLocation: boolean) {
-	const ride = {
-		id: id(),
-		kind: 'RIDE_KIND_ROUTE',
-		started_at: new Date(Date.now() - 120_000).toISOString(),
-		name: '',
-		settings: { wheel_mm: WHEEL_MM, zone_floors: [95, 114, 133, 152, 171] }
-	};
-	const samples = [...Array(60).keys()].map((i) => ({ t_ms: i * 1000, lat: 51.5 + i * 0.0003, lon: -0.12, accuracy: 5, speed: 8, distance: i * 33 }));
-	await upload(request, [
-		{ method: 'CreateRide', body: ride },
-		{ method: 'AppendRideChunk', body: { ride_id: ride.id, seq: 0, samples } }
-	]);
-	const mint = await request.post('/api/shares', { headers: { origin }, data: { ride, with_location: withLocation } });
-	expect(mint.status()).toBe(200);
-	const { token } = (await mint.json()) as { token: string };
-	const live = await request.post('/api/live', {
-		headers: { origin },
-		data: { ride_id: ride.id, snapshot: { ride_time_s: 61, distance_m: 1950, speed: 8, hr: 150, t_ms: 61000, lat: 51.52, lon: -0.12, accuracy: 5 } }
-	});
-	expect(live.status()).toBe(204);
-	return { token, rideId: ride.id, publishedAt: Date.now() };
-}
 
 const publish = (request: APIRequestContext, rideId: string, hr: number) =>
 	request.post('/api/live', { headers: { origin }, data: { ride_id: rideId, snapshot: { ride_time_s: 70, distance_m: 2000, speed: 8, hr, t_ms: 70000 } } });

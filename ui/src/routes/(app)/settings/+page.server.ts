@@ -1,24 +1,23 @@
 import { clone, create } from '@bufbuild/protobuf';
-import { TimestampSchema, type Timestamp } from '@bufbuild/protobuf/wkt';
 import { toHttpError } from '@hom3lab/tenant-kit-server';
 import { fail } from '@sveltejs/kit';
-import { CueRulesSchema, ProfileSchema, Units } from '../../../lib/gen/trackstand/v1/profile_pb.js';
+import { CueRulesSchema, ProfileSchema, Units, type Profile } from '../../../lib/gen/trackstand/v1/profile_pb.js';
 import { parseCues, READOUT_METRICS } from '../../../lib/ride/cue-form.js';
+import {
+	isStale,
+	parseAutoPause,
+	parseHeartRate,
+	parseUnits,
+	parseWheel,
+	STALE,
+	versionFrom,
+	versionOf,
+	zonesFromMax,
+	ZONES,
+	type Errors
+} from '../../../lib/ride/profile-form.js';
 import { rides } from '../../../lib/server/json.js';
-import type { Actions, PageServerLoad } from './$types';
-
-// "Your settings were changed on another device. Those are shown now." (design § 3).
-const STALE = 'Your settings were changed on another device. Those are shown now.';
-
-/** updated_at as one form field: the version this edit starts from; empty for a rider who never saved. */
-const versionOf = (t: Timestamp | undefined) => (t ? `${t.seconds}:${t.nanos}` : '');
-function versionFrom(raw: unknown): Timestamp | undefined {
-	const m = /^(\d+):(\d+)$/.exec(String(raw ?? ''));
-	return m ? create(TimestampSchema, { seconds: BigInt(m[1]), nanos: Number(m[2]) }) : undefined;
-}
-
-/** The API refused the save because the stored profile is newer than the one the form started from. */
-const isStale = (err: unknown) => (err as { rawMessage?: unknown } | null)?.rawMessage === 'stale_profile';
+import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	try {
@@ -27,6 +26,10 @@ export const load: PageServerLoad = async (event) => {
 		return {
 			version: versionOf(profile?.updatedAt),
 			units: profile?.units === Units.IMPERIAL ? ('imperial' as const) : ('metric' as const),
+			wheelMm: profile?.wheelMm ?? 2105,
+			maxHr: profile?.maxHr ?? 190,
+			zoneFloors: profile && profile.zoneFloors.length === 5 ? profile.zoneFloors : zonesFromMax(190),
+			autoPause: profile?.autoPause ?? true,
 			cues: {
 				distanceOn: cues?.distanceOn ?? false,
 				distanceEvery: cues?.distanceEvery ?? 5,
@@ -44,37 +47,106 @@ export const load: PageServerLoad = async (event) => {
 	}
 };
 
-export const actions: Actions = {
-	// Saves the cue section; the rest of the profile is saved as the API holds it. Straight to the API: this page is
-	// online and server-rendered, so no outbox.
-	cues: async (event) => {
-		const form = await event.request.formData();
-		const api = rides(event);
-		let current;
-		try {
-			current = (await api.getProfile({})).profile ?? create(ProfileSchema);
-		} catch (err) {
-			throw toHttpError(err);
-		}
-		const { cues, errors } = parseCues(form, current.cues ?? create(CueRulesSchema));
-		if (Object.keys(errors).length > 0) return fail(400, { errors, values: Object.fromEntries(entries(form)) });
-		const profile = clone(ProfileSchema, current);
-		profile.cues = cues;
-		try {
-			await api.saveProfile({ profile, baseUpdatedAt: versionFrom(form.get('version')) });
-		} catch (err) {
-			// The page is rendered again with what the API holds.
-			if (isStale(err)) return fail(409, { stale: STALE });
-			throw toHttpError(err);
-		}
-		return { saved: true };
+/** What one section's parse gives: the profile changed, or the field errors to show. */
+type Parsed = { errors: Errors; apply: (p: Profile) => void };
+
+/**
+ * Saves one section: the rest of the profile is saved as the API holds it, as one SaveProfile from the version the form
+ * started from. Straight to the API: this page is online and server-rendered, so no outbox, and the phone's local
+ * profile is refetched at its next online start.
+ */
+async function save(event: RequestEvent, section: string, parse: (form: FormData, current: Profile) => Parsed) {
+	const form = await event.request.formData();
+	const api = rides(event);
+	let current;
+	try {
+		current = (await api.getProfile({})).profile ?? create(ProfileSchema);
+	} catch (err) {
+		throw toHttpError(err);
 	}
+	const { errors, apply } = parse(form, current);
+	if (Object.keys(errors).length > 0) return fail(400, { section, errors, values: Object.fromEntries(entries(form)) });
+	const profile = clone(ProfileSchema, current);
+	apply(profile);
+	try {
+		await api.saveProfile({ profile, baseUpdatedAt: versionFrom(form.get('version')) });
+	} catch (err) {
+		// The page is rendered again with what the API holds.
+		if (isStale(err)) return fail(409, { section, stale: STALE });
+		throw toHttpError(err);
+	}
+	return { section, saved: true };
+}
+
+export const actions: Actions = {
+	cues: (event) =>
+		save(event, 'cues', (form, current) => {
+			const { cues, errors } = parseCues(form, current.cues ?? create(CueRulesSchema));
+			return { errors, apply: (p) => void (p.cues = cues) };
+		}),
+
+	// Changing units converts the distance cue interval so it keeps its meaning.
+	units: (event) =>
+		save(event, 'units', (form, current) => {
+			const { units, distanceEvery, errors } = parseUnits(form, current);
+			return {
+				errors,
+				apply: (p) => {
+					p.units = units;
+					p.cues = clone(CueRulesSchema, p.cues ?? create(CueRulesSchema));
+					p.cues.distanceEvery = distanceEvery;
+				}
+			};
+		}),
+
+	// One field; saving it is the rider's confirmation of the wheel (the ride screen refuses Start until then).
+	wheel: (event) =>
+		save(event, 'wheel', (form) => {
+			const { wheelMm, errors } = parseWheel(form);
+			return {
+				errors,
+				apply: (p) => {
+					p.wheelMm = wheelMm;
+					p.wheelConfirmed = true;
+				}
+			};
+		}),
+
+	heart: async (event) => {
+		// "Set from maximum heart rate" fills the floors and shows them again, unsaved and editable.
+		const peek = (await event.request.clone().formData()) as FormData;
+		if (peek.get('intent') === 'fill') {
+			const max = Number(peek.get('max_hr'));
+			const values: Record<string, string> = Object.fromEntries(entries(peek)) as Record<string, string>;
+			if (!/^\d+$/.test(String(peek.get('max_hr'))) || max < 100 || max > 230) {
+				return fail(400, { section: 'heart', errors: { max_hr: 'Enter a whole number from 100 to 230' }, values });
+			}
+			zonesFromMax(max).forEach((f, i) => (values[`zone_floor_${ZONES[i]}`] = String(f)));
+			return { section: 'heart', filled: true, values };
+		}
+		return save(event, 'heart', (form) => {
+			const { maxHr, zoneFloors, errors } = parseHeartRate(form);
+			return {
+				errors,
+				apply: (p) => {
+					p.maxHr = maxHr;
+					p.zoneFloors = zoneFloors;
+				}
+			};
+		});
+	},
+
+	autopause: (event) =>
+		save(event, 'autopause', (form) => ({
+			errors: {},
+			apply: (p) => void (p.autoPause = parseAutoPause(form))
+		}))
 };
 
 /** The text fields and the ticked boxes as the browser posted them, to show again beside a message. */
 function* entries(form: FormData): Generator<[string, string | string[]]> {
 	for (const key of new Set(form.keys())) {
-		if (key === 'version') continue;
+		if (key === 'version' || key === 'intent') continue;
 		const all = form.getAll(key).map(String);
 		yield [key, key === 'readout_metric' ? all : all[0]];
 	}
