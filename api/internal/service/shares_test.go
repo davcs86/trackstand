@@ -71,10 +71,11 @@ func randomShareToken(t *testing.T) string {
 	return base64.RawURLEncoding.EncodeToString(b[:])
 }
 
+// fix is the snapshot of second i of a ride recorded with samples(): the same position, an accurate fix.
 func fix(i int) *apiv1.Snapshot {
-	return &apiv1.Snapshot{RideTimeS: uint32(i), DistanceM: proto.Float64(1234), Speed: proto.Float32(7.5),
+	return &apiv1.Snapshot{RideTimeS: uint32(i), TMs: uint32(i * 1000), DistanceM: proto.Float64(1234), Speed: proto.Float32(7.5),
 		Hr: proto.Uint32(140), Cadence: proto.Uint32(88), Power: proto.Uint32(210),
-		Lat: proto.Float64(4.6 + float64(i)*1e-4), Lon: proto.Float64(-74.1)}
+		Lat: proto.Float64(4.6 + float64(i)*1e-4), Lon: proto.Float64(-74.1), Accuracy: proto.Float32(5)}
 }
 
 func pt(p *apiv1.TrackPoint) track.Point { return track.Point{Lat: p.GetLat(), Lon: p.GetLon()} }
@@ -380,6 +381,85 @@ func TestSharedTrackBreaksAtHiddenStart(t *testing.T) {
 	}
 	if breaks != 1 {
 		t.Fatalf("%d breaks, want 1", breaks)
+	}
+}
+
+// lastLat returns the latitude of the track's last point, or 0 for an empty track.
+func lastLat(trk []*apiv1.TrackPoint) float64 {
+	if len(trk) == 0 {
+		return 0
+	}
+	return trk[len(trk)-1].GetLat()
+}
+
+// TestSharedTrackIgnoresStaleSnapshot: chunks uploaded after the last snapshot (the phone was offline) put the
+// snapshot behind them; it must not lift the end hiding off the chunk path.
+func TestSharedTrackIgnoresStaleSnapshot(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-10*time.Minute))
+	e.record(t, token, r, 300) // ~11 m a second north, 0..299
+	link := e.mustMint(t, token, r, true)
+	without := lastLat(e.mustShared(t, link.GetToken()).GetTrack())
+	lastFix := track.Point{Lat: 4.6 + 299*1e-4, Lon: -74.1}
+	if d := track.Distance(track.Point{Lat: without, Lon: -74.1}, lastFix); d < 500 {
+		t.Fatalf("without a snapshot the track ends %.0f m before the last fix", d)
+	}
+	for name, snap := range map[string]*apiv1.Snapshot{
+		"behind the chunks": fix(100),
+		"rough":             func() *apiv1.Snapshot { s := fix(400); s.Accuracy = proto.Float32(31); return s }(),
+	} {
+		if err := e.publish(token, r.GetId(), snap); err != nil {
+			t.Fatal(err)
+		}
+		if got := lastLat(e.mustShared(t, link.GetToken()).GetTrack()); got != without {
+			t.Fatalf("%s: the track ends at %v, want %v (the chunk path's own end hiding)", name, got, without)
+		}
+	}
+	// A fresh, accurate snapshot extends it.
+	if err := e.publish(token, r.GetId(), fix(400)); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastLat(e.mustShared(t, link.GetToken()).GetTrack()); got <= without {
+		t.Fatalf("a fresh snapshot did not extend the track: %v, before %v", got, without)
+	}
+}
+
+// TestSharedTrackDrawsContiguousChunksOnly: a chunk refused or still queued must not move the start circle or the end.
+func TestSharedTrackDrawsContiguousChunksOnly(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-10*time.Minute))
+	if _, err := e.client.CreateRide(context.Background(), keyed(token, newID(t), r)); err != nil {
+		t.Fatal(err)
+	}
+	link := e.mustMint(t, token, r, true)
+	appendSeq := func(seq int) {
+		t.Helper()
+		_, err := e.client.AppendRideChunk(context.Background(), keyed(token, newID(t),
+			&apiv1.AppendRideChunkRequest{RideId: r.GetId(), Seq: uint32(seq), Samples: samples(seq*60, 60)}))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, seq := range []int{1, 2, 3, 4} {
+		appendSeq(seq)
+	}
+	if trk := e.mustShared(t, link.GetToken()).GetTrack(); len(trk) != 0 {
+		t.Fatalf("seq 0 absent: %d points drawn, want none", len(trk))
+	}
+	appendSeq(0)
+	full := lastLat(e.mustShared(t, link.GetToken()).GetTrack())
+	if full == 0 {
+		t.Fatal("nothing drawn with chunks 0..4")
+	}
+	appendSeq(6) // 5 missing: 6 is not drawn
+	if got := lastLat(e.mustShared(t, link.GetToken()).GetTrack()); got != full {
+		t.Fatalf("a chunk after a gap moved the end: %v, want %v", got, full)
+	}
+	appendSeq(5)
+	if got := lastLat(e.mustShared(t, link.GetToken()).GetTrack()); got <= full {
+		t.Fatalf("filling the gap did not extend the track: %v, before %v", got, full)
 	}
 }
 

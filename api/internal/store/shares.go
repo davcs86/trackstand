@@ -186,15 +186,29 @@ func SharedRideByTokenTx(ctx context.Context, tx *sql.Tx, tokenHash []byte, now 
 	return r, nil
 }
 
-// ChunkVersion returns how many of the ride's chunks below limit are stored and the highest seq (-1 for none):
-// together they change whenever a chunk is added.
-func ChunkVersion(ctx context.Context, q Querier, rideID string, limit uint32) (count int, lastSeq int64, err error) {
-	err = q.QueryRowContext(ctx, `SELECT count(*), COALESCE(max(seq), -1) FROM ride_chunks WHERE ride_id = ? AND seq < ?`,
-		rideID, limit).Scan(&count, &lastSeq)
+// ContiguousChunks returns how many of the ride's chunks below limit run unbroken from seq 0, and the t_ms of the
+// last sample of the last of them (0 when there are none). A stored chunk never changes, so the count names the
+// samples it covers.
+func ContiguousChunks(ctx context.Context, q Querier, rideID string, limit uint32) (n uint32, lastT uint32, err error) {
+	rows, err := q.QueryContext(ctx, `SELECT seq, last_t FROM ride_chunks WHERE ride_id = ? AND seq < ? ORDER BY seq`, rideID, limit)
 	if err != nil {
-		return 0, 0, fmt.Errorf("store: chunk version: %w", err)
+		return 0, 0, fmt.Errorf("store: contiguous chunks: %w", err)
 	}
-	return count, lastSeq, nil
+	defer rows.Close()
+	for rows.Next() {
+		var seq, t uint32
+		if err := rows.Scan(&seq, &t); err != nil {
+			return 0, 0, fmt.Errorf("store: contiguous chunks: %w", err)
+		}
+		if seq != n {
+			break
+		}
+		n, lastT = n+1, t
+	}
+	if err := rows.Err(); err != nil {
+		return 0, 0, fmt.Errorf("store: contiguous chunks: %w", err)
+	}
+	return n, lastT, nil
 }
 
 // RideSamples returns the ride's samples from its chunks below limit, in order; it does not check ownership.

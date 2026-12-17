@@ -17,19 +17,23 @@ type Point struct {
 	Lat, Lon    float64
 	T           uint32
 	BreakBefore bool
+	// Rough: accuracy worse than 30 m. Never drawn, but the first fix anchors the start circle whatever its accuracy.
+	Rough bool
 }
 
-// maxAccuracyM is the worst fix drawn, as for GPS distance (design § 4).
-const maxAccuracyM = 30
+// MaxAccuracyM is the worst fix drawn, as for GPS distance (design § 4).
+const MaxAccuracyM = 30
 
-// FromSamples returns the samples' fixes in order: lat and lon set, and an accuracy of 30 m or better when one is given.
+// FromSamples returns the samples' fixes in order, each with lat and lon; a fix with an accuracy worse than 30 m is
+// Rough. A fix with no accuracy given is drawn.
 func FromSamples(samples []*trackstandv1.Sample) []Point {
 	var out []Point
 	for _, s := range samples {
-		if s.Lat == nil || s.Lon == nil || (s.Accuracy != nil && s.GetAccuracy() > maxAccuracyM) {
+		if s.Lat == nil || s.Lon == nil {
 			continue
 		}
-		out = append(out, Point{Lat: s.GetLat(), Lon: s.GetLon(), T: s.GetTMs()})
+		rough := s.Accuracy != nil && s.GetAccuracy() > MaxAccuracyM
+		out = append(out, Point{Lat: s.GetLat(), Lon: s.GetLon(), T: s.GetTMs(), Rough: rough})
 	}
 	return out
 }
@@ -47,40 +51,128 @@ func Downsample[T any](p []T, limit int) []T {
 	return out
 }
 
-// Visible returns the points a shared ride may show, in order: none within startHideM of the first fix, none in the
-// last endHideM of path, and, once finished, none within endHideM of the last fix. A path shorter than
-// startHideM+endHideM shows nothing. A distance of 0 turns its hiding off. A kept point that follows dropped ones,
-// other than the first kept, has BreakBefore set.
+// circle is a hidden region: nothing within r metres of c is drawn, and no drawn line passes through it.
+type circle struct {
+	c Point
+	r float64
+}
+
+// Visible returns the points a shared ride may show, in order, from p's fixes that are not Rough. Hidden: within
+// startHideM of the first fix and of the first accurate one (a cold start's rough first fix may be the true start),
+// the last endHideM of path, and, once finished, within endHideM of the last fix. A path shorter than
+// startHideM+endHideM shows nothing; a distance of 0 turns its hiding off. BreakBefore is set on a kept point (not the
+// first) that follows dropped ones or whose line from the previous kept point would cross a hidden circle.
 func Visible(p []Point, startHideM, endHideM float64, finished bool) []Point {
-	if len(p) == 0 {
-		return nil
+	out, _ := visible(p, startHideM, endHideM, finished)
+	return out
+}
+
+func visible(p []Point, startHideM, endHideM float64, finished bool) ([]Point, []circle) {
+	var good []Point
+	for _, q := range p {
+		if !q.Rough {
+			good = append(good, q)
+		}
 	}
-	// fromEnd[i] is the path length from p[i] to the last point.
-	fromEnd := make([]float64, len(p))
-	for i := len(p) - 2; i >= 0; i-- {
-		fromEnd[i] = fromEnd[i+1] + Distance(p[i], p[i+1])
+	if len(good) == 0 {
+		return nil, nil
+	}
+	// fromEnd[i] is the path length from good[i] to the last point.
+	fromEnd := make([]float64, len(good))
+	for i := len(good) - 2; i >= 0; i-- {
+		fromEnd[i] = fromEnd[i+1] + Distance(good[i], good[i+1])
 	}
 	if fromEnd[0] < startHideM+endHideM {
-		return nil
+		return nil, nil
 	}
-	first, last := p[0], p[len(p)-1]
+	var hidden []circle
+	if startHideM > 0 {
+		hidden = append(hidden, circle{p[0], startHideM}, circle{good[0], startHideM})
+	}
+	if finished && endHideM > 0 {
+		hidden = append(hidden, circle{good[len(good)-1], endHideM})
+	}
 	var out []Point
 	gap := false
-	for i, q := range p {
-		switch {
-		case startHideM > 0 && Distance(first, q) <= startHideM:
+	for i, q := range good {
+		if inside(q, hidden) || (endHideM > 0 && fromEnd[i] < endHideM) {
 			gap = true
-		case endHideM > 0 && fromEnd[i] < endHideM:
-			gap = true
-		case finished && endHideM > 0 && Distance(last, q) <= endHideM:
-			gap = true
-		default:
-			q.BreakBefore = gap && len(out) > 0
-			gap = false
-			out = append(out, q)
+			continue
+		}
+		q.BreakBefore = len(out) > 0 && (gap || crosses(out[len(out)-1], q, hidden))
+		gap = false
+		out = append(out, q)
+	}
+	return out, hidden
+}
+
+// Share returns Visible(p, ...) thinned to about limit points: every break and the point before it are kept, and
+// points are added back wherever a thinned line would cross a hidden circle.
+func Share(p []Point, startHideM, endHideM float64, finished bool, limit int) []Point {
+	vis, hidden := visible(p, startHideM, endHideM, finished)
+	n := len(vis)
+	if n <= limit {
+		return vis
+	}
+	keep := make([]bool, n)
+	for i := range limit {
+		keep[i*(n-1)/(limit-1)] = true
+	}
+	for i := 1; i < n; i++ {
+		if vis[i].BreakBefore {
+			keep[i], keep[i-1] = true, true
+		}
+	}
+	for changed := true; changed; {
+		changed = false
+		prev := 0
+		for i := 1; i < n; i++ {
+			if !keep[i] {
+				continue
+			}
+			if !vis[i].BreakBefore && i-prev > 1 && crosses(vis[prev], vis[i], hidden) {
+				keep[(prev+i)/2] = true
+				changed = true
+			}
+			prev = i
+		}
+	}
+	var out []Point
+	for i, k := range keep {
+		if k {
+			out = append(out, vis[i])
 		}
 	}
 	return out
+}
+
+func inside(q Point, hidden []circle) bool {
+	for _, h := range hidden {
+		if Distance(h.c, q) <= h.r {
+			return true
+		}
+	}
+	return false
+}
+
+// crosses reports whether the straight line a-b comes within a hidden circle, on a local flat projection around
+// each centre (exact enough at the few kilometres a circle spans).
+func crosses(a, b Point, hidden []circle) bool {
+	const rad = math.Pi / 180
+	for _, h := range hidden {
+		k := math.Cos(h.c.Lat * rad)
+		ax, ay := (a.Lon-h.c.Lon)*k*rad*earthRadiusM, (a.Lat-h.c.Lat)*rad*earthRadiusM
+		bx, by := (b.Lon-h.c.Lon)*k*rad*earthRadiusM, (b.Lat-h.c.Lat)*rad*earthRadiusM
+		dx, dy := bx-ax, by-ay
+		f := 0.0
+		if l := dx*dx + dy*dy; l > 0 {
+			f = math.Max(0, math.Min(1, -(ax*dx+ay*dy)/l))
+		}
+		if math.Hypot(ax+f*dx, ay+f*dy) <= h.r {
+			return true
+		}
+	}
+	return false
 }
 
 const earthRadiusM = 6371008.8
@@ -94,13 +186,17 @@ func Distance(a, b Point) float64 {
 	return 2 * earthRadiusM * math.Asin(math.Min(1, math.Sqrt(h)))
 }
 
-// Version names what a ride's cached points were built from; a new chunk makes a new version.
-type Version struct {
-	Chunks  int
-	LastSeq int64
+// Key names everything a ride's cached shared track was built from: a change to any of it is a miss.
+type Key struct {
+	// Chunks is the contiguous prefix of chunks drawn (seq 0..Chunks-1).
+	Chunks               uint32
+	StartHideM, EndHideM float64
+	Finished             bool
+	// Snapshot is the position appended after the chunks, the zero Point when none was.
+	Snapshot Point
 }
 
-// Cache holds the downsampled points of the most recently used rides. It is safe for concurrent use.
+// Cache holds the shared track of the most recently used rides, one key per ride. It is safe for concurrent use.
 type Cache struct {
 	mu    sync.Mutex
 	size  int
@@ -109,9 +205,9 @@ type Cache struct {
 }
 
 type entry struct {
-	rideID  string
-	version Version
-	points  []Point
+	rideID string
+	key    Key
+	points []Point
 }
 
 // NewCache returns a cache of at most size rides.
@@ -119,30 +215,30 @@ func NewCache(size int) *Cache {
 	return &Cache{size: size, order: list.New(), rides: map[string]*list.Element{}}
 }
 
-// Get returns the ride's points when they were stored for version. The slice is shared: append to it, never write
+// Get returns the ride's points when they were stored under key. The slice is shared: append to it, never write
 // into it.
-func (c *Cache) Get(rideID string, v Version) ([]Point, bool) {
+func (c *Cache) Get(rideID string, k Key) ([]Point, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	el, ok := c.rides[rideID]
-	if !ok || el.Value.(*entry).version != v {
+	if !ok || el.Value.(*entry).key != k {
 		return nil, false
 	}
 	c.order.MoveToFront(el)
 	return el.Value.(*entry).points, true
 }
 
-// Put stores the ride's points for version, replacing any other version and evicting the least recently used ride.
-func (c *Cache) Put(rideID string, v Version, points []Point) {
+// Put stores the ride's points under key, replacing any other key and evicting the least recently used ride.
+func (c *Cache) Put(rideID string, k Key, points []Point) {
 	points = slices.Clip(points)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if el, ok := c.rides[rideID]; ok {
-		el.Value = &entry{rideID: rideID, version: v, points: points}
+		el.Value = &entry{rideID: rideID, key: k, points: points}
 		c.order.MoveToFront(el)
 		return
 	}
-	c.rides[rideID] = c.order.PushFront(&entry{rideID: rideID, version: v, points: points})
+	c.rides[rideID] = c.order.PushFront(&entry{rideID: rideID, key: k, points: points})
 	for c.order.Len() > c.size {
 		oldest := c.order.Back()
 		c.order.Remove(oldest)

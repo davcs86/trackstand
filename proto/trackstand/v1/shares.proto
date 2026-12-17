@@ -30,6 +30,14 @@ message Snapshot {
     gte: -180
     lte: 180
   }];
+  // Milliseconds since the ride's start of the sample the snapshot was taken from, as Sample.t_ms. The position is
+  // drawn only when it is newer than the uploaded chunks.
+  uint32 t_ms = 9;
+  // Metres, the position's horizontal accuracy; worse than 30 m is not drawn.
+  optional float accuracy = 10 [(buf.validate.field).float = {
+    finite: true
+    gte: 0
+  }];
 }
 
 message MintShareRequest {

@@ -36,8 +36,13 @@ type Snapshot struct {
 	Power   *uint32  `protobuf:"varint,6,opt,name=power,proto3,oneof" json:"power,omitempty"`
 	// The current position, as the phone publishes it. GetSharedRide never returns it: with location, the viewer's
 	// marker is the track's last visible point, which trails the rider by the end distance.
-	Lat           *float64 `protobuf:"fixed64,7,opt,name=lat,proto3,oneof" json:"lat,omitempty"`
-	Lon           *float64 `protobuf:"fixed64,8,opt,name=lon,proto3,oneof" json:"lon,omitempty"`
+	Lat *float64 `protobuf:"fixed64,7,opt,name=lat,proto3,oneof" json:"lat,omitempty"`
+	Lon *float64 `protobuf:"fixed64,8,opt,name=lon,proto3,oneof" json:"lon,omitempty"`
+	// Milliseconds since the ride's start of the sample the snapshot was taken from, as Sample.t_ms. The position is
+	// drawn only when it is newer than the uploaded chunks.
+	TMs uint32 `protobuf:"varint,9,opt,name=t_ms,json=tMs,proto3" json:"t_ms,omitempty"`
+	// Metres, the position's horizontal accuracy; worse than 30 m is not drawn.
+	Accuracy      *float32 `protobuf:"fixed32,10,opt,name=accuracy,proto3,oneof" json:"accuracy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -124,6 +129,20 @@ func (x *Snapshot) GetLat() float64 {
 func (x *Snapshot) GetLon() float64 {
 	if x != nil && x.Lon != nil {
 		return *x.Lon
+	}
+	return 0
+}
+
+func (x *Snapshot) GetTMs() uint32 {
+	if x != nil {
+		return x.TMs
+	}
+	return 0
+}
+
+func (x *Snapshot) GetAccuracy() float32 {
+	if x != nil && x.Accuracy != nil {
+		return *x.Accuracy
 	}
 	return 0
 }
@@ -641,7 +660,7 @@ var File_trackstand_v1_shares_proto protoreflect.FileDescriptor
 
 const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\n" +
-	"\x1atrackstand/v1/shares.proto\x12\rtrackstand.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19trackstand/v1/rides.proto\"\xf4\x02\n" +
+	"\x1atrackstand/v1/shares.proto\x12\rtrackstand.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19trackstand/v1/rides.proto\"\xc3\x03\n" +
 	"\bSnapshot\x12\x1e\n" +
 	"\vride_time_s\x18\x01 \x01(\rR\trideTimeS\x12+\n" +
 	"\n" +
@@ -652,7 +671,11 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\acadence\x18\x05 \x01(\rH\x03R\acadence\x88\x01\x01\x12\x19\n" +
 	"\x05power\x18\x06 \x01(\rH\x04R\x05power\x88\x01\x01\x120\n" +
 	"\x03lat\x18\a \x01(\x01B\x19\xbaH\x16\x12\x14@\x01\x19\x00\x00\x00\x00\x00\x80V@)\x00\x00\x00\x00\x00\x80V\xc0H\x05R\x03lat\x88\x01\x01\x120\n" +
-	"\x03lon\x18\b \x01(\x01B\x19\xbaH\x16\x12\x14@\x01\x19\x00\x00\x00\x00\x00\x80f@)\x00\x00\x00\x00\x00\x80f\xc0H\x06R\x03lon\x88\x01\x01B\r\n" +
+	"\x03lon\x18\b \x01(\x01B\x19\xbaH\x16\x12\x14@\x01\x19\x00\x00\x00\x00\x00\x80f@)\x00\x00\x00\x00\x00\x80f\xc0H\x06R\x03lon\x88\x01\x01\x12\x11\n" +
+	"\x04t_ms\x18\t \x01(\rR\x03tMs\x12-\n" +
+	"\baccuracy\x18\n" +
+	" \x01(\x02B\f\xbaH\t\n" +
+	"\a@\x01-\x00\x00\x00\x00H\aR\baccuracy\x88\x01\x01B\r\n" +
 	"\v_distance_mB\b\n" +
 	"\x06_speedB\x05\n" +
 	"\x03_hrB\n" +
@@ -660,7 +683,8 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\b_cadenceB\b\n" +
 	"\x06_powerB\x06\n" +
 	"\x04_latB\x06\n" +
-	"\x04_lon\"u\n" +
+	"\x04_lonB\v\n" +
+	"\t_accuracy\"u\n" +
 	"\x10MintShareRequest\x12<\n" +
 	"\x04ride\x18\x01 \x01(\v2 .trackstand.v1.CreateRideRequestB\x06\xbaH\x03\xc8\x01\x01R\x04ride\x12#\n" +
 	"\rwith_location\x18\x02 \x01(\bR\fwithLocation\"\x7f\n" +

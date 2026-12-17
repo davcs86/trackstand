@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
-	"slices"
 	"time"
 
 	"connectrpc.com/connect"
@@ -114,47 +113,53 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 	}
 	if ride.Snapshot != nil {
 		res.Snapshot = proto.Clone(ride.Snapshot).(*apiv1.Snapshot)
-		res.Snapshot.Lat, res.Snapshot.Lon = nil, nil
+		res.Snapshot.Lat, res.Snapshot.Lon, res.Snapshot.Accuracy = nil, nil, nil
 		res.SnapshotAt = timestamppb.New(ride.SnapshotAt)
 	}
 	if !ride.WithLocation {
 		return connect.NewResponse(res), nil
-	}
-	points, err := s.sharedTrack(ctx, tx, ride)
-	if err != nil {
-		return nil, s.internal(ctx, "get shared ride", err)
 	}
 	// Read now, so a tightened setting applies to links already out.
 	profile, err := store.GetProfile(ctx, tx, ride.OwnerID)
 	if err != nil {
 		return nil, s.internal(ctx, "get shared ride", err)
 	}
-	privacy := profile.GetPrivacy()
-	for _, p := range track.Visible(points, float64(privacy.GetStartHideM()), float64(privacy.GetEndHideM()), ride.Finished) {
+	points, err := s.sharedTrack(ctx, tx, ride, profile.GetPrivacy())
+	if err != nil {
+		return nil, s.internal(ctx, "get shared ride", err)
+	}
+	for _, p := range points {
 		res.Track = append(res.Track, &apiv1.TrackPoint{Lat: p.Lat, Lon: p.Lon, BreakBefore: p.BreakBefore})
 	}
 	return connect.NewResponse(res), nil
 }
 
-// sharedTrack returns the ride's downsampled fixes, cached until its next chunk, followed while it is live by the
-// latest snapshot's position.
-func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.SharedRide) ([]track.Point, error) {
-	count, last, err := store.ChunkVersion(ctx, tx, ride.RideID, ride.ChunkLimit)
+// sharedTrack returns the visible track of the ride's chunks from seq 0 up to the first one missing (a later chunk
+// could move the start or the end), followed while it is live by the latest snapshot's position when that is newer
+// than those chunks and accurate. It is cached until any of those, or the privacy distances, change.
+func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.SharedRide, privacy *apiv1.Privacy) ([]track.Point, error) {
+	n, lastT, err := store.ContiguousChunks(ctx, tx, ride.RideID, ride.ChunkLimit)
+	if err != nil || n == 0 {
+		return nil, err
+	}
+	key := track.Key{Chunks: n, StartHideM: float64(privacy.GetStartHideM()), EndHideM: float64(privacy.GetEndHideM()),
+		Finished: ride.Finished}
+	if snap := ride.Snapshot; !ride.Finished && snap != nil && snap.Lat != nil && snap.Lon != nil && snap.GetTMs() > lastT &&
+		(snap.Accuracy == nil || snap.GetAccuracy() <= track.MaxAccuracyM) {
+		key.Snapshot = track.Point{Lat: snap.GetLat(), Lon: snap.GetLon(), T: snap.GetTMs()}
+	}
+	if points, ok := s.tracks.Get(ride.RideID, key); ok {
+		return points, nil
+	}
+	samples, err := store.RideSamples(ctx, tx, ride.RideID, n)
 	if err != nil {
 		return nil, err
 	}
-	v := track.Version{Chunks: count, LastSeq: last}
-	points, ok := s.tracks.Get(ride.RideID, v)
-	if !ok {
-		samples, err := store.RideSamples(ctx, tx, ride.RideID, ride.ChunkLimit)
-		if err != nil {
-			return nil, err
-		}
-		points = slices.Clip(track.Downsample(track.FromSamples(samples), maxTrackPoint))
-		s.tracks.Put(ride.RideID, v, points)
+	points := track.FromSamples(samples)
+	if key.Snapshot != (track.Point{}) {
+		points = append(points, key.Snapshot)
 	}
-	if snap := ride.Snapshot; !ride.Finished && snap != nil && snap.Lat != nil && snap.Lon != nil {
-		points = append(points, track.Point{Lat: snap.GetLat(), Lon: snap.GetLon()})
-	}
+	points = track.Share(points, key.StartHideM, key.EndHideM, key.Finished, maxTrackPoint)
+	s.tracks.Put(ride.RideID, key, points)
 	return points, nil
 }

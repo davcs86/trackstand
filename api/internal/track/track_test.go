@@ -137,6 +137,89 @@ func TestVisibleTrackBreaksThroughStartCircle(t *testing.T) {
 	}
 }
 
+// TestVisibleTrackColdStartHidesFirstRawFix: the first fix is rough (GPS still locking) at home; the first accurate
+// fix is 600 m on. Both circles are hidden, so the way home is hidden around the rough fix too.
+func TestVisibleTrackColdStartHidesFirstRawFix(t *testing.T) {
+	home := north(0, 0)
+	s := []*trackstandv1.Sample{{TMs: 0, Lat: proto.Float64(home.Lat), Lon: proto.Float64(0), Accuracy: proto.Float32(120)}}
+	add := func(m float64) {
+		q := north(m, 0)
+		s = append(s, &trackstandv1.Sample{TMs: uint32(len(s) * 1000), Lat: proto.Float64(q.Lat), Lon: proto.Float64(0), Accuracy: proto.Float32(5)})
+	}
+	for m := 600.0; m <= 3000; m += 10 {
+		add(m)
+	}
+	for m := 2990.0; m >= -2000; m -= 10 {
+		add(m)
+	}
+	p := FromSamples(s)
+	if len(p) != len(s) || !p[0].Rough || p[1].Rough {
+		t.Fatalf("FromSamples: %d of %d fixes, rough flags %v %v; want every fix, the first rough", len(p), len(s), p[0].Rough, p[1].Rough)
+	}
+	vis := Visible(p, 500, 500, false)
+	if len(vis) == 0 {
+		t.Fatal("nothing drawn")
+	}
+	first := north(600, 0)
+	for _, q := range vis {
+		if q.Rough {
+			t.Fatal("a rough fix is drawn")
+		}
+		if Distance(home, q) <= 500 || Distance(first, q) <= 500 {
+			t.Fatalf("point %.0f m from the rough first fix, %.0f m from the first accurate fix", Distance(home, q), Distance(first, q))
+		}
+	}
+	segmentsAvoid(t, vis, home, 500)
+	segmentsAvoid(t, vis, first, 500)
+	if segments(vis) != 2 {
+		t.Fatalf("%d segments, want 2 (out and back, then south of home)", segments(vis))
+	}
+}
+
+// TestShareThinnedKeepsBreaks: over 1000 fixes, a small start circle that a downsampled line would jump across.
+func TestShareThinnedKeepsBreaks(t *testing.T) {
+	// 40 m between fixes: north 2003 fixes, then back south on positions 20 m off the outbound grid, through the start.
+	// With 6005 fixes an even pick of 1000 takes neither return fix inside the circle (±20 m).
+	var d []float64
+	for i := range 2003 {
+		d = append(d, float64(i)*40)
+	}
+	for m := 2002*40.0 - 20; m >= -80000; m -= 40 {
+		d = append(d, m)
+	}
+	p := line(d)
+	vis := Share(p, 50, 0, false, 1000)
+	if len(vis) > 1100 {
+		t.Fatalf("%d points, want about 1000", len(vis))
+	}
+	if segments(vis) != 2 {
+		t.Fatalf("%d segments, want 2", segments(vis))
+	}
+	segmentsAvoid(t, vis, p[0], 50)
+	for _, q := range vis {
+		if Distance(p[0], q) <= 50 {
+			t.Fatal("a point within the start distance is drawn")
+		}
+	}
+}
+
+// TestShareThinnedChordsAvoidCircle: a ride orbiting just outside the start circle; thinned chords must not cut it.
+func TestShareThinnedChordsAvoidCircle(t *testing.T) {
+	var orbit []Point
+	for i := range 5000 {
+		a := float64(i) * 2 * math.Pi / 40
+		r := 52.0
+		orbit = append(orbit, Point{Lat: r * math.Cos(a) / metresPerDegLat, Lon: r * math.Sin(a) / metresPerDegLat, T: uint32(i)})
+	}
+	orbit = append([]Point{{}}, orbit...) // the first fix at the centre
+	vis := Share(orbit, 50, 0, false, 1000)
+	// Hugging the circle 2 m out needs about 2000 of the 5000 points; still thinned.
+	if len(vis) >= len(orbit)/2 {
+		t.Fatalf("%d of %d points kept", len(vis), len(orbit))
+	}
+	segmentsAvoid(t, vis, orbit[0], 50)
+}
+
 func TestVisibleTrackNoHiddenMiddleHasNoBreaks(t *testing.T) {
 	for _, tc := range []struct{ start, end float64 }{{0, 0}, {500, 500}, {500, 0}, {0, 500}} {
 		for _, finished := range []bool{false, true} {
@@ -231,7 +314,7 @@ func TestVisibleTrackZeroDistancesShowAll(t *testing.T) {
 	}
 }
 
-func TestFromSamplesKeepsAccurateFixes(t *testing.T) {
+func TestFromSamplesMarksRoughFixes(t *testing.T) {
 	s := []*trackstandv1.Sample{
 		{TMs: 0, Lat: proto.Float64(1), Lon: proto.Float64(2), Accuracy: proto.Float32(30)},
 		{TMs: 1000, Lat: proto.Float64(1), Lon: proto.Float64(2), Accuracy: proto.Float32(31)},
@@ -240,7 +323,7 @@ func TestFromSamplesKeepsAccurateFixes(t *testing.T) {
 		{TMs: 4000, Lat: proto.Float64(5), Lon: proto.Float64(6)},
 	}
 	got := FromSamples(s)
-	want := []Point{{Lat: 1, Lon: 2, T: 0}, {Lat: 5, Lon: 6, T: 4000}}
+	want := []Point{{Lat: 1, Lon: 2, T: 0}, {Lat: 1, Lon: 2, T: 1000, Rough: true}, {Lat: 5, Lon: 6, T: 4000}}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
@@ -264,13 +347,19 @@ func TestDownsampleKeepsEnds(t *testing.T) {
 
 func TestCacheVersionAndLRU(t *testing.T) {
 	c := NewCache(64)
-	v1 := Version{Chunks: 1, LastSeq: 0}
+	v1 := Key{Chunks: 1, StartHideM: 500, EndHideM: 500}
 	c.Put("r0", v1, []Point{{Lat: 1}})
-	if _, ok := c.Get("r0", Version{Chunks: 2, LastSeq: 1}); ok {
+	if _, ok := c.Get("r0", Key{Chunks: 2, StartHideM: 500, EndHideM: 500}); ok {
 		t.Fatal("a new chunk must miss")
 	}
+	for _, k := range []Key{{Chunks: 1, StartHideM: 400, EndHideM: 500}, {Chunks: 1, StartHideM: 500, EndHideM: 500, Finished: true},
+		{Chunks: 1, StartHideM: 500, EndHideM: 500, Snapshot: Point{Lat: 1, T: 5}}} {
+		if _, ok := c.Get("r0", k); ok {
+			t.Fatalf("key %v must miss", k)
+		}
+	}
 	if p, ok := c.Get("r0", v1); !ok || len(p) != 1 {
-		t.Fatal("same version must hit")
+		t.Fatal("same key must hit")
 	}
 	for i := 1; i <= 64; i++ {
 		if i == 40 {
@@ -304,7 +393,7 @@ func TestCacheConcurrentUse(t *testing.T) {
 			defer wg.Done()
 			for i := range 200 {
 				id := fmt.Sprintf("r%d", (g+i)%20)
-				v := Version{Chunks: i % 3}
+				v := Key{Chunks: uint32(i % 3)}
 				if _, ok := c.Get(id, v); !ok {
 					c.Put(id, v, []Point{{T: uint32(i)}})
 				}
