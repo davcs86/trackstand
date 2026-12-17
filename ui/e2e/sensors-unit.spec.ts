@@ -84,7 +84,7 @@ test('power: a buffer shorter than its flags demand throws', () => {
 	expect(() => parsePower(dv(0x20, 0, ...u16(1), ...u16(1)))).toThrow(RangeError);
 });
 
-const crank = () => new RevCounter({ revBits: 16, timeHz: 1024, maxRevsPerSecond: 3 });
+const crank = () => new RevCounter({ revBits: 16, timeHz: 1024, maxRevsPerSecond: 4 });
 
 test('steady cadence of 90 rpm; nothing before two events', () => {
 	const c = crank();
@@ -193,7 +193,7 @@ test('reconnect across a gap: wall-clock time bounds the delta', () => {
 	expect(w.perMinute(121000)).toBeUndefined();
 });
 
-test('a crank counter that goes faster than 180 rpm is a reset', () => {
+test('a crank counter that goes faster than 240 rpm is a reset', () => {
 	const c = crank();
 	c.push(0, 0, 0);
 	c.push(10, 1024, 1000); // 10 rev/s
@@ -208,4 +208,64 @@ test('with no bound given, only the roll-over explanation applies', () => {
 	expect(c.takeRevs()).toBe(500);
 	c.push(100, 2048, 2000); // backwards by 400: not a roll-over
 	expect(c.takeRevs()).toBe(0);
+});
+
+test('a stop with repeated packets, then one revolution, counts it and gives a rate', () => {
+	for (const stopS of [10, 40, 70]) {
+		const c = crank();
+		c.push(0, 0, 0);
+		c.push(1, 1024, 1000);
+		c.takeRevs();
+		for (let s = 2; s <= stopS; s++) c.push(1, 1024, s * 1000); // the sensor repeats its last event
+		expect(c.perMinute(stopS * 1000), `${stopS} s`).toBe(0);
+		const now = (stopS + 1) * 1000;
+		c.push(2, (1024 + (stopS + 1) * 1024) % 65536, now);
+		expect(c.takeRevs(), `${stopS} s`).toBe(1);
+		expect(c.perMinute(now), `${stopS} s`).toBeGreaterThan(0);
+	}
+});
+
+test('a power-meter wheel (2048 Hz) stopped for 40 s, then one revolution', () => {
+	const w = new RevCounter({ revBits: 32, timeHz: 2048, maxRevsPerSecond: 13 });
+	w.push(500, 0, 0);
+	w.push(501, 2048, 1000);
+	w.takeRevs();
+	for (let s = 2; s <= 40; s++) w.push(501, 2048, s * 1000);
+	w.push(502, (2048 + 41 * 2048) % 65536, 41000);
+	expect(w.takeRevs()).toBe(1);
+	expect(w.perMinute(41000)).toBeGreaterThan(0);
+});
+
+test('event time that outruns the wall clock is a reset', () => {
+	const c = crank();
+	c.push(0, 0, 0);
+	c.push(1, 10 * 1024, 1000); // 10 s of event time in 1 s of wall time
+	expect(c.takeRevs()).toBe(0);
+	expect(c.perMinute(1000)).toBeUndefined();
+});
+
+test('event time within the trusted window with a plausible delta counts', () => {
+	const c = crank();
+	c.push(0, 0, 0);
+	c.push(1, 1024, 1000);
+	c.takeRevs();
+	c.push(3, 1024 + 2 * 1024, 3100); // 2 revs in 2 s of event time, 2.1 s of wall time
+	expect(c.takeRevs()).toBe(2);
+	expect(c.perMinute(3100)).toBeCloseTo(60, 5);
+});
+
+test('fast but legitimate: wheel at 95 km/h, crank at 170 rpm', () => {
+	const circumferenceM = 2.105;
+	const w = new RevCounter({ revBits: 32, timeHz: 2048, maxRevsPerSecond: 100 / 3.6 / circumferenceM });
+	w.push(0, 0, 0);
+	const revsPerS = 95 / 3.6 / circumferenceM; // 12.54
+	w.push(12, 2048, 1000);
+	expect(w.takeRevs()).toBe(12);
+	expect(w.perMinute(1000)).toBeCloseTo(12 * 60, 5);
+	expect(revsPerS).toBeLessThan(100 / 3.6 / circumferenceM);
+	const c = crank();
+	c.push(0, 0, 0);
+	c.push(17, 6 * 1024, 6000); // 17 revs in 6 s = 170 rpm
+	expect(c.takeRevs()).toBe(17);
+	expect(c.perMinute(6000)).toBeCloseTo(170, 5);
 });
