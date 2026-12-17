@@ -1,0 +1,17 @@
+// Display formatting. Values are stored metric (metres, m/s); these only render.
+
+export type Units = 'metric' | 'imperial';
+
+const M_PER_MILE = 1609.344;
+
+/** "12.35 km" or "7.67 mi": two decimals. */
+export function formatDistance(metres: number, units: Units): string {
+	return units === 'imperial' ? `${(metres / M_PER_MILE).toFixed(2)} mi` : `${(metres / 1000).toFixed(2)} km`;
+}
+
+/** "36.0 km/h" or "22.4 mph": one decimal. */
+export function formatSpeed(metresPerSecond: number, units: Units): string {
+	return units === 'imperial'
+		? `${((metresPerSecond * 3600) / M_PER_MILE).toFixed(1)} mph`
+		: `${(metresPerSecond * 3.6).toFixed(1)} km/h`;
+}
