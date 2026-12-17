@@ -93,14 +93,40 @@ test('gps: a fix that is not later than the last one adds nothing', () => {
 	expect(g.push(fix(0.0001, 500))).toBe(0);
 });
 
-test('speedFrom: the fix speed when supplied, else positional (Bluefy)', () => {
+test('speedFrom: the fix speed when supplied, else positional from the last good fix (Bluefy)', () => {
 	const prev = fix(0, 0);
 	expect(speedFrom(fix(0.0001, 1000, 5, 7.5), prev)).toBe(7.5);
+	expect(speedFrom(fix(0.0001, 1000, 5, 0), prev)).toBe(0);
 	expect(speedFrom(fix(0.0001, 1000), prev)).toBeCloseTo(11.12, 1);
 	expect(speedFrom(fix(0.0002, 2000), prev)).toBeCloseTo(11.12, 1); // 22.24 m over 2 s
-	expect(speedFrom(fix(0.0001, 1000, 5, 0), prev)).toBe(0);
-	expect(speedFrom(fix(0.0001, 1000), undefined)).toBe(0);
-	expect(speedFrom(fix(0.0001, 0), prev)).toBe(0); // no elapsed time
+});
+
+test('speedFrom: no speed (undefined) rather than a spike or a guess', () => {
+	const prev = fix(0, 0);
+	expect(speedFrom(fix(0.0001, 1000, 50), prev)).toBeUndefined(); // poor positional fix
+	expect(speedFrom(fix(0.0001, 1000, 50, 7.5), prev)).toBeUndefined(); // poor fix with its own speed
+	expect(speedFrom(fix(0.0001, 1000, Number.NaN), prev)).toBeUndefined();
+	expect(speedFrom(fix(0.018, 1000), prev)).toBeUndefined(); // 2 km in 1 s
+	expect(speedFrom(fix(0.0001, 1000, 5, 40), prev)).toBeUndefined(); // supplied speed over 25 m/s
+	expect(speedFrom(fix(0.0001, 1000), undefined)).toBeUndefined(); // nothing to measure from
+	expect(speedFrom(fix(0.0001, 0), prev)).toBeUndefined(); // no elapsed time
+});
+
+test('speedFrom with the GpsDistance baseline: a glitch does not spike the next speed', () => {
+	const g = new GpsDistance();
+	const a = fix(0, 0);
+	g.push(a);
+	const bad = fix(0.0001, 1000, 50);
+	expect(speedFrom(bad, g.baseline)).toBeUndefined();
+	g.push(bad);
+	const next = fix(0.0002, 2000);
+	expect(speedFrom(next, g.baseline)).toBeCloseTo(11.12, 1); // from the last good fix, over 2 s
+});
+
+test('gps: a NaN accuracy is not good', () => {
+	const g = new GpsDistance();
+	g.push(fix(0, 0));
+	expect(g.push(fix(0.0001, 1000, Number.NaN))).toBe(0);
 });
 
 test('units: distance and speed, metric and imperial', () => {

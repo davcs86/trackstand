@@ -20,30 +20,44 @@ export function haversineM(a: LatLon, b: LatLon): number {
 	return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+const isGood = (fix: Fix) => fix.accuracy <= MAX_ACCURACY_M; // false for NaN too
+
 /** Accumulates distance over accepted fixes. A rejected fix leaves the baseline alone. */
 export class GpsDistance {
 	private last: Fix | undefined;
 
+	/** The last good fix: what speedFrom measures from. Read it before pushing the fix being measured. */
+	get baseline(): Fix | undefined {
+		return this.last;
+	}
+
 	/** Returns the metres added by this fix. */
 	push(fix: Fix): number {
-		if (fix.accuracy > MAX_ACCURACY_M) return 0;
+		if (!isGood(fix)) return 0;
 		const prev = this.last;
 		if (!prev) {
 			this.last = fix;
 			return 0;
 		}
 		const dt = (fix.t - prev.t) / 1000;
-		if (dt <= 0) return 0;
+		if (dt <= 0) return 0; // keep the baseline: a stale or duplicate fix must not rewind it
 		const d = haversineM(prev, fix);
 		this.last = fix; // a jump becomes the baseline: the next step is measured from where the phone now is
 		return d / dt > MAX_STEP_SPEED_MS ? 0 : d;
 	}
 }
 
-/** Speed in m/s: the fix's own when supplied, else from the positions of prev and fix; 0 with nothing to go on. */
-export function speedFrom(fix: Fix, prev: Fix | undefined): number {
-	if (fix.speed != null) return fix.speed;
-	if (!prev) return 0;
+/**
+ * Speed in m/s, or undefined when the fix cannot support one: accuracy over the limit, a step over 25 m/s,
+ * or nothing to measure from. The fix's own speed is used when supplied, else the positions of prev (the
+ * GpsDistance baseline) and fix.
+ */
+export function speedFrom(fix: Fix, prev: Fix | undefined): number | undefined {
+	if (!isGood(fix)) return undefined;
+	if (fix.speed != null) return fix.speed <= MAX_STEP_SPEED_MS ? fix.speed : undefined;
+	if (!prev) return undefined;
 	const dt = (fix.t - prev.t) / 1000;
-	return dt > 0 ? haversineM(prev, fix) / dt : 0;
+	if (dt <= 0) return undefined;
+	const v = haversineM(prev, fix) / dt;
+	return v <= MAX_STEP_SPEED_MS ? v : undefined;
 }
