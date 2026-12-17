@@ -12,7 +12,7 @@ import { viewport } from './views';
 async function kitEntries(page: Page): Promise<string[]> {
 	const status = (await page.request.get('/admin/roles')).status();
 	expect([200, 403], '/admin/roles answers').toContain(status);
-	return ['Account', 'Access tokens', ...(status === 200 ? ['Users', 'Roles'] : [])];
+	return ['Account', ...(status === 200 ? ['Users', 'Roles'] : [])];
 }
 
 /** labels appear in texts in this order, next to each other. */
@@ -68,9 +68,6 @@ test.describe('at 390 px', () => {
 			'aria-current',
 			'page'
 		);
-		await expect(
-			more.getByRole('link', { name: 'Access tokens', exact: true })
-		).not.toHaveAttribute('aria-current');
 
 		// Change theme replaces More with its own sheet.
 		await more.getByRole('button', { name: /^Change theme/ }).click();
@@ -126,3 +123,15 @@ for (const width of [980, 1280] as const) {
 		});
 	});
 }
+
+// tenantkit.yaml's ui switches these screens off: their pages are not served.
+test('the screens switched off are not served', async ({ page }) => {
+	await signIn(page, person);
+	const off = [
+		'/account/tokens',
+		'/account/tokens/new',
+	];
+	for (const path of off) {
+		expect((await page.goto(path))?.status(), path).toBe(404);
+	}
+});

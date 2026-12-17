@@ -1,7 +1,6 @@
 // tenantkit: generated, do not edit
-import { randomBytes } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { adminSkipReason, linked, person, signIn, tokenSkipReason } from './env';
+import { adminSkipReason, linked, person, signIn } from './env';
 
 /** The design system's three layouts: the phone, the side navigation (from 768 px) and the wide layout. */
 export const WIDTHS = [390, 980, 1280] as const;
@@ -94,30 +93,11 @@ async function relinkPath(page: Page): Promise<string> {
 	return href!;
 }
 
-/** The token the Revoke dialog names: made by its view's prepare, revoked by its cleanup. */
-let revocable = '';
-
-async function revoke(page: Page, name: string) {
-	await hydrated(page, '/account/tokens');
-	return dialog(
-		page,
-		() => page.getByRole('button', { name: `Revoke ${name}`, exact: true }),
-		`Revoke ${name}?`,
-		'alertdialog'
-	);
-}
-
 /** Every kit page, then every sheet and dialog it opens. */
 export const views: View[] = [
 	{ title: '/login', who: 'nobody', open: (page) => atPage(page, '/login') },
 	{ title: '/', who: 'person', open: (page) => atPage(page, '/') },
 	{ title: '/account', who: 'person', open: (page) => atPage(page, '/account') },
-	{ title: '/account/tokens', who: 'person', open: (page) => atPage(page, '/account/tokens') },
-	{
-		title: '/account/tokens/new',
-		who: 'person',
-		open: (page) => atPage(page, '/account/tokens/new')
-	},
 	{ title: '/admin/users', who: 'administrator', open: (page) => atPage(page, '/admin/users') },
 	{ title: '/admin/roles', who: 'administrator', open: (page) => atPage(page, '/admin/roles') },
 	{
@@ -153,44 +133,6 @@ export const views: View[] = [
 				? await more(page)
 				: page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true });
 			return dialog(page, () => from.getByRole('button', { name: 'Change theme' }), 'Change theme');
-		}
-	},
-	{
-		title: 'the New access token sheet',
-		who: 'person',
-		open: async (page) => {
-			await hydrated(page, '/account/tokens');
-			return dialog(
-				page,
-				() => page.getByRole('link', { name: 'New token', exact: true }),
-				'New access token'
-			);
-		}
-	},
-	{
-		title: 'the Revoke token dialog',
-		who: 'person',
-		prepare: async (page) => {
-			await hydrated(page, '/account/tokens');
-			const skip = await tokenSkipReason(page);
-			if (skip !== undefined) return skip;
-			revocable = `e2e-${randomBytes(4).toString('hex')}`;
-			const sheet = page.getByRole('dialog', { name: 'New access token' });
-			await sheet.getByLabel('Name').fill(revocable);
-			await sheet.getByRole('group', { name: 'Scopes' }).getByRole('checkbox').first().check();
-			await sheet.getByRole('button', { name: 'Create token' }).click();
-			await expect(sheet.getByLabel('New token')).toHaveValue(/^[A-Za-z0-9_-]{43}$/);
-			await sheet.getByRole('button', { name: 'Done' }).click();
-			await expect(page.getByRole('rowheader', { name: revocable, exact: true })).toBeVisible();
-			return undefined;
-		},
-		open: (page) => revoke(page, revocable),
-		cleanup: async (page) => {
-			if (!revocable) return;
-			const confirm = await revoke(page, revocable);
-			await confirm.getByRole('button', { name: 'Revoke', exact: true }).click();
-			await expect(page.getByRole('rowheader', { name: revocable, exact: true })).toHaveCount(0);
-			revocable = '';
 		}
 	},
 	{
