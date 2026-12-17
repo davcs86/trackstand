@@ -33,25 +33,83 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// TrackstandServiceGetStatusProcedure is the fully-qualified name of the TrackstandService's
-	// GetStatus RPC.
-	TrackstandServiceGetStatusProcedure = "/trackstand.v1.TrackstandService/GetStatus"
-	// TrackstandServiceCreateItemProcedure is the fully-qualified name of the TrackstandService's
-	// CreateItem RPC.
-	TrackstandServiceCreateItemProcedure = "/trackstand.v1.TrackstandService/CreateItem"
-	// TrackstandServiceListItemsProcedure is the fully-qualified name of the TrackstandService's
-	// ListItems RPC.
-	TrackstandServiceListItemsProcedure = "/trackstand.v1.TrackstandService/ListItems"
+	// TrackstandServiceCreateRideProcedure is the fully-qualified name of the TrackstandService's
+	// CreateRide RPC.
+	TrackstandServiceCreateRideProcedure = "/trackstand.v1.TrackstandService/CreateRide"
+	// TrackstandServiceAppendRideChunkProcedure is the fully-qualified name of the TrackstandService's
+	// AppendRideChunk RPC.
+	TrackstandServiceAppendRideChunkProcedure = "/trackstand.v1.TrackstandService/AppendRideChunk"
+	// TrackstandServiceFinishRideProcedure is the fully-qualified name of the TrackstandService's
+	// FinishRide RPC.
+	TrackstandServiceFinishRideProcedure = "/trackstand.v1.TrackstandService/FinishRide"
+	// TrackstandServiceListRidesProcedure is the fully-qualified name of the TrackstandService's
+	// ListRides RPC.
+	TrackstandServiceListRidesProcedure = "/trackstand.v1.TrackstandService/ListRides"
+	// TrackstandServiceGetRideTotalsProcedure is the fully-qualified name of the TrackstandService's
+	// GetRideTotals RPC.
+	TrackstandServiceGetRideTotalsProcedure = "/trackstand.v1.TrackstandService/GetRideTotals"
+	// TrackstandServiceGetRideProcedure is the fully-qualified name of the TrackstandService's GetRide
+	// RPC.
+	TrackstandServiceGetRideProcedure = "/trackstand.v1.TrackstandService/GetRide"
+	// TrackstandServiceRenameRideProcedure is the fully-qualified name of the TrackstandService's
+	// RenameRide RPC.
+	TrackstandServiceRenameRideProcedure = "/trackstand.v1.TrackstandService/RenameRide"
+	// TrackstandServiceDeleteRideProcedure is the fully-qualified name of the TrackstandService's
+	// DeleteRide RPC.
+	TrackstandServiceDeleteRideProcedure = "/trackstand.v1.TrackstandService/DeleteRide"
+	// TrackstandServiceGetProfileProcedure is the fully-qualified name of the TrackstandService's
+	// GetProfile RPC.
+	TrackstandServiceGetProfileProcedure = "/trackstand.v1.TrackstandService/GetProfile"
+	// TrackstandServiceSaveProfileProcedure is the fully-qualified name of the TrackstandService's
+	// SaveProfile RPC.
+	TrackstandServiceSaveProfileProcedure = "/trackstand.v1.TrackstandService/SaveProfile"
+	// TrackstandServiceMintShareProcedure is the fully-qualified name of the TrackstandService's
+	// MintShare RPC.
+	TrackstandServiceMintShareProcedure = "/trackstand.v1.TrackstandService/MintShare"
+	// TrackstandServiceRevokeShareProcedure is the fully-qualified name of the TrackstandService's
+	// RevokeShare RPC.
+	TrackstandServiceRevokeShareProcedure = "/trackstand.v1.TrackstandService/RevokeShare"
+	// TrackstandServicePublishLiveProcedure is the fully-qualified name of the TrackstandService's
+	// PublishLive RPC.
+	TrackstandServicePublishLiveProcedure = "/trackstand.v1.TrackstandService/PublishLive"
+	// TrackstandServiceEndLiveProcedure is the fully-qualified name of the TrackstandService's EndLive
+	// RPC.
+	TrackstandServiceEndLiveProcedure = "/trackstand.v1.TrackstandService/EndLive"
+	// TrackstandServiceGetSharedRideProcedure is the fully-qualified name of the TrackstandService's
+	// GetSharedRide RPC.
+	TrackstandServiceGetSharedRideProcedure = "/trackstand.v1.TrackstandService/GetSharedRide"
 )
 
 // TrackstandServiceClient is a client for the trackstand.v1.TrackstandService service.
 type TrackstandServiceClient interface {
-	// Reports that the service is up. Anyone may call.
-	GetStatus(context.Context, *connect.Request[v1.GetStatusRequest]) (*connect.Response[v1.GetStatusResponse], error)
-	// Adds an item. The UI's outbox may send it again: it answers the first call's response.
-	CreateItem(context.Context, *connect.Request[v1.CreateItemRequest]) (*connect.Response[v1.CreateItemResponse], error)
-	// Lists the items the caller may see. Also an MCP tool, served when tenantkit.yaml's parts hold mcp.
-	ListItems(context.Context, *connect.Request[v1.ListItemsRequest]) (*connect.Response[v1.ListItemsResponse], error)
+	// Creates a ride the phone started. The outbox may send it again.
+	CreateRide(context.Context, *connect.Request[v1.CreateRideRequest]) (*connect.Response[v1.CreateRideResponse], error)
+	// Stores one sealed chunk of a ride's samples. The outbox may send it again.
+	AppendRideChunk(context.Context, *connect.Request[v1.AppendRideChunkRequest]) (*connect.Response[v1.AppendRideChunkResponse], error)
+	// Finishes a ride and computes its summary from its chunks. The outbox may send it again.
+	FinishRide(context.Context, *connect.Request[v1.FinishRideRequest]) (*connect.Response[v1.FinishRideResponse], error)
+	// Lists the caller's rides, newest first.
+	ListRides(context.Context, *connect.Request[v1.ListRidesRequest]) (*connect.Response[v1.ListRidesResponse], error)
+	// Sums the caller's finished rides per ISO week and per month.
+	GetRideTotals(context.Context, *connect.Request[v1.GetRideTotalsRequest]) (*connect.Response[v1.GetRideTotalsResponse], error)
+	// Returns one of the caller's rides with its summary, charts and track.
+	GetRide(context.Context, *connect.Request[v1.GetRideRequest]) (*connect.Response[v1.GetRideResponse], error)
+	RenameRide(context.Context, *connect.Request[v1.RenameRideRequest]) (*connect.Response[v1.RenameRideResponse], error)
+	// Deletes a ride with its chunks, shares and live snapshot.
+	DeleteRide(context.Context, *connect.Request[v1.DeleteRideRequest]) (*connect.Response[v1.DeleteRideResponse], error)
+	GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error)
+	// Saves the caller's profile unless the server holds a newer one. The outbox may send it again.
+	SaveProfile(context.Context, *connect.Request[v1.SaveProfileRequest]) (*connect.Response[v1.SaveProfileResponse], error)
+	// Mints a share link. Never replay-marked: its answer holds the token, which no stored answer may keep.
+	MintShare(context.Context, *connect.Request[v1.MintShareRequest]) (*connect.Response[v1.MintShareResponse], error)
+	// Revokes a share link. The outbox may send it again.
+	RevokeShare(context.Context, *connect.Request[v1.RevokeShareRequest]) (*connect.Response[v1.RevokeShareResponse], error)
+	// Stores a ride's latest snapshot; sent directly, never through the outbox.
+	PublishLive(context.Context, *connect.Request[v1.PublishLiveRequest]) (*connect.Response[v1.PublishLiveResponse], error)
+	// Tells the server the ride finished, so its links end 15 minutes later.
+	EndLive(context.Context, *connect.Request[v1.EndLiveRequest]) (*connect.Response[v1.EndLiveResponse], error)
+	// Shows a shared ride to anyone holding its token. Unknown, expired, revoked and ended tokens get the same not_found.
+	GetSharedRide(context.Context, *connect.Request[v1.GetSharedRideRequest]) (*connect.Response[v1.GetSharedRideResponse], error)
 }
 
 // NewTrackstandServiceClient constructs a client for the trackstand.v1.TrackstandService service.
@@ -65,22 +123,94 @@ func NewTrackstandServiceClient(httpClient connect.HTTPClient, baseURL string, o
 	baseURL = strings.TrimRight(baseURL, "/")
 	trackstandServiceMethods := v1.File_trackstand_v1_trackstand_proto.Services().ByName("TrackstandService").Methods()
 	return &trackstandServiceClient{
-		getStatus: connect.NewClient[v1.GetStatusRequest, v1.GetStatusResponse](
+		createRide: connect.NewClient[v1.CreateRideRequest, v1.CreateRideResponse](
 			httpClient,
-			baseURL+TrackstandServiceGetStatusProcedure,
-			connect.WithSchema(trackstandServiceMethods.ByName("GetStatus")),
+			baseURL+TrackstandServiceCreateRideProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("CreateRide")),
 			connect.WithClientOptions(opts...),
 		),
-		createItem: connect.NewClient[v1.CreateItemRequest, v1.CreateItemResponse](
+		appendRideChunk: connect.NewClient[v1.AppendRideChunkRequest, v1.AppendRideChunkResponse](
 			httpClient,
-			baseURL+TrackstandServiceCreateItemProcedure,
-			connect.WithSchema(trackstandServiceMethods.ByName("CreateItem")),
+			baseURL+TrackstandServiceAppendRideChunkProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("AppendRideChunk")),
 			connect.WithClientOptions(opts...),
 		),
-		listItems: connect.NewClient[v1.ListItemsRequest, v1.ListItemsResponse](
+		finishRide: connect.NewClient[v1.FinishRideRequest, v1.FinishRideResponse](
 			httpClient,
-			baseURL+TrackstandServiceListItemsProcedure,
-			connect.WithSchema(trackstandServiceMethods.ByName("ListItems")),
+			baseURL+TrackstandServiceFinishRideProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("FinishRide")),
+			connect.WithClientOptions(opts...),
+		),
+		listRides: connect.NewClient[v1.ListRidesRequest, v1.ListRidesResponse](
+			httpClient,
+			baseURL+TrackstandServiceListRidesProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("ListRides")),
+			connect.WithClientOptions(opts...),
+		),
+		getRideTotals: connect.NewClient[v1.GetRideTotalsRequest, v1.GetRideTotalsResponse](
+			httpClient,
+			baseURL+TrackstandServiceGetRideTotalsProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("GetRideTotals")),
+			connect.WithClientOptions(opts...),
+		),
+		getRide: connect.NewClient[v1.GetRideRequest, v1.GetRideResponse](
+			httpClient,
+			baseURL+TrackstandServiceGetRideProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("GetRide")),
+			connect.WithClientOptions(opts...),
+		),
+		renameRide: connect.NewClient[v1.RenameRideRequest, v1.RenameRideResponse](
+			httpClient,
+			baseURL+TrackstandServiceRenameRideProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("RenameRide")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteRide: connect.NewClient[v1.DeleteRideRequest, v1.DeleteRideResponse](
+			httpClient,
+			baseURL+TrackstandServiceDeleteRideProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("DeleteRide")),
+			connect.WithClientOptions(opts...),
+		),
+		getProfile: connect.NewClient[v1.GetProfileRequest, v1.GetProfileResponse](
+			httpClient,
+			baseURL+TrackstandServiceGetProfileProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("GetProfile")),
+			connect.WithClientOptions(opts...),
+		),
+		saveProfile: connect.NewClient[v1.SaveProfileRequest, v1.SaveProfileResponse](
+			httpClient,
+			baseURL+TrackstandServiceSaveProfileProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("SaveProfile")),
+			connect.WithClientOptions(opts...),
+		),
+		mintShare: connect.NewClient[v1.MintShareRequest, v1.MintShareResponse](
+			httpClient,
+			baseURL+TrackstandServiceMintShareProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("MintShare")),
+			connect.WithClientOptions(opts...),
+		),
+		revokeShare: connect.NewClient[v1.RevokeShareRequest, v1.RevokeShareResponse](
+			httpClient,
+			baseURL+TrackstandServiceRevokeShareProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("RevokeShare")),
+			connect.WithClientOptions(opts...),
+		),
+		publishLive: connect.NewClient[v1.PublishLiveRequest, v1.PublishLiveResponse](
+			httpClient,
+			baseURL+TrackstandServicePublishLiveProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("PublishLive")),
+			connect.WithClientOptions(opts...),
+		),
+		endLive: connect.NewClient[v1.EndLiveRequest, v1.EndLiveResponse](
+			httpClient,
+			baseURL+TrackstandServiceEndLiveProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("EndLive")),
+			connect.WithClientOptions(opts...),
+		),
+		getSharedRide: connect.NewClient[v1.GetSharedRideRequest, v1.GetSharedRideResponse](
+			httpClient,
+			baseURL+TrackstandServiceGetSharedRideProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("GetSharedRide")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -88,34 +218,128 @@ func NewTrackstandServiceClient(httpClient connect.HTTPClient, baseURL string, o
 
 // trackstandServiceClient implements TrackstandServiceClient.
 type trackstandServiceClient struct {
-	getStatus  *connect.Client[v1.GetStatusRequest, v1.GetStatusResponse]
-	createItem *connect.Client[v1.CreateItemRequest, v1.CreateItemResponse]
-	listItems  *connect.Client[v1.ListItemsRequest, v1.ListItemsResponse]
+	createRide      *connect.Client[v1.CreateRideRequest, v1.CreateRideResponse]
+	appendRideChunk *connect.Client[v1.AppendRideChunkRequest, v1.AppendRideChunkResponse]
+	finishRide      *connect.Client[v1.FinishRideRequest, v1.FinishRideResponse]
+	listRides       *connect.Client[v1.ListRidesRequest, v1.ListRidesResponse]
+	getRideTotals   *connect.Client[v1.GetRideTotalsRequest, v1.GetRideTotalsResponse]
+	getRide         *connect.Client[v1.GetRideRequest, v1.GetRideResponse]
+	renameRide      *connect.Client[v1.RenameRideRequest, v1.RenameRideResponse]
+	deleteRide      *connect.Client[v1.DeleteRideRequest, v1.DeleteRideResponse]
+	getProfile      *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
+	saveProfile     *connect.Client[v1.SaveProfileRequest, v1.SaveProfileResponse]
+	mintShare       *connect.Client[v1.MintShareRequest, v1.MintShareResponse]
+	revokeShare     *connect.Client[v1.RevokeShareRequest, v1.RevokeShareResponse]
+	publishLive     *connect.Client[v1.PublishLiveRequest, v1.PublishLiveResponse]
+	endLive         *connect.Client[v1.EndLiveRequest, v1.EndLiveResponse]
+	getSharedRide   *connect.Client[v1.GetSharedRideRequest, v1.GetSharedRideResponse]
 }
 
-// GetStatus calls trackstand.v1.TrackstandService.GetStatus.
-func (c *trackstandServiceClient) GetStatus(ctx context.Context, req *connect.Request[v1.GetStatusRequest]) (*connect.Response[v1.GetStatusResponse], error) {
-	return c.getStatus.CallUnary(ctx, req)
+// CreateRide calls trackstand.v1.TrackstandService.CreateRide.
+func (c *trackstandServiceClient) CreateRide(ctx context.Context, req *connect.Request[v1.CreateRideRequest]) (*connect.Response[v1.CreateRideResponse], error) {
+	return c.createRide.CallUnary(ctx, req)
 }
 
-// CreateItem calls trackstand.v1.TrackstandService.CreateItem.
-func (c *trackstandServiceClient) CreateItem(ctx context.Context, req *connect.Request[v1.CreateItemRequest]) (*connect.Response[v1.CreateItemResponse], error) {
-	return c.createItem.CallUnary(ctx, req)
+// AppendRideChunk calls trackstand.v1.TrackstandService.AppendRideChunk.
+func (c *trackstandServiceClient) AppendRideChunk(ctx context.Context, req *connect.Request[v1.AppendRideChunkRequest]) (*connect.Response[v1.AppendRideChunkResponse], error) {
+	return c.appendRideChunk.CallUnary(ctx, req)
 }
 
-// ListItems calls trackstand.v1.TrackstandService.ListItems.
-func (c *trackstandServiceClient) ListItems(ctx context.Context, req *connect.Request[v1.ListItemsRequest]) (*connect.Response[v1.ListItemsResponse], error) {
-	return c.listItems.CallUnary(ctx, req)
+// FinishRide calls trackstand.v1.TrackstandService.FinishRide.
+func (c *trackstandServiceClient) FinishRide(ctx context.Context, req *connect.Request[v1.FinishRideRequest]) (*connect.Response[v1.FinishRideResponse], error) {
+	return c.finishRide.CallUnary(ctx, req)
+}
+
+// ListRides calls trackstand.v1.TrackstandService.ListRides.
+func (c *trackstandServiceClient) ListRides(ctx context.Context, req *connect.Request[v1.ListRidesRequest]) (*connect.Response[v1.ListRidesResponse], error) {
+	return c.listRides.CallUnary(ctx, req)
+}
+
+// GetRideTotals calls trackstand.v1.TrackstandService.GetRideTotals.
+func (c *trackstandServiceClient) GetRideTotals(ctx context.Context, req *connect.Request[v1.GetRideTotalsRequest]) (*connect.Response[v1.GetRideTotalsResponse], error) {
+	return c.getRideTotals.CallUnary(ctx, req)
+}
+
+// GetRide calls trackstand.v1.TrackstandService.GetRide.
+func (c *trackstandServiceClient) GetRide(ctx context.Context, req *connect.Request[v1.GetRideRequest]) (*connect.Response[v1.GetRideResponse], error) {
+	return c.getRide.CallUnary(ctx, req)
+}
+
+// RenameRide calls trackstand.v1.TrackstandService.RenameRide.
+func (c *trackstandServiceClient) RenameRide(ctx context.Context, req *connect.Request[v1.RenameRideRequest]) (*connect.Response[v1.RenameRideResponse], error) {
+	return c.renameRide.CallUnary(ctx, req)
+}
+
+// DeleteRide calls trackstand.v1.TrackstandService.DeleteRide.
+func (c *trackstandServiceClient) DeleteRide(ctx context.Context, req *connect.Request[v1.DeleteRideRequest]) (*connect.Response[v1.DeleteRideResponse], error) {
+	return c.deleteRide.CallUnary(ctx, req)
+}
+
+// GetProfile calls trackstand.v1.TrackstandService.GetProfile.
+func (c *trackstandServiceClient) GetProfile(ctx context.Context, req *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error) {
+	return c.getProfile.CallUnary(ctx, req)
+}
+
+// SaveProfile calls trackstand.v1.TrackstandService.SaveProfile.
+func (c *trackstandServiceClient) SaveProfile(ctx context.Context, req *connect.Request[v1.SaveProfileRequest]) (*connect.Response[v1.SaveProfileResponse], error) {
+	return c.saveProfile.CallUnary(ctx, req)
+}
+
+// MintShare calls trackstand.v1.TrackstandService.MintShare.
+func (c *trackstandServiceClient) MintShare(ctx context.Context, req *connect.Request[v1.MintShareRequest]) (*connect.Response[v1.MintShareResponse], error) {
+	return c.mintShare.CallUnary(ctx, req)
+}
+
+// RevokeShare calls trackstand.v1.TrackstandService.RevokeShare.
+func (c *trackstandServiceClient) RevokeShare(ctx context.Context, req *connect.Request[v1.RevokeShareRequest]) (*connect.Response[v1.RevokeShareResponse], error) {
+	return c.revokeShare.CallUnary(ctx, req)
+}
+
+// PublishLive calls trackstand.v1.TrackstandService.PublishLive.
+func (c *trackstandServiceClient) PublishLive(ctx context.Context, req *connect.Request[v1.PublishLiveRequest]) (*connect.Response[v1.PublishLiveResponse], error) {
+	return c.publishLive.CallUnary(ctx, req)
+}
+
+// EndLive calls trackstand.v1.TrackstandService.EndLive.
+func (c *trackstandServiceClient) EndLive(ctx context.Context, req *connect.Request[v1.EndLiveRequest]) (*connect.Response[v1.EndLiveResponse], error) {
+	return c.endLive.CallUnary(ctx, req)
+}
+
+// GetSharedRide calls trackstand.v1.TrackstandService.GetSharedRide.
+func (c *trackstandServiceClient) GetSharedRide(ctx context.Context, req *connect.Request[v1.GetSharedRideRequest]) (*connect.Response[v1.GetSharedRideResponse], error) {
+	return c.getSharedRide.CallUnary(ctx, req)
 }
 
 // TrackstandServiceHandler is an implementation of the trackstand.v1.TrackstandService service.
 type TrackstandServiceHandler interface {
-	// Reports that the service is up. Anyone may call.
-	GetStatus(context.Context, *connect.Request[v1.GetStatusRequest]) (*connect.Response[v1.GetStatusResponse], error)
-	// Adds an item. The UI's outbox may send it again: it answers the first call's response.
-	CreateItem(context.Context, *connect.Request[v1.CreateItemRequest]) (*connect.Response[v1.CreateItemResponse], error)
-	// Lists the items the caller may see. Also an MCP tool, served when tenantkit.yaml's parts hold mcp.
-	ListItems(context.Context, *connect.Request[v1.ListItemsRequest]) (*connect.Response[v1.ListItemsResponse], error)
+	// Creates a ride the phone started. The outbox may send it again.
+	CreateRide(context.Context, *connect.Request[v1.CreateRideRequest]) (*connect.Response[v1.CreateRideResponse], error)
+	// Stores one sealed chunk of a ride's samples. The outbox may send it again.
+	AppendRideChunk(context.Context, *connect.Request[v1.AppendRideChunkRequest]) (*connect.Response[v1.AppendRideChunkResponse], error)
+	// Finishes a ride and computes its summary from its chunks. The outbox may send it again.
+	FinishRide(context.Context, *connect.Request[v1.FinishRideRequest]) (*connect.Response[v1.FinishRideResponse], error)
+	// Lists the caller's rides, newest first.
+	ListRides(context.Context, *connect.Request[v1.ListRidesRequest]) (*connect.Response[v1.ListRidesResponse], error)
+	// Sums the caller's finished rides per ISO week and per month.
+	GetRideTotals(context.Context, *connect.Request[v1.GetRideTotalsRequest]) (*connect.Response[v1.GetRideTotalsResponse], error)
+	// Returns one of the caller's rides with its summary, charts and track.
+	GetRide(context.Context, *connect.Request[v1.GetRideRequest]) (*connect.Response[v1.GetRideResponse], error)
+	RenameRide(context.Context, *connect.Request[v1.RenameRideRequest]) (*connect.Response[v1.RenameRideResponse], error)
+	// Deletes a ride with its chunks, shares and live snapshot.
+	DeleteRide(context.Context, *connect.Request[v1.DeleteRideRequest]) (*connect.Response[v1.DeleteRideResponse], error)
+	GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error)
+	// Saves the caller's profile unless the server holds a newer one. The outbox may send it again.
+	SaveProfile(context.Context, *connect.Request[v1.SaveProfileRequest]) (*connect.Response[v1.SaveProfileResponse], error)
+	// Mints a share link. Never replay-marked: its answer holds the token, which no stored answer may keep.
+	MintShare(context.Context, *connect.Request[v1.MintShareRequest]) (*connect.Response[v1.MintShareResponse], error)
+	// Revokes a share link. The outbox may send it again.
+	RevokeShare(context.Context, *connect.Request[v1.RevokeShareRequest]) (*connect.Response[v1.RevokeShareResponse], error)
+	// Stores a ride's latest snapshot; sent directly, never through the outbox.
+	PublishLive(context.Context, *connect.Request[v1.PublishLiveRequest]) (*connect.Response[v1.PublishLiveResponse], error)
+	// Tells the server the ride finished, so its links end 15 minutes later.
+	EndLive(context.Context, *connect.Request[v1.EndLiveRequest]) (*connect.Response[v1.EndLiveResponse], error)
+	// Shows a shared ride to anyone holding its token. Unknown, expired, revoked and ended tokens get the same not_found.
+	GetSharedRide(context.Context, *connect.Request[v1.GetSharedRideRequest]) (*connect.Response[v1.GetSharedRideResponse], error)
 }
 
 // NewTrackstandServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -125,32 +349,128 @@ type TrackstandServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewTrackstandServiceHandler(svc TrackstandServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	trackstandServiceMethods := v1.File_trackstand_v1_trackstand_proto.Services().ByName("TrackstandService").Methods()
-	trackstandServiceGetStatusHandler := connect.NewUnaryHandler(
-		TrackstandServiceGetStatusProcedure,
-		svc.GetStatus,
-		connect.WithSchema(trackstandServiceMethods.ByName("GetStatus")),
+	trackstandServiceCreateRideHandler := connect.NewUnaryHandler(
+		TrackstandServiceCreateRideProcedure,
+		svc.CreateRide,
+		connect.WithSchema(trackstandServiceMethods.ByName("CreateRide")),
 		connect.WithHandlerOptions(opts...),
 	)
-	trackstandServiceCreateItemHandler := connect.NewUnaryHandler(
-		TrackstandServiceCreateItemProcedure,
-		svc.CreateItem,
-		connect.WithSchema(trackstandServiceMethods.ByName("CreateItem")),
+	trackstandServiceAppendRideChunkHandler := connect.NewUnaryHandler(
+		TrackstandServiceAppendRideChunkProcedure,
+		svc.AppendRideChunk,
+		connect.WithSchema(trackstandServiceMethods.ByName("AppendRideChunk")),
 		connect.WithHandlerOptions(opts...),
 	)
-	trackstandServiceListItemsHandler := connect.NewUnaryHandler(
-		TrackstandServiceListItemsProcedure,
-		svc.ListItems,
-		connect.WithSchema(trackstandServiceMethods.ByName("ListItems")),
+	trackstandServiceFinishRideHandler := connect.NewUnaryHandler(
+		TrackstandServiceFinishRideProcedure,
+		svc.FinishRide,
+		connect.WithSchema(trackstandServiceMethods.ByName("FinishRide")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceListRidesHandler := connect.NewUnaryHandler(
+		TrackstandServiceListRidesProcedure,
+		svc.ListRides,
+		connect.WithSchema(trackstandServiceMethods.ByName("ListRides")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceGetRideTotalsHandler := connect.NewUnaryHandler(
+		TrackstandServiceGetRideTotalsProcedure,
+		svc.GetRideTotals,
+		connect.WithSchema(trackstandServiceMethods.ByName("GetRideTotals")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceGetRideHandler := connect.NewUnaryHandler(
+		TrackstandServiceGetRideProcedure,
+		svc.GetRide,
+		connect.WithSchema(trackstandServiceMethods.ByName("GetRide")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceRenameRideHandler := connect.NewUnaryHandler(
+		TrackstandServiceRenameRideProcedure,
+		svc.RenameRide,
+		connect.WithSchema(trackstandServiceMethods.ByName("RenameRide")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceDeleteRideHandler := connect.NewUnaryHandler(
+		TrackstandServiceDeleteRideProcedure,
+		svc.DeleteRide,
+		connect.WithSchema(trackstandServiceMethods.ByName("DeleteRide")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceGetProfileHandler := connect.NewUnaryHandler(
+		TrackstandServiceGetProfileProcedure,
+		svc.GetProfile,
+		connect.WithSchema(trackstandServiceMethods.ByName("GetProfile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceSaveProfileHandler := connect.NewUnaryHandler(
+		TrackstandServiceSaveProfileProcedure,
+		svc.SaveProfile,
+		connect.WithSchema(trackstandServiceMethods.ByName("SaveProfile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceMintShareHandler := connect.NewUnaryHandler(
+		TrackstandServiceMintShareProcedure,
+		svc.MintShare,
+		connect.WithSchema(trackstandServiceMethods.ByName("MintShare")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceRevokeShareHandler := connect.NewUnaryHandler(
+		TrackstandServiceRevokeShareProcedure,
+		svc.RevokeShare,
+		connect.WithSchema(trackstandServiceMethods.ByName("RevokeShare")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServicePublishLiveHandler := connect.NewUnaryHandler(
+		TrackstandServicePublishLiveProcedure,
+		svc.PublishLive,
+		connect.WithSchema(trackstandServiceMethods.ByName("PublishLive")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceEndLiveHandler := connect.NewUnaryHandler(
+		TrackstandServiceEndLiveProcedure,
+		svc.EndLive,
+		connect.WithSchema(trackstandServiceMethods.ByName("EndLive")),
+		connect.WithHandlerOptions(opts...),
+	)
+	trackstandServiceGetSharedRideHandler := connect.NewUnaryHandler(
+		TrackstandServiceGetSharedRideProcedure,
+		svc.GetSharedRide,
+		connect.WithSchema(trackstandServiceMethods.ByName("GetSharedRide")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/trackstand.v1.TrackstandService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case TrackstandServiceGetStatusProcedure:
-			trackstandServiceGetStatusHandler.ServeHTTP(w, r)
-		case TrackstandServiceCreateItemProcedure:
-			trackstandServiceCreateItemHandler.ServeHTTP(w, r)
-		case TrackstandServiceListItemsProcedure:
-			trackstandServiceListItemsHandler.ServeHTTP(w, r)
+		case TrackstandServiceCreateRideProcedure:
+			trackstandServiceCreateRideHandler.ServeHTTP(w, r)
+		case TrackstandServiceAppendRideChunkProcedure:
+			trackstandServiceAppendRideChunkHandler.ServeHTTP(w, r)
+		case TrackstandServiceFinishRideProcedure:
+			trackstandServiceFinishRideHandler.ServeHTTP(w, r)
+		case TrackstandServiceListRidesProcedure:
+			trackstandServiceListRidesHandler.ServeHTTP(w, r)
+		case TrackstandServiceGetRideTotalsProcedure:
+			trackstandServiceGetRideTotalsHandler.ServeHTTP(w, r)
+		case TrackstandServiceGetRideProcedure:
+			trackstandServiceGetRideHandler.ServeHTTP(w, r)
+		case TrackstandServiceRenameRideProcedure:
+			trackstandServiceRenameRideHandler.ServeHTTP(w, r)
+		case TrackstandServiceDeleteRideProcedure:
+			trackstandServiceDeleteRideHandler.ServeHTTP(w, r)
+		case TrackstandServiceGetProfileProcedure:
+			trackstandServiceGetProfileHandler.ServeHTTP(w, r)
+		case TrackstandServiceSaveProfileProcedure:
+			trackstandServiceSaveProfileHandler.ServeHTTP(w, r)
+		case TrackstandServiceMintShareProcedure:
+			trackstandServiceMintShareHandler.ServeHTTP(w, r)
+		case TrackstandServiceRevokeShareProcedure:
+			trackstandServiceRevokeShareHandler.ServeHTTP(w, r)
+		case TrackstandServicePublishLiveProcedure:
+			trackstandServicePublishLiveHandler.ServeHTTP(w, r)
+		case TrackstandServiceEndLiveProcedure:
+			trackstandServiceEndLiveHandler.ServeHTTP(w, r)
+		case TrackstandServiceGetSharedRideProcedure:
+			trackstandServiceGetSharedRideHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -160,14 +480,62 @@ func NewTrackstandServiceHandler(svc TrackstandServiceHandler, opts ...connect.H
 // UnimplementedTrackstandServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedTrackstandServiceHandler struct{}
 
-func (UnimplementedTrackstandServiceHandler) GetStatus(context.Context, *connect.Request[v1.GetStatusRequest]) (*connect.Response[v1.GetStatusResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.GetStatus is not implemented"))
+func (UnimplementedTrackstandServiceHandler) CreateRide(context.Context, *connect.Request[v1.CreateRideRequest]) (*connect.Response[v1.CreateRideResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.CreateRide is not implemented"))
 }
 
-func (UnimplementedTrackstandServiceHandler) CreateItem(context.Context, *connect.Request[v1.CreateItemRequest]) (*connect.Response[v1.CreateItemResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.CreateItem is not implemented"))
+func (UnimplementedTrackstandServiceHandler) AppendRideChunk(context.Context, *connect.Request[v1.AppendRideChunkRequest]) (*connect.Response[v1.AppendRideChunkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.AppendRideChunk is not implemented"))
 }
 
-func (UnimplementedTrackstandServiceHandler) ListItems(context.Context, *connect.Request[v1.ListItemsRequest]) (*connect.Response[v1.ListItemsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.ListItems is not implemented"))
+func (UnimplementedTrackstandServiceHandler) FinishRide(context.Context, *connect.Request[v1.FinishRideRequest]) (*connect.Response[v1.FinishRideResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.FinishRide is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) ListRides(context.Context, *connect.Request[v1.ListRidesRequest]) (*connect.Response[v1.ListRidesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.ListRides is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) GetRideTotals(context.Context, *connect.Request[v1.GetRideTotalsRequest]) (*connect.Response[v1.GetRideTotalsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.GetRideTotals is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) GetRide(context.Context, *connect.Request[v1.GetRideRequest]) (*connect.Response[v1.GetRideResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.GetRide is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) RenameRide(context.Context, *connect.Request[v1.RenameRideRequest]) (*connect.Response[v1.RenameRideResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.RenameRide is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) DeleteRide(context.Context, *connect.Request[v1.DeleteRideRequest]) (*connect.Response[v1.DeleteRideResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.DeleteRide is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.GetProfile is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) SaveProfile(context.Context, *connect.Request[v1.SaveProfileRequest]) (*connect.Response[v1.SaveProfileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.SaveProfile is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) MintShare(context.Context, *connect.Request[v1.MintShareRequest]) (*connect.Response[v1.MintShareResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.MintShare is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) RevokeShare(context.Context, *connect.Request[v1.RevokeShareRequest]) (*connect.Response[v1.RevokeShareResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.RevokeShare is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) PublishLive(context.Context, *connect.Request[v1.PublishLiveRequest]) (*connect.Response[v1.PublishLiveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.PublishLive is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) EndLive(context.Context, *connect.Request[v1.EndLiveRequest]) (*connect.Response[v1.EndLiveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.EndLive is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) GetSharedRide(context.Context, *connect.Request[v1.GetSharedRideRequest]) (*connect.Response[v1.GetSharedRideResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.GetSharedRide is not implemented"))
 }

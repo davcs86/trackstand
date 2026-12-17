@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package trackstand.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "trackstand/v1/rides.proto";
+
+option go_package = "github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1";
+
+// Snapshot is a ride in progress as the phone last published it. Each figure is set only when its source gave one.
+message Snapshot {
+  uint32 ride_time_s = 1;
+  // Metres.
+  optional double distance_m = 2;
+  // Metres per second.
+  optional float speed = 3;
+  optional uint32 hr = 4;
+  optional uint32 cadence = 5;
+  optional uint32 power = 6;
+  // The current position; dropped by the server unless the link was minted with location.
+  optional double lat = 7 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double lon = 8 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+}
+
+message MintShareRequest {
+  // The ride's creation fields: minting creates the ride when its CreateRide is still queued.
+  CreateRideRequest ride = 1 [(buf.validate.field).required = true];
+  bool with_location = 2;
+}
+
+message MintShareResponse {
+  string share_id = 1;
+  // Shown once; the server keeps only its SHA-256.
+  string token = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message RevokeShareRequest {
+  string share_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{22,64}$"
+  ];
+}
+
+message RevokeShareResponse {}
+
+message PublishLiveRequest {
+  string ride_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{22,64}$"
+  ];
+  Snapshot snapshot = 2 [(buf.validate.field).required = true];
+}
+
+message PublishLiveResponse {}
+
+message EndLiveRequest {
+  string ride_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{22,64}$"
+  ];
+}
+
+message EndLiveResponse {}
+
+message GetSharedRideRequest {
+  string token = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{43}$"
+  ];
+}
+
+message GetSharedRideResponse {
+  // The rider's display name: the only thing of the rider a link shows.
+  string rider_name = 1;
+  RideKind kind = 2;
+  google.protobuf.Timestamp started_at = 3;
+  RideStatus status = 4;
+  // Unset until the first snapshot.
+  Snapshot snapshot = 5;
+  google.protobuf.Timestamp snapshot_at = 6;
+  bool with_location = 7;
+  // The visible stretch only: the hidden start and end never leave the server. Empty without location.
+  repeated TrackPoint track = 8;
+}

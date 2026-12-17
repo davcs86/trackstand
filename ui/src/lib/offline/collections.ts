@@ -3,8 +3,18 @@ import type { Collections, Outbox } from '@hom3lab/tenant-kit-ui/offline';
 /**
  * What the app keeps on the device for each person: one IndexedDB object store per collection, with its key path and
  * indexes (lib/offline/client.ts opens them). Raise version whenever collections change; migrate runs in the upgrade.
+ *
+ * - rides: one row per ride the phone holds, by its id; `state` is the recorder's state.
+ * - samples: the open rides' samples, by ride and index `i`; `seq` is set when a sample is sealed into a chunk.
+ * - profile: one row, key 'me', with the last fetched `profile` and `fetchedAt`.
+ * - shares: the links minted for a ride, by share id.
  */
-export const collections: Collections = { items: { keyPath: 'id' } };
+export const collections: Collections = {
+	rides: { keyPath: 'id', indexes: { state: 'state' } },
+	samples: { keyPath: ['rideId', 'i'] },
+	profile: { keyPath: 'key' },
+	shares: { keyPath: 'id', indexes: { rideId: 'rideId' } }
+};
 export const version = 1;
 export function migrate(db: IDBDatabase, from: number): void {
 	void db;
@@ -13,16 +23,15 @@ export function migrate(db: IDBDatabase, from: number): void {
 
 /** The sync sheet's name for each replayable method (its procedure, /package.Service/Method); unnamed ones show it. */
 export const names: Record<string, string> = {
-	'/trackstand.v1.TrackstandService/CreateItem': 'Add item'
+	'/trackstand.v1.TrackstandService/CreateRide': 'Start ride',
+	'/trackstand.v1.TrackstandService/AppendRideChunk': 'Ride data',
+	'/trackstand.v1.TrackstandService/FinishRide': 'Finish ride',
+	'/trackstand.v1.TrackstandService/SaveProfile': 'Save settings',
+	'/trackstand.v1.TrackstandService/RevokeShare': 'Revoke link'
 };
 
 /**
  * Runs in the transaction that deletes an applied entry, whichever page drains (lib/offline/client.ts registers each).
  * Its operations commit with that delete; a handler that throws keeps the entry and counts as a server error.
  */
-export const applied: Record<string, Parameters<Outbox['onApplied']>[1]> = {
-	// The server's list is the truth once the item is applied: the device's copy goes.
-	'/trackstand.v1.TrackstandService/CreateItem': (tx, entry) => {
-		if (entry.group !== undefined) tx.delete('items', entry.group);
-	}
-};
+export const applied: Record<string, Parameters<Outbox['onApplied']>[1]> = {};

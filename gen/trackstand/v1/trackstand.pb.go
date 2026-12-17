@@ -7,12 +7,10 @@
 package trackstandv1
 
 import (
-	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/davcs86/homelab-tenant-kit/go/gen/tenantkit/auth/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
-	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -23,381 +21,120 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type Item struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Item) Reset() {
-	*x = Item{}
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Item) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Item) ProtoMessage() {}
-
-func (x *Item) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Item.ProtoReflect.Descriptor instead.
-func (*Item) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_trackstand_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *Item) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *Item) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-type GetStatusRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetStatusRequest) Reset() {
-	*x = GetStatusRequest{}
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetStatusRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetStatusRequest) ProtoMessage() {}
-
-func (x *GetStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetStatusRequest.ProtoReflect.Descriptor instead.
-func (*GetStatusRequest) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_trackstand_proto_rawDescGZIP(), []int{1}
-}
-
-type GetStatusResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetStatusResponse) Reset() {
-	*x = GetStatusResponse{}
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetStatusResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetStatusResponse) ProtoMessage() {}
-
-func (x *GetStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetStatusResponse.ProtoReflect.Descriptor instead.
-func (*GetStatusResponse) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_trackstand_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *GetStatusResponse) GetOk() bool {
-	if x != nil {
-		return x.Ok
-	}
-	return false
-}
-
-type CreateItemRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Title string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	// Chosen by the client, which may be offline. A taken id is refused (already_exists), never replaced.
-	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateItemRequest) Reset() {
-	*x = CreateItemRequest{}
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateItemRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateItemRequest) ProtoMessage() {}
-
-func (x *CreateItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateItemRequest.ProtoReflect.Descriptor instead.
-func (*CreateItemRequest) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_trackstand_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *CreateItemRequest) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *CreateItemRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-type CreateItemResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Item          *Item                  `protobuf:"bytes,1,opt,name=item,proto3" json:"item,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateItemResponse) Reset() {
-	*x = CreateItemResponse{}
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateItemResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateItemResponse) ProtoMessage() {}
-
-func (x *CreateItemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateItemResponse.ProtoReflect.Descriptor instead.
-func (*CreateItemResponse) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_trackstand_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *CreateItemResponse) GetItem() *Item {
-	if x != nil {
-		return x.Item
-	}
-	return nil
-}
-
-type ListItemsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListItemsRequest) Reset() {
-	*x = ListItemsRequest{}
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListItemsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListItemsRequest) ProtoMessage() {}
-
-func (x *ListItemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListItemsRequest.ProtoReflect.Descriptor instead.
-func (*ListItemsRequest) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_trackstand_proto_rawDescGZIP(), []int{5}
-}
-
-type ListItemsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Items         []*Item                `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListItemsResponse) Reset() {
-	*x = ListItemsResponse{}
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListItemsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListItemsResponse) ProtoMessage() {}
-
-func (x *ListItemsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_trackstand_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListItemsResponse.ProtoReflect.Descriptor instead.
-func (*ListItemsResponse) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_trackstand_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *ListItemsResponse) GetItems() []*Item {
-	if x != nil {
-		return x.Items
-	}
-	return nil
-}
-
 var File_trackstand_v1_trackstand_proto protoreflect.FileDescriptor
 
 const file_trackstand_v1_trackstand_proto_rawDesc = "" +
 	"\n" +
-	"\x1etrackstand/v1/trackstand.proto\x12\rtrackstand.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1ftenantkit/auth/v1/options.proto\",\n" +
-	"\x04Item\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\"\x12\n" +
-	"\x10GetStatusRequest\"#\n" +
-	"\x11GetStatusResponse\x12\x0e\n" +
-	"\x02ok\x18\x01 \x01(\bR\x02ok\"g\n" +
-	"\x11CreateItemRequest\x12 \n" +
-	"\x05title\x18\x01 \x01(\tB\n" +
-	"\xbaH\ar\x05\x10\x01\x18\xc8\x01R\x05title\x120\n" +
-	"\x02id\x18\x02 \x01(\tB \xbaH\x1d\xc8\x01\x01r\x182\x16^[A-Za-z0-9_-]{22,64}$R\x02id\"=\n" +
-	"\x12CreateItemResponse\x12'\n" +
-	"\x04item\x18\x01 \x01(\v2\x13.trackstand.v1.ItemR\x04item\"\x12\n" +
-	"\x10ListItemsRequest\">\n" +
-	"\x11ListItemsResponse\x12)\n" +
-	"\x05items\x18\x01 \x03(\v2\x13.trackstand.v1.ItemR\x05items2\xde\x02\n" +
-	"\x11TrackstandService\x12V\n" +
-	"\tGetStatus\x12\x1f.trackstand.v1.GetStatusRequest\x1a .trackstand.v1.GetStatusResponse\"\x06\x8a\xb5\x18\x02\x10\x01\x12g\n" +
+	"\x1etrackstand/v1/trackstand.proto\x12\rtrackstand.v1\x1a\x1ftenantkit/auth/v1/options.proto\x1a\x1btrackstand/v1/profile.proto\x1a\x19trackstand/v1/rides.proto\x1a\x1atrackstand/v1/shares.proto2\xa1\f\n" +
+	"\x11TrackstandService\x12g\n" +
 	"\n" +
-	"CreateItem\x12 .trackstand.v1.CreateItemRequest\x1a!.trackstand.v1.CreateItemResponse\"\x14\x8a\xb5\x18\f\n" +
+	"CreateRide\x12 .trackstand.v1.CreateRideRequest\x1a!.trackstand.v1.CreateRideResponse\"\x14\x8a\xb5\x18\f\n" +
 	"\n" +
-	"item:write\x9a\xb5\x18\x00\x12\x87\x01\n" +
-	"\tListItems\x12\x1f.trackstand.v1.ListItemsRequest\x1a .trackstand.v1.ListItemsResponse\"7\x8a\xb5\x18\v\n" +
-	"\titem:read\x92\xb5\x18$\n" +
-	"\"List the items the caller may see.B>Z<github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1b\x06proto3"
+	"ride:write\x9a\xb5\x18\x00\x12v\n" +
+	"\x0fAppendRideChunk\x12%.trackstand.v1.AppendRideChunkRequest\x1a&.trackstand.v1.AppendRideChunkResponse\"\x14\x8a\xb5\x18\f\n" +
+	"\n" +
+	"ride:write\x9a\xb5\x18\x00\x12g\n" +
+	"\n" +
+	"FinishRide\x12 .trackstand.v1.FinishRideRequest\x1a!.trackstand.v1.FinishRideResponse\"\x14\x8a\xb5\x18\f\n" +
+	"\n" +
+	"ride:write\x9a\xb5\x18\x00\x12_\n" +
+	"\tListRides\x12\x1f.trackstand.v1.ListRidesRequest\x1a .trackstand.v1.ListRidesResponse\"\x0f\x8a\xb5\x18\v\n" +
+	"\tride:read\x12k\n" +
+	"\rGetRideTotals\x12#.trackstand.v1.GetRideTotalsRequest\x1a$.trackstand.v1.GetRideTotalsResponse\"\x0f\x8a\xb5\x18\v\n" +
+	"\tride:read\x12Y\n" +
+	"\aGetRide\x12\x1d.trackstand.v1.GetRideRequest\x1a\x1e.trackstand.v1.GetRideResponse\"\x0f\x8a\xb5\x18\v\n" +
+	"\tride:read\x12c\n" +
+	"\n" +
+	"RenameRide\x12 .trackstand.v1.RenameRideRequest\x1a!.trackstand.v1.RenameRideResponse\"\x10\x8a\xb5\x18\f\n" +
+	"\n" +
+	"ride:write\x12c\n" +
+	"\n" +
+	"DeleteRide\x12 .trackstand.v1.DeleteRideRequest\x1a!.trackstand.v1.DeleteRideResponse\"\x10\x8a\xb5\x18\f\n" +
+	"\n" +
+	"ride:write\x12f\n" +
+	"\n" +
+	"GetProfile\x12 .trackstand.v1.GetProfileRequest\x1a!.trackstand.v1.GetProfileResponse\"\x13\x8a\xb5\x18\x0f\n" +
+	"\rprofile:write\x12m\n" +
+	"\vSaveProfile\x12!.trackstand.v1.SaveProfileRequest\x1a\".trackstand.v1.SaveProfileResponse\"\x17\x8a\xb5\x18\x0f\n" +
+	"\rprofile:write\x9a\xb5\x18\x00\x12a\n" +
+	"\tMintShare\x12\x1f.trackstand.v1.MintShareRequest\x1a .trackstand.v1.MintShareResponse\"\x11\x8a\xb5\x18\r\n" +
+	"\vshare:write\x12k\n" +
+	"\vRevokeShare\x12!.trackstand.v1.RevokeShareRequest\x1a\".trackstand.v1.RevokeShareResponse\"\x15\x8a\xb5\x18\r\n" +
+	"\vshare:write\x9a\xb5\x18\x00\x12g\n" +
+	"\vPublishLive\x12!.trackstand.v1.PublishLiveRequest\x1a\".trackstand.v1.PublishLiveResponse\"\x11\x8a\xb5\x18\r\n" +
+	"\vshare:write\x12[\n" +
+	"\aEndLive\x12\x1d.trackstand.v1.EndLiveRequest\x1a\x1e.trackstand.v1.EndLiveResponse\"\x11\x8a\xb5\x18\r\n" +
+	"\vshare:write\x12b\n" +
+	"\rGetSharedRide\x12#.trackstand.v1.GetSharedRideRequest\x1a$.trackstand.v1.GetSharedRideResponse\"\x06\x8a\xb5\x18\x02\x10\x01B>Z<github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1b\x06proto3"
 
-var (
-	file_trackstand_v1_trackstand_proto_rawDescOnce sync.Once
-	file_trackstand_v1_trackstand_proto_rawDescData []byte
-)
-
-func file_trackstand_v1_trackstand_proto_rawDescGZIP() []byte {
-	file_trackstand_v1_trackstand_proto_rawDescOnce.Do(func() {
-		file_trackstand_v1_trackstand_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_trackstand_v1_trackstand_proto_rawDesc), len(file_trackstand_v1_trackstand_proto_rawDesc)))
-	})
-	return file_trackstand_v1_trackstand_proto_rawDescData
-}
-
-var file_trackstand_v1_trackstand_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_trackstand_v1_trackstand_proto_goTypes = []any{
-	(*Item)(nil),               // 0: trackstand.v1.Item
-	(*GetStatusRequest)(nil),   // 1: trackstand.v1.GetStatusRequest
-	(*GetStatusResponse)(nil),  // 2: trackstand.v1.GetStatusResponse
-	(*CreateItemRequest)(nil),  // 3: trackstand.v1.CreateItemRequest
-	(*CreateItemResponse)(nil), // 4: trackstand.v1.CreateItemResponse
-	(*ListItemsRequest)(nil),   // 5: trackstand.v1.ListItemsRequest
-	(*ListItemsResponse)(nil),  // 6: trackstand.v1.ListItemsResponse
+	(*CreateRideRequest)(nil),       // 0: trackstand.v1.CreateRideRequest
+	(*AppendRideChunkRequest)(nil),  // 1: trackstand.v1.AppendRideChunkRequest
+	(*FinishRideRequest)(nil),       // 2: trackstand.v1.FinishRideRequest
+	(*ListRidesRequest)(nil),        // 3: trackstand.v1.ListRidesRequest
+	(*GetRideTotalsRequest)(nil),    // 4: trackstand.v1.GetRideTotalsRequest
+	(*GetRideRequest)(nil),          // 5: trackstand.v1.GetRideRequest
+	(*RenameRideRequest)(nil),       // 6: trackstand.v1.RenameRideRequest
+	(*DeleteRideRequest)(nil),       // 7: trackstand.v1.DeleteRideRequest
+	(*GetProfileRequest)(nil),       // 8: trackstand.v1.GetProfileRequest
+	(*SaveProfileRequest)(nil),      // 9: trackstand.v1.SaveProfileRequest
+	(*MintShareRequest)(nil),        // 10: trackstand.v1.MintShareRequest
+	(*RevokeShareRequest)(nil),      // 11: trackstand.v1.RevokeShareRequest
+	(*PublishLiveRequest)(nil),      // 12: trackstand.v1.PublishLiveRequest
+	(*EndLiveRequest)(nil),          // 13: trackstand.v1.EndLiveRequest
+	(*GetSharedRideRequest)(nil),    // 14: trackstand.v1.GetSharedRideRequest
+	(*CreateRideResponse)(nil),      // 15: trackstand.v1.CreateRideResponse
+	(*AppendRideChunkResponse)(nil), // 16: trackstand.v1.AppendRideChunkResponse
+	(*FinishRideResponse)(nil),      // 17: trackstand.v1.FinishRideResponse
+	(*ListRidesResponse)(nil),       // 18: trackstand.v1.ListRidesResponse
+	(*GetRideTotalsResponse)(nil),   // 19: trackstand.v1.GetRideTotalsResponse
+	(*GetRideResponse)(nil),         // 20: trackstand.v1.GetRideResponse
+	(*RenameRideResponse)(nil),      // 21: trackstand.v1.RenameRideResponse
+	(*DeleteRideResponse)(nil),      // 22: trackstand.v1.DeleteRideResponse
+	(*GetProfileResponse)(nil),      // 23: trackstand.v1.GetProfileResponse
+	(*SaveProfileResponse)(nil),     // 24: trackstand.v1.SaveProfileResponse
+	(*MintShareResponse)(nil),       // 25: trackstand.v1.MintShareResponse
+	(*RevokeShareResponse)(nil),     // 26: trackstand.v1.RevokeShareResponse
+	(*PublishLiveResponse)(nil),     // 27: trackstand.v1.PublishLiveResponse
+	(*EndLiveResponse)(nil),         // 28: trackstand.v1.EndLiveResponse
+	(*GetSharedRideResponse)(nil),   // 29: trackstand.v1.GetSharedRideResponse
 }
 var file_trackstand_v1_trackstand_proto_depIdxs = []int32{
-	0, // 0: trackstand.v1.CreateItemResponse.item:type_name -> trackstand.v1.Item
-	0, // 1: trackstand.v1.ListItemsResponse.items:type_name -> trackstand.v1.Item
-	1, // 2: trackstand.v1.TrackstandService.GetStatus:input_type -> trackstand.v1.GetStatusRequest
-	3, // 3: trackstand.v1.TrackstandService.CreateItem:input_type -> trackstand.v1.CreateItemRequest
-	5, // 4: trackstand.v1.TrackstandService.ListItems:input_type -> trackstand.v1.ListItemsRequest
-	2, // 5: trackstand.v1.TrackstandService.GetStatus:output_type -> trackstand.v1.GetStatusResponse
-	4, // 6: trackstand.v1.TrackstandService.CreateItem:output_type -> trackstand.v1.CreateItemResponse
-	6, // 7: trackstand.v1.TrackstandService.ListItems:output_type -> trackstand.v1.ListItemsResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0,  // 0: trackstand.v1.TrackstandService.CreateRide:input_type -> trackstand.v1.CreateRideRequest
+	1,  // 1: trackstand.v1.TrackstandService.AppendRideChunk:input_type -> trackstand.v1.AppendRideChunkRequest
+	2,  // 2: trackstand.v1.TrackstandService.FinishRide:input_type -> trackstand.v1.FinishRideRequest
+	3,  // 3: trackstand.v1.TrackstandService.ListRides:input_type -> trackstand.v1.ListRidesRequest
+	4,  // 4: trackstand.v1.TrackstandService.GetRideTotals:input_type -> trackstand.v1.GetRideTotalsRequest
+	5,  // 5: trackstand.v1.TrackstandService.GetRide:input_type -> trackstand.v1.GetRideRequest
+	6,  // 6: trackstand.v1.TrackstandService.RenameRide:input_type -> trackstand.v1.RenameRideRequest
+	7,  // 7: trackstand.v1.TrackstandService.DeleteRide:input_type -> trackstand.v1.DeleteRideRequest
+	8,  // 8: trackstand.v1.TrackstandService.GetProfile:input_type -> trackstand.v1.GetProfileRequest
+	9,  // 9: trackstand.v1.TrackstandService.SaveProfile:input_type -> trackstand.v1.SaveProfileRequest
+	10, // 10: trackstand.v1.TrackstandService.MintShare:input_type -> trackstand.v1.MintShareRequest
+	11, // 11: trackstand.v1.TrackstandService.RevokeShare:input_type -> trackstand.v1.RevokeShareRequest
+	12, // 12: trackstand.v1.TrackstandService.PublishLive:input_type -> trackstand.v1.PublishLiveRequest
+	13, // 13: trackstand.v1.TrackstandService.EndLive:input_type -> trackstand.v1.EndLiveRequest
+	14, // 14: trackstand.v1.TrackstandService.GetSharedRide:input_type -> trackstand.v1.GetSharedRideRequest
+	15, // 15: trackstand.v1.TrackstandService.CreateRide:output_type -> trackstand.v1.CreateRideResponse
+	16, // 16: trackstand.v1.TrackstandService.AppendRideChunk:output_type -> trackstand.v1.AppendRideChunkResponse
+	17, // 17: trackstand.v1.TrackstandService.FinishRide:output_type -> trackstand.v1.FinishRideResponse
+	18, // 18: trackstand.v1.TrackstandService.ListRides:output_type -> trackstand.v1.ListRidesResponse
+	19, // 19: trackstand.v1.TrackstandService.GetRideTotals:output_type -> trackstand.v1.GetRideTotalsResponse
+	20, // 20: trackstand.v1.TrackstandService.GetRide:output_type -> trackstand.v1.GetRideResponse
+	21, // 21: trackstand.v1.TrackstandService.RenameRide:output_type -> trackstand.v1.RenameRideResponse
+	22, // 22: trackstand.v1.TrackstandService.DeleteRide:output_type -> trackstand.v1.DeleteRideResponse
+	23, // 23: trackstand.v1.TrackstandService.GetProfile:output_type -> trackstand.v1.GetProfileResponse
+	24, // 24: trackstand.v1.TrackstandService.SaveProfile:output_type -> trackstand.v1.SaveProfileResponse
+	25, // 25: trackstand.v1.TrackstandService.MintShare:output_type -> trackstand.v1.MintShareResponse
+	26, // 26: trackstand.v1.TrackstandService.RevokeShare:output_type -> trackstand.v1.RevokeShareResponse
+	27, // 27: trackstand.v1.TrackstandService.PublishLive:output_type -> trackstand.v1.PublishLiveResponse
+	28, // 28: trackstand.v1.TrackstandService.EndLive:output_type -> trackstand.v1.EndLiveResponse
+	29, // 29: trackstand.v1.TrackstandService.GetSharedRide:output_type -> trackstand.v1.GetSharedRideResponse
+	15, // [15:30] is the sub-list for method output_type
+	0,  // [0:15] is the sub-list for method input_type
+	0,  // [0:0] is the sub-list for extension type_name
+	0,  // [0:0] is the sub-list for extension extendee
+	0,  // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_trackstand_v1_trackstand_proto_init() }
@@ -405,19 +142,21 @@ func file_trackstand_v1_trackstand_proto_init() {
 	if File_trackstand_v1_trackstand_proto != nil {
 		return
 	}
+	file_trackstand_v1_profile_proto_init()
+	file_trackstand_v1_rides_proto_init()
+	file_trackstand_v1_shares_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_trackstand_v1_trackstand_proto_rawDesc), len(file_trackstand_v1_trackstand_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_trackstand_v1_trackstand_proto_goTypes,
 		DependencyIndexes: file_trackstand_v1_trackstand_proto_depIdxs,
-		MessageInfos:      file_trackstand_v1_trackstand_proto_msgTypes,
 	}.Build()
 	File_trackstand_v1_trackstand_proto = out.File
 	file_trackstand_v1_trackstand_proto_goTypes = nil

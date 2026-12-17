@@ -1,0 +1,176 @@
+syntax = "proto3";
+
+package trackstand.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1";
+
+enum Units {
+  UNITS_UNSPECIFIED = 0;
+  UNITS_METRIC = 1;
+  UNITS_IMPERIAL = 2;
+}
+
+// ReadoutMetric is a value the readout cue speaks.
+enum ReadoutMetric {
+  READOUT_METRIC_UNSPECIFIED = 0;
+  READOUT_METRIC_SPEED = 1;
+  READOUT_METRIC_HEART_RATE = 2;
+  READOUT_METRIC_CADENCE = 3;
+  READOUT_METRIC_POWER = 4;
+}
+
+// CueRules are the rider's spoken cues, each on or off.
+message CueRules {
+  bool distance_on = 1;
+  // In the rider's units: kilometres or miles.
+  uint32 distance_every = 2 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 100
+  }];
+  bool time_on = 3;
+  uint32 time_every_min = 4 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 120
+  }];
+  // On a change of heart-rate zone held 10 s.
+  bool zone_on = 5;
+  // On a sensor's loss and return.
+  bool sensor_on = 6;
+  bool readout_on = 7;
+  uint32 readout_every_min = 8 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 60
+  }];
+  repeated ReadoutMetric readout_metrics = 9 [(buf.validate.field).repeated = {
+    max_items: 4
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+}
+
+enum TileKind {
+  TILE_KIND_UNSPECIFIED = 0;
+  TILE_KIND_SPEED = 1;
+  TILE_KIND_AVG_SPEED = 2;
+  TILE_KIND_MAX_SPEED = 3;
+  TILE_KIND_DISTANCE = 4;
+  TILE_KIND_RIDE_TIME = 5;
+  TILE_KIND_MOVING_TIME = 6;
+  TILE_KIND_CLOCK = 7;
+  TILE_KIND_HEART_RATE = 8;
+  TILE_KIND_HR_ZONE = 9;
+  TILE_KIND_CADENCE = 10;
+  TILE_KIND_POWER = 11;
+  TILE_KIND_POWER_3S = 12;
+  TILE_KIND_ASCENT = 13;
+  TILE_KIND_TRACK = 14;
+  TILE_KIND_SENSORS = 15;
+}
+
+// TileSize is columns by rows on the dashboard's grid.
+enum TileSize {
+  TILE_SIZE_UNSPECIFIED = 0;
+  TILE_SIZE_1X1 = 1;
+  TILE_SIZE_2X1 = 2;
+  TILE_SIZE_2X2 = 3;
+}
+
+message Tile {
+  TileKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  TileSize size = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+// DashboardPage is one swipeable page of tiles, in order.
+message DashboardPage {
+  repeated Tile tiles = 1 [(buf.validate.field).repeated.max_items = 16];
+}
+
+// Layout is a ride kind's dashboard.
+message Layout {
+  repeated DashboardPage pages = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 8
+  }];
+}
+
+// Privacy decides what a share link shows.
+message Privacy {
+  // Metres around the ride's first fix never drawn; 0 turns it off.
+  uint32 start_hide_m = 1 [(buf.validate.field).uint32.lte = 5000];
+  // Metres of path behind the rider (and around the last fix once finished) never drawn; 0 turns it off.
+  uint32 end_hide_m = 2 [(buf.validate.field).uint32.lte = 5000];
+  // Hours a new link lives, fixed when it is minted.
+  uint32 link_expiry_h = 3 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 24
+  }];
+}
+
+// Profile is one rider's settings.
+message Profile {
+  Units units = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  uint32 wheel_mm = 2 [(buf.validate.field).uint32 = {
+    gte: 1000
+    lte: 3000
+  }];
+  // The rider has saved a wheel size once; Start is refused until then.
+  bool wheel_confirmed = 3;
+  uint32 max_hr = 4 [(buf.validate.field).uint32 = {
+    gte: 100
+    lte: 230
+  }];
+  // The five heart-rate zone floors in bpm, ascending.
+  repeated uint32 zone_floors = 5 [
+    (buf.validate.field).repeated = {
+      min_items: 5
+      max_items: 5
+    },
+    (buf.validate.field).cel = {
+      id: "zone_floors_ascending"
+      message: "zone floors must be ascending"
+      expression: "this.size() != 5 || (this[0] < this[1] && this[1] < this[2] && this[2] < this[3] && this[3] < this[4])"
+    }
+  ];
+  bool auto_pause = 6;
+  CueRules cues = 7 [(buf.validate.field).required = true];
+  Layout static_layout = 8 [(buf.validate.field).required = true];
+  Layout route_layout = 9 [(buf.validate.field).required = true];
+  Privacy privacy = 10 [(buf.validate.field).required = true];
+  // Set by the server when it stores the profile; ignored in a request.
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+message GetProfileRequest {}
+
+message GetProfileResponse {
+  // A rider who never saved one gets the defaults, with updated_at unset.
+  Profile profile = 1;
+}
+
+message SaveProfileRequest {
+  Profile profile = 1 [(buf.validate.field).required = true];
+  // The server version the edit started from; unset when it started from the defaults. Refused (stale_profile) when
+  // the server holds a newer one.
+  google.protobuf.Timestamp base_updated_at = 2;
+}
+
+message SaveProfileResponse {
+  google.protobuf.Timestamp updated_at = 1;
+}

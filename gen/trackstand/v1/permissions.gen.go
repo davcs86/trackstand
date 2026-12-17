@@ -8,14 +8,28 @@ import (
 )
 
 const (
-	PermItemRead  = "item:read"
-	PermItemWrite = "item:write"
+	PermProfileWrite = "profile:write"
+	PermRideRead     = "ride:read"
+	PermRideWrite    = "ride:write"
+	PermShareWrite   = "share:write"
 )
 
 var Methods = map[string]rpc.MethodAccess{
-	"/trackstand.v1.TrackstandService/GetStatus":  {Public: true},
-	"/trackstand.v1.TrackstandService/CreateItem": {Permission: PermItemWrite, Replay: true},
-	"/trackstand.v1.TrackstandService/ListItems":  {Permission: PermItemRead, MCPTool: true},
+	"/trackstand.v1.TrackstandService/CreateRide":      {Permission: PermRideWrite, Replay: true},
+	"/trackstand.v1.TrackstandService/AppendRideChunk": {Permission: PermRideWrite, Replay: true},
+	"/trackstand.v1.TrackstandService/FinishRide":      {Permission: PermRideWrite, Replay: true},
+	"/trackstand.v1.TrackstandService/ListRides":       {Permission: PermRideRead},
+	"/trackstand.v1.TrackstandService/GetRideTotals":   {Permission: PermRideRead},
+	"/trackstand.v1.TrackstandService/GetRide":         {Permission: PermRideRead},
+	"/trackstand.v1.TrackstandService/RenameRide":      {Permission: PermRideWrite},
+	"/trackstand.v1.TrackstandService/DeleteRide":      {Permission: PermRideWrite},
+	"/trackstand.v1.TrackstandService/GetProfile":      {Permission: PermProfileWrite},
+	"/trackstand.v1.TrackstandService/SaveProfile":     {Permission: PermProfileWrite, Replay: true},
+	"/trackstand.v1.TrackstandService/MintShare":       {Permission: PermShareWrite},
+	"/trackstand.v1.TrackstandService/RevokeShare":     {Permission: PermShareWrite, Replay: true},
+	"/trackstand.v1.TrackstandService/PublishLive":     {Permission: PermShareWrite},
+	"/trackstand.v1.TrackstandService/EndLive":         {Permission: PermShareWrite},
+	"/trackstand.v1.TrackstandService/GetSharedRide":   {Public: true},
 }
 
 // MCPTools is mcp_tools.gen.json: the package's methods exposed as MCP tools.

@@ -2,176 +2,176 @@
 // @generated from file trackstand/v1/trackstand.proto (package trackstand.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import { file_buf_validate_validate } from "../../buf/validate/validate_pb.js";
+import type { GenFile, GenService } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_tenantkit_auth_v1_options } from "../../tenantkit/auth/v1/options_pb.js";
-import type { Message } from "@bufbuild/protobuf";
+import type { GetProfileRequestSchema, GetProfileResponseSchema, SaveProfileRequestSchema, SaveProfileResponseSchema } from "./profile_pb.js";
+import { file_trackstand_v1_profile } from "./profile_pb.js";
+import type { AppendRideChunkRequestSchema, AppendRideChunkResponseSchema, CreateRideRequestSchema, CreateRideResponseSchema, DeleteRideRequestSchema, DeleteRideResponseSchema, FinishRideRequestSchema, FinishRideResponseSchema, GetRideRequestSchema, GetRideResponseSchema, GetRideTotalsRequestSchema, GetRideTotalsResponseSchema, ListRidesRequestSchema, ListRidesResponseSchema, RenameRideRequestSchema, RenameRideResponseSchema } from "./rides_pb.js";
+import { file_trackstand_v1_rides } from "./rides_pb.js";
+import type { EndLiveRequestSchema, EndLiveResponseSchema, GetSharedRideRequestSchema, GetSharedRideResponseSchema, MintShareRequestSchema, MintShareResponseSchema, PublishLiveRequestSchema, PublishLiveResponseSchema, RevokeShareRequestSchema, RevokeShareResponseSchema } from "./shares_pb.js";
+import { file_trackstand_v1_shares } from "./shares_pb.js";
 
 /**
  * Describes the file trackstand/v1/trackstand.proto.
  */
 export const file_trackstand_v1_trackstand: GenFile = /*@__PURE__*/
-  fileDesc("Ch50cmFja3N0YW5kL3YxL3RyYWNrc3RhbmQucHJvdG8SDXRyYWNrc3RhbmQudjEiIQoESXRlbRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCSISChBHZXRTdGF0dXNSZXF1ZXN0Ih8KEUdldFN0YXR1c1Jlc3BvbnNlEgoKAm9rGAEgASgIIlwKEUNyZWF0ZUl0ZW1SZXF1ZXN0EhkKBXRpdGxlGAEgASgJQgq6SAdyBRABGMgBEiwKAmlkGAIgASgJQiC6SB3IAQFyGDIWXltBLVphLXowLTlfLV17MjIsNjR9JCI3ChJDcmVhdGVJdGVtUmVzcG9uc2USIQoEaXRlbRgBIAEoCzITLnRyYWNrc3RhbmQudjEuSXRlbSISChBMaXN0SXRlbXNSZXF1ZXN0IjcKEUxpc3RJdGVtc1Jlc3BvbnNlEiIKBWl0ZW1zGAEgAygLMhMudHJhY2tzdGFuZC52MS5JdGVtMt4CChFUcmFja3N0YW5kU2VydmljZRJWCglHZXRTdGF0dXMSHy50cmFja3N0YW5kLnYxLkdldFN0YXR1c1JlcXVlc3QaIC50cmFja3N0YW5kLnYxLkdldFN0YXR1c1Jlc3BvbnNlIgaKtRgCEAESZwoKQ3JlYXRlSXRlbRIgLnRyYWNrc3RhbmQudjEuQ3JlYXRlSXRlbVJlcXVlc3QaIS50cmFja3N0YW5kLnYxLkNyZWF0ZUl0ZW1SZXNwb25zZSIUirUYDAoKaXRlbTp3cml0ZZq1GAAShwEKCUxpc3RJdGVtcxIfLnRyYWNrc3RhbmQudjEuTGlzdEl0ZW1zUmVxdWVzdBogLnRyYWNrc3RhbmQudjEuTGlzdEl0ZW1zUmVzcG9uc2UiN4q1GAsKCWl0ZW06cmVhZJK1GCQKIkxpc3QgdGhlIGl0ZW1zIHRoZSBjYWxsZXIgbWF5IHNlZS5CPlo8Z2l0aHViLmNvbS9kYXZjczg2L3RyYWNrc3RhbmQvZ2VuL3RyYWNrc3RhbmQvdjE7dHJhY2tzdGFuZHYxYgZwcm90bzM", [file_buf_validate_validate, file_tenantkit_auth_v1_options]);
+  fileDesc("Ch50cmFja3N0YW5kL3YxL3RyYWNrc3RhbmQucHJvdG8SDXRyYWNrc3RhbmQudjEyoQwKEVRyYWNrc3RhbmRTZXJ2aWNlEmcKCkNyZWF0ZVJpZGUSIC50cmFja3N0YW5kLnYxLkNyZWF0ZVJpZGVSZXF1ZXN0GiEudHJhY2tzdGFuZC52MS5DcmVhdGVSaWRlUmVzcG9uc2UiFIq1GAwKCnJpZGU6d3JpdGWatRgAEnYKD0FwcGVuZFJpZGVDaHVuaxIlLnRyYWNrc3RhbmQudjEuQXBwZW5kUmlkZUNodW5rUmVxdWVzdBomLnRyYWNrc3RhbmQudjEuQXBwZW5kUmlkZUNodW5rUmVzcG9uc2UiFIq1GAwKCnJpZGU6d3JpdGWatRgAEmcKCkZpbmlzaFJpZGUSIC50cmFja3N0YW5kLnYxLkZpbmlzaFJpZGVSZXF1ZXN0GiEudHJhY2tzdGFuZC52MS5GaW5pc2hSaWRlUmVzcG9uc2UiFIq1GAwKCnJpZGU6d3JpdGWatRgAEl8KCUxpc3RSaWRlcxIfLnRyYWNrc3RhbmQudjEuTGlzdFJpZGVzUmVxdWVzdBogLnRyYWNrc3RhbmQudjEuTGlzdFJpZGVzUmVzcG9uc2UiD4q1GAsKCXJpZGU6cmVhZBJrCg1HZXRSaWRlVG90YWxzEiMudHJhY2tzdGFuZC52MS5HZXRSaWRlVG90YWxzUmVxdWVzdBokLnRyYWNrc3RhbmQudjEuR2V0UmlkZVRvdGFsc1Jlc3BvbnNlIg+KtRgLCglyaWRlOnJlYWQSWQoHR2V0UmlkZRIdLnRyYWNrc3RhbmQudjEuR2V0UmlkZVJlcXVlc3QaHi50cmFja3N0YW5kLnYxLkdldFJpZGVSZXNwb25zZSIPirUYCwoJcmlkZTpyZWFkEmMKClJlbmFtZVJpZGUSIC50cmFja3N0YW5kLnYxLlJlbmFtZVJpZGVSZXF1ZXN0GiEudHJhY2tzdGFuZC52MS5SZW5hbWVSaWRlUmVzcG9uc2UiEIq1GAwKCnJpZGU6d3JpdGUSYwoKRGVsZXRlUmlkZRIgLnRyYWNrc3RhbmQudjEuRGVsZXRlUmlkZVJlcXVlc3QaIS50cmFja3N0YW5kLnYxLkRlbGV0ZVJpZGVSZXNwb25zZSIQirUYDAoKcmlkZTp3cml0ZRJmCgpHZXRQcm9maWxlEiAudHJhY2tzdGFuZC52MS5HZXRQcm9maWxlUmVxdWVzdBohLnRyYWNrc3RhbmQudjEuR2V0UHJvZmlsZVJlc3BvbnNlIhOKtRgPCg1wcm9maWxlOndyaXRlEm0KC1NhdmVQcm9maWxlEiEudHJhY2tzdGFuZC52MS5TYXZlUHJvZmlsZVJlcXVlc3QaIi50cmFja3N0YW5kLnYxLlNhdmVQcm9maWxlUmVzcG9uc2UiF4q1GA8KDXByb2ZpbGU6d3JpdGWatRgAEmEKCU1pbnRTaGFyZRIfLnRyYWNrc3RhbmQudjEuTWludFNoYXJlUmVxdWVzdBogLnRyYWNrc3RhbmQudjEuTWludFNoYXJlUmVzcG9uc2UiEYq1GA0KC3NoYXJlOndyaXRlEmsKC1Jldm9rZVNoYXJlEiEudHJhY2tzdGFuZC52MS5SZXZva2VTaGFyZVJlcXVlc3QaIi50cmFja3N0YW5kLnYxLlJldm9rZVNoYXJlUmVzcG9uc2UiFYq1GA0KC3NoYXJlOndyaXRlmrUYABJnCgtQdWJsaXNoTGl2ZRIhLnRyYWNrc3RhbmQudjEuUHVibGlzaExpdmVSZXF1ZXN0GiIudHJhY2tzdGFuZC52MS5QdWJsaXNoTGl2ZVJlc3BvbnNlIhGKtRgNCgtzaGFyZTp3cml0ZRJbCgdFbmRMaXZlEh0udHJhY2tzdGFuZC52MS5FbmRMaXZlUmVxdWVzdBoeLnRyYWNrc3RhbmQudjEuRW5kTGl2ZVJlc3BvbnNlIhGKtRgNCgtzaGFyZTp3cml0ZRJiCg1HZXRTaGFyZWRSaWRlEiMudHJhY2tzdGFuZC52MS5HZXRTaGFyZWRSaWRlUmVxdWVzdBokLnRyYWNrc3RhbmQudjEuR2V0U2hhcmVkUmlkZVJlc3BvbnNlIgaKtRgCEAFCPlo8Z2l0aHViLmNvbS9kYXZjczg2L3RyYWNrc3RhbmQvZ2VuL3RyYWNrc3RhbmQvdjE7dHJhY2tzdGFuZHYxYgZwcm90bzM", [file_tenantkit_auth_v1_options, file_trackstand_v1_profile, file_trackstand_v1_rides, file_trackstand_v1_shares]);
 
 /**
- * @generated from message trackstand.v1.Item
- */
-export type Item = Message<"trackstand.v1.Item"> & {
-  /**
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * @generated from field: string title = 2;
-   */
-  title: string;
-};
-
-/**
- * Describes the message trackstand.v1.Item.
- * Use `create(ItemSchema)` to create a new message.
- */
-export const ItemSchema: GenMessage<Item> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_trackstand, 0);
-
-/**
- * @generated from message trackstand.v1.GetStatusRequest
- */
-export type GetStatusRequest = Message<"trackstand.v1.GetStatusRequest"> & {
-};
-
-/**
- * Describes the message trackstand.v1.GetStatusRequest.
- * Use `create(GetStatusRequestSchema)` to create a new message.
- */
-export const GetStatusRequestSchema: GenMessage<GetStatusRequest> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_trackstand, 1);
-
-/**
- * @generated from message trackstand.v1.GetStatusResponse
- */
-export type GetStatusResponse = Message<"trackstand.v1.GetStatusResponse"> & {
-  /**
-   * @generated from field: bool ok = 1;
-   */
-  ok: boolean;
-};
-
-/**
- * Describes the message trackstand.v1.GetStatusResponse.
- * Use `create(GetStatusResponseSchema)` to create a new message.
- */
-export const GetStatusResponseSchema: GenMessage<GetStatusResponse> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_trackstand, 2);
-
-/**
- * @generated from message trackstand.v1.CreateItemRequest
- */
-export type CreateItemRequest = Message<"trackstand.v1.CreateItemRequest"> & {
-  /**
-   * @generated from field: string title = 1;
-   */
-  title: string;
-
-  /**
-   * Chosen by the client, which may be offline. A taken id is refused (already_exists), never replaced.
-   *
-   * @generated from field: string id = 2;
-   */
-  id: string;
-};
-
-/**
- * Describes the message trackstand.v1.CreateItemRequest.
- * Use `create(CreateItemRequestSchema)` to create a new message.
- */
-export const CreateItemRequestSchema: GenMessage<CreateItemRequest> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_trackstand, 3);
-
-/**
- * @generated from message trackstand.v1.CreateItemResponse
- */
-export type CreateItemResponse = Message<"trackstand.v1.CreateItemResponse"> & {
-  /**
-   * @generated from field: trackstand.v1.Item item = 1;
-   */
-  item?: Item | undefined;
-};
-
-/**
- * Describes the message trackstand.v1.CreateItemResponse.
- * Use `create(CreateItemResponseSchema)` to create a new message.
- */
-export const CreateItemResponseSchema: GenMessage<CreateItemResponse> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_trackstand, 4);
-
-/**
- * @generated from message trackstand.v1.ListItemsRequest
- */
-export type ListItemsRequest = Message<"trackstand.v1.ListItemsRequest"> & {
-};
-
-/**
- * Describes the message trackstand.v1.ListItemsRequest.
- * Use `create(ListItemsRequestSchema)` to create a new message.
- */
-export const ListItemsRequestSchema: GenMessage<ListItemsRequest> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_trackstand, 5);
-
-/**
- * @generated from message trackstand.v1.ListItemsResponse
- */
-export type ListItemsResponse = Message<"trackstand.v1.ListItemsResponse"> & {
-  /**
-   * @generated from field: repeated trackstand.v1.Item items = 1;
-   */
-  items: Item[];
-};
-
-/**
- * Describes the message trackstand.v1.ListItemsResponse.
- * Use `create(ListItemsResponseSchema)` to create a new message.
- */
-export const ListItemsResponseSchema: GenMessage<ListItemsResponse> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_trackstand, 6);
-
-/**
- * TrackstandService is trackstand's API. Every method names who may call it.
+ * TrackstandService is trackstand's API: one service, since the kit's main.go mounts exactly one. Every method names
+ * who may call it; every ride, profile and share is the caller's own, and another rider's id answers not_found.
+ *
+ * Rides.
  *
  * @generated from service trackstand.v1.TrackstandService
  */
 export const TrackstandService: GenService<{
   /**
-   * Reports that the service is up. Anyone may call.
+   * Creates a ride the phone started. The outbox may send it again.
    *
-   * @generated from rpc trackstand.v1.TrackstandService.GetStatus
+   * @generated from rpc trackstand.v1.TrackstandService.CreateRide
    */
-  getStatus: {
+  createRide: {
     methodKind: "unary";
-    input: typeof GetStatusRequestSchema;
-    output: typeof GetStatusResponseSchema;
+    input: typeof CreateRideRequestSchema;
+    output: typeof CreateRideResponseSchema;
   },
   /**
-   * Adds an item. The UI's outbox may send it again: it answers the first call's response.
+   * Stores one sealed chunk of a ride's samples. The outbox may send it again.
    *
-   * @generated from rpc trackstand.v1.TrackstandService.CreateItem
+   * @generated from rpc trackstand.v1.TrackstandService.AppendRideChunk
    */
-  createItem: {
+  appendRideChunk: {
     methodKind: "unary";
-    input: typeof CreateItemRequestSchema;
-    output: typeof CreateItemResponseSchema;
+    input: typeof AppendRideChunkRequestSchema;
+    output: typeof AppendRideChunkResponseSchema;
   },
   /**
-   * Lists the items the caller may see. Also an MCP tool, served when tenantkit.yaml's parts hold mcp.
+   * Finishes a ride and computes its summary from its chunks. The outbox may send it again.
    *
-   * @generated from rpc trackstand.v1.TrackstandService.ListItems
+   * @generated from rpc trackstand.v1.TrackstandService.FinishRide
    */
-  listItems: {
+  finishRide: {
     methodKind: "unary";
-    input: typeof ListItemsRequestSchema;
-    output: typeof ListItemsResponseSchema;
+    input: typeof FinishRideRequestSchema;
+    output: typeof FinishRideResponseSchema;
+  },
+  /**
+   * Lists the caller's rides, newest first.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.ListRides
+   */
+  listRides: {
+    methodKind: "unary";
+    input: typeof ListRidesRequestSchema;
+    output: typeof ListRidesResponseSchema;
+  },
+  /**
+   * Sums the caller's finished rides per ISO week and per month.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.GetRideTotals
+   */
+  getRideTotals: {
+    methodKind: "unary";
+    input: typeof GetRideTotalsRequestSchema;
+    output: typeof GetRideTotalsResponseSchema;
+  },
+  /**
+   * Returns one of the caller's rides with its summary, charts and track.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.GetRide
+   */
+  getRide: {
+    methodKind: "unary";
+    input: typeof GetRideRequestSchema;
+    output: typeof GetRideResponseSchema;
+  },
+  /**
+   * @generated from rpc trackstand.v1.TrackstandService.RenameRide
+   */
+  renameRide: {
+    methodKind: "unary";
+    input: typeof RenameRideRequestSchema;
+    output: typeof RenameRideResponseSchema;
+  },
+  /**
+   * Deletes a ride with its chunks, shares and live snapshot.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.DeleteRide
+   */
+  deleteRide: {
+    methodKind: "unary";
+    input: typeof DeleteRideRequestSchema;
+    output: typeof DeleteRideResponseSchema;
+  },
+  /**
+   * @generated from rpc trackstand.v1.TrackstandService.GetProfile
+   */
+  getProfile: {
+    methodKind: "unary";
+    input: typeof GetProfileRequestSchema;
+    output: typeof GetProfileResponseSchema;
+  },
+  /**
+   * Saves the caller's profile unless the server holds a newer one. The outbox may send it again.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.SaveProfile
+   */
+  saveProfile: {
+    methodKind: "unary";
+    input: typeof SaveProfileRequestSchema;
+    output: typeof SaveProfileResponseSchema;
+  },
+  /**
+   * Mints a share link. Never replay-marked: its answer holds the token, which no stored answer may keep.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.MintShare
+   */
+  mintShare: {
+    methodKind: "unary";
+    input: typeof MintShareRequestSchema;
+    output: typeof MintShareResponseSchema;
+  },
+  /**
+   * Revokes a share link. The outbox may send it again.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.RevokeShare
+   */
+  revokeShare: {
+    methodKind: "unary";
+    input: typeof RevokeShareRequestSchema;
+    output: typeof RevokeShareResponseSchema;
+  },
+  /**
+   * Stores a ride's latest snapshot; sent directly, never through the outbox.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.PublishLive
+   */
+  publishLive: {
+    methodKind: "unary";
+    input: typeof PublishLiveRequestSchema;
+    output: typeof PublishLiveResponseSchema;
+  },
+  /**
+   * Tells the server the ride finished, so its links end 15 minutes later.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.EndLive
+   */
+  endLive: {
+    methodKind: "unary";
+    input: typeof EndLiveRequestSchema;
+    output: typeof EndLiveResponseSchema;
+  },
+  /**
+   * Shows a shared ride to anyone holding its token. Unknown, expired, revoked and ended tokens get the same not_found.
+   *
+   * @generated from rpc trackstand.v1.TrackstandService.GetSharedRide
+   */
+  getSharedRide: {
+    methodKind: "unary";
+    input: typeof GetSharedRideRequestSchema;
+    output: typeof GetSharedRideResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_trackstand_v1_trackstand, 0);

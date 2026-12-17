@@ -2,7 +2,7 @@
 schema: 1
 name: trackstand
 # One directory group trackstand-<role> per role; a person needs one, and the group trackstand, to sign in.
-roles: [admin, member]
+roles: [rider, admin]
 images:
   api: {repository: ghcr.io/davcs86/trackstand-api}
   ui: {repository: ghcr.io/davcs86/trackstand-ui}

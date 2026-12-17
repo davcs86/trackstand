@@ -2,62 +2,97 @@ syntax = "proto3";
 
 package trackstand.v1;
 
-import "buf/validate/validate.proto";
 import "tenantkit/auth/v1/options.proto";
+import "trackstand/v1/profile.proto";
+import "trackstand/v1/rides.proto";
+import "trackstand/v1/shares.proto";
 
 option go_package = "github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1";
 
-// TrackstandService is trackstand's API. Every method names who may call it.
+// TrackstandService is trackstand's API: one service, since the kit's main.go mounts exactly one. Every method names
+// who may call it; every ride, profile and share is the caller's own, and another rider's id answers not_found.
 service TrackstandService {
-  // Reports that the service is up. Anyone may call.
-  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse) {
-    option (tenantkit.auth.v1.access) = {public: true};
-  }
+  // Rides.
 
-  // Adds an item. The UI's outbox may send it again: it answers the first call's response.
-  rpc CreateItem(CreateItemRequest) returns (CreateItemResponse) {
-    option (tenantkit.auth.v1.access) = {permission: "item:write"};
+  // Creates a ride the phone started. The outbox may send it again.
+  rpc CreateRide(CreateRideRequest) returns (CreateRideResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "ride:write"};
     option (tenantkit.auth.v1.replay) = {};
   }
 
-  // Lists the items the caller may see. Also an MCP tool, served when tenantkit.yaml's parts hold mcp.
-  rpc ListItems(ListItemsRequest) returns (ListItemsResponse) {
-    option (tenantkit.auth.v1.access) = {
-      permission: "item:read"
-    };
-    option (tenantkit.auth.v1.mcp_tool) = {description: "List the items the caller may see."};
+  // Stores one sealed chunk of a ride's samples. The outbox may send it again.
+  rpc AppendRideChunk(AppendRideChunkRequest) returns (AppendRideChunkResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "ride:write"};
+    option (tenantkit.auth.v1.replay) = {};
   }
-}
 
-message Item {
-  string id = 1;
-  string title = 2;
-}
+  // Finishes a ride and computes its summary from its chunks. The outbox may send it again.
+  rpc FinishRide(FinishRideRequest) returns (FinishRideResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "ride:write"};
+    option (tenantkit.auth.v1.replay) = {};
+  }
 
-message GetStatusRequest {}
+  // Lists the caller's rides, newest first.
+  rpc ListRides(ListRidesRequest) returns (ListRidesResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "ride:read"};
+  }
 
-message GetStatusResponse {
-  bool ok = 1;
-}
+  // Sums the caller's finished rides per ISO week and per month.
+  rpc GetRideTotals(GetRideTotalsRequest) returns (GetRideTotalsResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "ride:read"};
+  }
 
-message CreateItemRequest {
-  string title = 1 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 200
-  }];
-  // Chosen by the client, which may be offline. A taken id is refused (already_exists), never replaced.
-  string id = 2 [
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{22,64}$"
-  ];
-}
+  // Returns one of the caller's rides with its summary, charts and track.
+  rpc GetRide(GetRideRequest) returns (GetRideResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "ride:read"};
+  }
 
-message CreateItemResponse {
-  Item item = 1;
-}
+  rpc RenameRide(RenameRideRequest) returns (RenameRideResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "ride:write"};
+  }
 
-message ListItemsRequest {}
+  // Deletes a ride with its chunks, shares and live snapshot.
+  rpc DeleteRide(DeleteRideRequest) returns (DeleteRideResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "ride:write"};
+  }
 
-message ListItemsResponse {
-  repeated Item items = 1;
+  // Profile. Only riders have one.
+
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "profile:write"};
+  }
+
+  // Saves the caller's profile unless the server holds a newer one. The outbox may send it again.
+  rpc SaveProfile(SaveProfileRequest) returns (SaveProfileResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "profile:write"};
+    option (tenantkit.auth.v1.replay) = {};
+  }
+
+  // Shares.
+
+  // Mints a share link. Never replay-marked: its answer holds the token, which no stored answer may keep.
+  rpc MintShare(MintShareRequest) returns (MintShareResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "share:write"};
+  }
+
+  // Revokes a share link. The outbox may send it again.
+  rpc RevokeShare(RevokeShareRequest) returns (RevokeShareResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "share:write"};
+    option (tenantkit.auth.v1.replay) = {};
+  }
+
+  // Stores a ride's latest snapshot; sent directly, never through the outbox.
+  rpc PublishLive(PublishLiveRequest) returns (PublishLiveResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "share:write"};
+  }
+
+  // Tells the server the ride finished, so its links end 15 minutes later.
+  rpc EndLive(EndLiveRequest) returns (EndLiveResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "share:write"};
+  }
+
+  // Shows a shared ride to anyone holding its token. Unknown, expired, revoked and ended tokens get the same not_found.
+  rpc GetSharedRide(GetSharedRideRequest) returns (GetSharedRideResponse) {
+    option (tenantkit.auth.v1.access) = {public: true};
+  }
 }

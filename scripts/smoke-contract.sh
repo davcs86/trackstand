@@ -5,7 +5,9 @@
 
 # A method the smoke's signed-in person may call (package.v1.Service/Method), and its JSON request. That person holds
 # the role in api/acl/roles.yaml that manages users, or else the first that `trackstand-api admin roles` lists.
-SMOKE_GUARDED_METHOD=trackstand.v1.TrackstandService/ListItems
+# The smoke signs in as the role holding tenantkit_users:manage (admin), which holds none of trackstand's own
+# permissions (an admin cannot read rides), so the guarded method is the kit's.
+SMOKE_GUARDED_METHOD=tenantkit.identity.v1.AdminService/ListUsers
 SMOKE_GUARDED_BODY='{}'
 
 # With the mcp part: a scope from api/acl/roles.yaml for the person's access token, and a tool the token may call

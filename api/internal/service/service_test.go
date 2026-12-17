@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -24,7 +25,7 @@ import (
 	"github.com/davcs86/homelab-tenant-kit/go/rpc"
 	"github.com/davcs86/homelab-tenant-kit/go/session"
 	kitstore "github.com/davcs86/homelab-tenant-kit/go/store"
-	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	aclfiles "github.com/davcs86/trackstand/api/acl"
 	"github.com/davcs86/trackstand/api/internal/service"
@@ -142,137 +143,89 @@ func newID(t *testing.T) string {
 	return base64.RawURLEncoding.EncodeToString(b[:])
 }
 
-func TestGetStatusIsPublic(t *testing.T) {
-	res, err := newEnv(t).client.GetStatus(context.Background(), connect.NewRequest(&apiv1.GetStatusRequest{}))
-	if err != nil {
-		t.Fatal(err)
+func TestMethodAccess(t *testing.T) {
+	const svc = "/trackstand.v1.TrackstandService/"
+	want := map[string]rpc.MethodAccess{
+		svc + "CreateRide":      {Permission: apiv1.PermRideWrite, Replay: true},
+		svc + "AppendRideChunk": {Permission: apiv1.PermRideWrite, Replay: true},
+		svc + "FinishRide":      {Permission: apiv1.PermRideWrite, Replay: true},
+		svc + "ListRides":       {Permission: apiv1.PermRideRead},
+		svc + "GetRideTotals":   {Permission: apiv1.PermRideRead},
+		svc + "GetRide":         {Permission: apiv1.PermRideRead},
+		svc + "RenameRide":      {Permission: apiv1.PermRideWrite},
+		svc + "DeleteRide":      {Permission: apiv1.PermRideWrite},
+		svc + "GetProfile":      {Permission: apiv1.PermProfileWrite},
+		svc + "SaveProfile":     {Permission: apiv1.PermProfileWrite, Replay: true},
+		svc + "MintShare":       {Permission: apiv1.PermShareWrite},
+		svc + "RevokeShare":     {Permission: apiv1.PermShareWrite, Replay: true},
+		svc + "PublishLive":     {Permission: apiv1.PermShareWrite},
+		svc + "EndLive":         {Permission: apiv1.PermShareWrite},
+		svc + "GetSharedRide":   {Public: true},
 	}
-	if !res.Msg.GetOk() {
-		t.Fatal("status is not ok")
-	}
-}
-
-func TestAdminCreatesAndListsItems(t *testing.T) {
-	e := newEnv(t)
-	_, token := e.signIn(t, "tester", "admin")
-	ctx := context.Background()
-	created, err := e.client.CreateItem(ctx, as(token, &apiv1.CreateItemRequest{Id: newID(t), Title: "first"}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err := e.client.ListItems(ctx, as(token, &apiv1.ListItemsRequest{}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.Msg.GetItems()) != 1 || res.Msg.GetItems()[0].GetId() != created.Msg.GetItem().GetId() {
-		t.Fatalf("items %v, want the one created", res.Msg.GetItems())
+	if !maps.Equal(apiv1.Methods, want) {
+		t.Fatalf("access table %v, want %v", apiv1.Methods, want)
 	}
 }
 
-func TestEmptyTitleIsInvalid(t *testing.T) {
-	e := newEnv(t)
-	_, token := e.signIn(t, "tester", "admin")
-	_, err := e.client.CreateItem(context.Background(), as(token, &apiv1.CreateItemRequest{Id: newID(t)}))
-	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("err %v, want invalid_argument", err)
+// MintShare's answer holds the token: a stored replay answer would keep it in an idempotency row.
+func TestReplayMarkedMethodsAreTheOutboxFive(t *testing.T) {
+	var got []string
+	for procedure, access := range apiv1.Methods {
+		if access.Replay {
+			got = append(got, procedure)
+		}
+	}
+	slices.Sort(got)
+	want := []string{
+		"/trackstand.v1.TrackstandService/AppendRideChunk",
+		"/trackstand.v1.TrackstandService/CreateRide",
+		"/trackstand.v1.TrackstandService/FinishRide",
+		"/trackstand.v1.TrackstandService/RevokeShare",
+		"/trackstand.v1.TrackstandService/SaveProfile",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("replay-marked %v, want %v", got, want)
 	}
 }
 
-func TestStoreFailureIsLoggedNotLeaked(t *testing.T) {
+func TestAdminCannotReadRides(t *testing.T) {
 	e := newEnv(t)
 	_, token := e.signIn(t, "tester", "admin")
-	if _, err := e.db.Writer().Exec(`DROP TABLE items`); err != nil {
-		t.Fatal(err)
-	}
-	_, err := e.client.CreateItem(context.Background(), as(token, &apiv1.CreateItemRequest{Id: newID(t), Title: "a private title"}))
-	if connect.CodeOf(err) != connect.CodeInternal {
-		t.Fatalf("err %v, want internal", err)
-	}
-	if strings.Contains(err.Error(), "items") {
-		t.Fatalf("the client sees the store error: %v", err)
-	}
-	logged := e.log.String()
-	if !strings.Contains(logged, "no such table") {
-		t.Fatalf("the store error is not logged; log:\n%s", logged)
-	}
-	if strings.Contains(logged, "a private title") {
-		t.Fatalf("the log carries request content:\n%s", logged)
+	_, err := e.client.ListRides(context.Background(), as(token, &apiv1.ListRidesRequest{}))
+	if connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("err %v, want permission_denied", err)
 	}
 }
 
 func TestUserWithoutRoleIsDenied(t *testing.T) {
 	e := newEnv(t)
 	_, token := e.signIn(t, "tester")
-	_, err := e.client.CreateItem(context.Background(), as(token, &apiv1.CreateItemRequest{Id: newID(t), Title: "first"}))
+	_, err := e.client.ListRides(context.Background(), as(token, &apiv1.ListRidesRequest{}))
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("err %v, want permission_denied", err)
 	}
 }
 
-// The outbox may deliver one write twice: the second call answers the first's response and writes nothing.
-func TestCreateItemTwiceWithOneKeyMakesOneRow(t *testing.T) {
+func TestCreateRideNeedsAnIDOfTheOutboxForm(t *testing.T) {
 	e := newEnv(t)
-	_, token := e.signIn(t, "tester", "admin")
-	ctx := context.Background()
-	msg, key := &apiv1.CreateItemRequest{Id: newID(t), Title: "first"}, newID(t)
-	var answers []*connect.Response[apiv1.CreateItemResponse]
-	for range 2 {
-		req := as(token, msg)
-		req.Header().Set("Idempotency-Key", key)
-		res, err := e.client.CreateItem(ctx, req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		answers = append(answers, res)
-	}
-	if !proto.Equal(answers[0].Msg, answers[1].Msg) {
-		t.Fatalf("answers differ: %v, then %v", answers[0].Msg, answers[1].Msg)
-	}
-	if answers[1].Header().Get("x-replayed") != "true" {
-		t.Fatal("the second call ran the method again instead of answering the stored response")
-	}
-	var rows int
-	if err := e.db.Reader().QueryRowContext(ctx, `SELECT count(*) FROM items`).Scan(&rows); err != nil {
-		t.Fatal(err)
-	}
-	if rows != 1 {
-		t.Fatalf("%d rows, want 1", rows)
-	}
-}
-
-func TestCreateItemWithATakenIDIsAlreadyExists(t *testing.T) {
-	e := newEnv(t)
-	_, token := e.signIn(t, "tester", "admin")
-	ctx := context.Background()
-	id := newID(t)
-	create := func(title string) error {
-		req := as(token, &apiv1.CreateItemRequest{Id: id, Title: title})
-		req.Header().Set("Idempotency-Key", newID(t))
-		_, err := e.client.CreateItem(ctx, req)
-		return err
-	}
-	if err := create("first"); err != nil {
-		t.Fatal(err)
-	}
-	if err := create("second"); connect.CodeOf(err) != connect.CodeAlreadyExists {
-		t.Fatalf("err %v, want already_exists", err)
-	}
-	res, err := e.client.ListItems(ctx, as(token, &apiv1.ListItemsRequest{}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.Msg.GetItems()) != 1 || res.Msg.GetItems()[0].GetTitle() != "first" {
-		t.Fatalf("items %v, want the first one only", res.Msg.GetItems())
-	}
-}
-
-func TestCreateItemNeedsAnIDOfTheOutboxForm(t *testing.T) {
-	e := newEnv(t)
-	_, token := e.signIn(t, "tester", "admin")
+	_, token := e.signIn(t, "tester", "rider")
+	started := timestamppb.Now()
 	for _, id := range []string{"", "short", strings.Repeat("a", 65), "not/an-id-of-the-outbox-form"} {
-		_, err := e.client.CreateItem(context.Background(), as(token, &apiv1.CreateItemRequest{Id: id, Title: "first"}))
+		req := &apiv1.CreateRideRequest{Id: id, Kind: apiv1.RideKind_RIDE_KIND_STATIC, StartedAt: started,
+			Settings: &apiv1.RideSettings{WheelMm: 2105, ZoneFloors: []uint32{95, 114, 133, 152, 171}}}
+		_, err := e.client.CreateRide(context.Background(), as(token, req))
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatalf("id %q: err %v, want invalid_argument", id, err)
+		}
+	}
+}
+
+func TestGetSharedRideNeedsATokenOfTheMintedForm(t *testing.T) {
+	e := newEnv(t)
+	for _, token := range []string{"", strings.Repeat("a", 42), strings.Repeat("a", 44), strings.Repeat("a", 42) + "/"} {
+		_, err := e.client.GetSharedRide(context.Background(), connect.NewRequest(&apiv1.GetSharedRideRequest{Token: token}))
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("token %q: err %v, want invalid_argument", token, err)
 		}
 	}
 }
