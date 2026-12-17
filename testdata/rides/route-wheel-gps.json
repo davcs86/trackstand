@@ -1,0 +1,202 @@
+{
+ "settings": {
+  "wheel_mm": 2105,
+  "zone_floors": [
+   95,
+   114,
+   133,
+   152,
+   171
+  ]
+ },
+ "samples": [
+  {
+   "t_ms": 0,
+   "lat": 4.6,
+   "lon": -74.1,
+   "alt": 2550.0,
+   "accuracy": 4.0,
+   "speed": 7.5,
+   "distance": 7.5,
+   "hr": 130,
+   "cadence": 88
+  },
+  {
+   "t_ms": 1000,
+   "lat": 4.6002,
+   "lon": -74.0999,
+   "alt": 2550.12,
+   "accuracy": 4.0,
+   "speed": 7.921,
+   "distance": 15.421,
+   "hr": 131,
+   "cadence": 88
+  },
+  {
+   "t_ms": 2000,
+   "lat": 4.6004,
+   "lon": -74.0998,
+   "alt": 2550.5,
+   "accuracy": 4.0,
+   "speed": 7.955,
+   "distance": 23.376,
+   "hr": 132,
+   "cadence": 88
+  },
+  {
+   "t_ms": 3000,
+   "lat": 4.6006,
+   "lon": -74.0997,
+   "alt": 2551.12,
+   "accuracy": 4.0,
+   "speed": 7.571,
+   "distance": 30.947,
+   "hr": 133,
+   "cadence": 88
+  },
+  {
+   "t_ms": 4000,
+   "lat": 4.6008,
+   "lon": -74.0996,
+   "alt": 2552.0,
+   "accuracy": 4.0,
+   "speed": 7.122,
+   "distance": 38.069,
+   "hr": 134,
+   "cadence": 88
+  },
+  {
+   "t_ms": 5000,
+   "lat": 4.601,
+   "lon": -74.0995,
+   "alt": 2553.12,
+   "accuracy": 4.0,
+   "speed": 7.021,
+   "distance": 45.09,
+   "hr": 135,
+   "cadence": 88
+  },
+  {
+   "t_ms": 6000,
+   "lat": 4.6012,
+   "lon": -74.0994,
+   "alt": 2554.5,
+   "accuracy": 4.0,
+   "speed": 7.36,
+   "distance": 52.45,
+   "hr": 136,
+   "cadence": 88
+  },
+  {
+   "t_ms": 7000,
+   "lat": 4.6014,
+   "lon": -74.0993,
+   "alt": 2556.12,
+   "accuracy": 4.0,
+   "speed": 7.828,
+   "distance": 60.278,
+   "hr": 137,
+   "cadence": 88
+  },
+  {
+   "t_ms": 8000,
+   "lat": 4.6016,
+   "lon": -74.0992,
+   "alt": 2558.0,
+   "accuracy": 4.0,
+   "speed": 7.995,
+   "distance": 68.273,
+   "hr": 138,
+   "cadence": 88
+  },
+  {
+   "t_ms": 9000,
+   "lat": 4.6018,
+   "lon": -74.0991,
+   "alt": 2560.12,
+   "accuracy": 4.0,
+   "speed": 7.706,
+   "distance": 75.979,
+   "hr": 139,
+   "cadence": 88
+  },
+  {
+   "t_ms": 10000,
+   "lat": 4.602,
+   "lon": -74.099,
+   "alt": 2562.5,
+   "accuracy": 4.0,
+   "speed": 7.228,
+   "distance": 83.207,
+   "hr": 140,
+   "cadence": 88
+  },
+  {
+   "t_ms": 11000,
+   "lat": 4.6022,
+   "lon": -74.0989,
+   "alt": 2565.12,
+   "accuracy": 4.0,
+   "speed": 7.0,
+   "distance": 90.207,
+   "hr": 141,
+   "cadence": 88
+  },
+  {
+   "t_ms": 12000,
+   "lat": 4.6024,
+   "lon": -74.0988,
+   "alt": 2568.0,
+   "accuracy": 4.0,
+   "speed": 7.232,
+   "distance": 97.439,
+   "hr": 142,
+   "cadence": 88
+  },
+  {
+   "t_ms": 13000,
+   "lat": 4.6026,
+   "lon": -74.0987,
+   "alt": 2571.12,
+   "accuracy": 4.0,
+   "speed": 7.71,
+   "distance": 105.149,
+   "hr": 143,
+   "cadence": 88
+  },
+  {
+   "t_ms": 14000,
+   "lat": 4.6028,
+   "lon": -74.0986,
+   "alt": 2574.5,
+   "accuracy": 4.0,
+   "speed": 7.995,
+   "distance": 113.144,
+   "hr": 144,
+   "cadence": 88
+  }
+ ],
+ "expected": {
+  "has_distance": true,
+  "distance_m": 113.144,
+  "elapsed_s": 14,
+  "moving_s": 15,
+  "avg_speed": 7.542933333333334,
+  "max_speed": 7.995,
+  "has_hr": true,
+  "avg_hr": 137,
+  "max_hr": 144,
+  "has_cadence": true,
+  "avg_cadence": 88,
+  "max_cadence": 88,
+  "has_ascent": true,
+  "ascent_m": 21.0,
+  "zone_s": [
+   0,
+   3,
+   12,
+   0,
+   0
+  ]
+ }
+}
