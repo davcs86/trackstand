@@ -1,6 +1,7 @@
 import type { Collections, Outbox } from '@hom3lab/tenant-kit-ui/offline';
 import { finishApplied } from '../ride/chunks';
 import { profileApplied } from '../ride/profile-sync';
+import { revokeApplied } from '../ride/shares';
 
 /**
  * What the app keeps on the device for each person: one IndexedDB object store per collection, with its key path and
@@ -10,7 +11,7 @@ import { profileApplied } from '../ride/profile-sync';
  * - samples: the open rides' samples, by ride and index `i`; `seq` is set when a sample is sealed into a chunk.
  * - profile: one row, key 'me', with the last fetched or saved `profile` (its updatedAt the server version it was
  *   saved from or as) and `fetchedAt`.
- * - shares: the links minted for a ride, by share id.
+ * - shares: the links minted for a ride, by share id (lib/ride/shares.ts ShareRow); never a token.
  */
 export const collections: Collections = {
 	rides: { keyPath: 'id', indexes: { state: 'state' } },
@@ -41,5 +42,7 @@ export const applied: Record<string, Parameters<Outbox['onApplied']>[1]> = {
 	// The server has every chunk: the samples go; the row keeps the summary stored at finish.
 	'/trackstand.v1.TrackstandService/FinishRide': finishApplied,
 	// The profile kept on this phone takes the server's new version: the next save names it as its base.
-	'/trackstand.v1.TrackstandService/SaveProfile': profileApplied
+	'/trackstand.v1.TrackstandService/SaveProfile': profileApplied,
+	// The server revoked the link: this phone forgets it.
+	'/trackstand.v1.TrackstandService/RevokeShare': revokeApplied
 };

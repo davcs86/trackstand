@@ -440,8 +440,8 @@ test('FinishRide applied deletes the ride\'s samples, and only FinishRide', asyn
 	const id = await rec.start(RideKind.STATIC, '');
 	await clock.advance(70_000);
 	await rec.finish();
-	// Of the ride's methods, only FinishRide has a handler (SaveProfile's is the profile's).
-	expect(Object.keys(applied)).toEqual([P('FinishRide'), P('SaveProfile')]);
+	// Of the ride's methods, only FinishRide has a handler (SaveProfile's is the profile's, RevokeShare's a link's).
+	expect(Object.keys(applied)).toEqual([P('FinishRide'), P('SaveProfile'), P('RevokeShare')]);
 	for (const e of await store.entries({ group: id })) {
 		if (e.method === P('FinishRide')) expect(await samplesOf(store, id)).toHaveLength(70);
 		await store.acknowledge(e.id, applied[e.method]);

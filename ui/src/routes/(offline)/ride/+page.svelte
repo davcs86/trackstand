@@ -12,6 +12,7 @@
 	import type { LiveFigures, RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
 	import { rideSession, type RideSession } from '../../../lib/ride/session.js';
+	import ShareSheet from '../../../lib/ride/ShareSheet.svelte';
 	import type { Units as UnitName } from '../../../lib/ride/units.js';
 
 	// The ride screen (design § 3): Start, the rider's dashboard (§ 8), Pause and Finish, and the recovery of a ride left open.
@@ -201,6 +202,9 @@
 				{/if}
 				<Button disabled={busy} onclick={finish}>Finish</Button>
 			</div>
+			{#if session && o}
+				<ShareSheet {session} {o} recording={$rec === 'recording'} nowMs={wallClock} />
+			{/if}
 		{:else if recovered}
 			<Card.Root>
 				<Card.Header>

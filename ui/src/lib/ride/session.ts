@@ -1,9 +1,9 @@
 // The ride screen's recorder, one per local store: it outlives the page, so leaving /ride mid-ride keeps recording,
 // and coming back shows the same ride rather than offering to resume it. It holds the wake lock, runs GPS on a route
-// ride and tells the shell (active.ts) while a ride is open.
+// ride, feeds the ride's live links (live.ts) and tells the shell (active.ts) while a ride is open.
 import { create } from '@bufbuild/protobuf';
 import type { Store } from '@hom3lab/tenant-kit-ui/offline';
-import { get } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { Units, type Profile } from '../gen/trackstand/v1/profile_pb';
 import { RideKind, RideSettingsSchema } from '../gen/trackstand/v1/rides_pb';
 import { rideActive } from './active';
@@ -11,8 +11,10 @@ import type { RideRow } from './chunks';
 import { browserAudio } from './cue-audio';
 import { createCueRunner } from './cue-runner';
 import { GpsSource } from './gps';
+import { endLive, startLive } from './live';
 import { createRecorder, type Recorder, type RecorderState } from './recorder';
 import { sensors } from './sensors/registry';
+import { liveLinks, sharesOf, type ShareRow } from './shares';
 import { holdWakeLock } from './wake';
 
 const now = () => performance.timeOrigin + performance.now();
@@ -28,7 +30,10 @@ export class RideSession {
 	readonly recorder: Recorder;
 	/** The spoken cues (design § 5): follow the recorder from `announceStart` or `resumeFrom` (which speak inside the tap) until the ride ends. */
 	readonly cues;
+	/** The open ride's links as this phone keeps them; reloadShares reads them again. */
+	readonly shares = writable<ShareRow[]>([]);
 	private releaseWake: (() => void) | undefined;
+	private stopLive: (() => void) | undefined;
 
 	constructor(readonly store: Store) {
 		const session = this;
@@ -77,8 +82,12 @@ export class RideSession {
 
 	async start(kind: RideKind): Promise<string> {
 		this.kind = kind;
+		// The recorder reports 'recording' before it hands back the id: the feed starts once the id is known.
+		this.rideId = undefined;
+		this.shares.set([]);
 		const id = await this.recorder.start(kind, '');
 		this.rideId = id;
+		this.feed(get(this.recorder.state));
 		return id;
 	}
 
@@ -86,7 +95,16 @@ export class RideSession {
 		this.kind = row.kind;
 		this.rideId = row.id;
 		this.cues.begin('Ride resumed');
-		return this.recorder.resumeFrom(row.id);
+		this.shares.set([]);
+		return this.recorder.resumeFrom(row.id).then(() => this.reloadShares());
+	}
+
+	/** Reads the open ride's links from the store again (after a mint, a revoke, or a revoke the server applied). */
+	async reloadShares(): Promise<void> {
+		const id = this.rideId;
+		if (id === undefined) return;
+		const rows = await sharesOf(this.store, id);
+		if (this.rideId === id) this.shares.set(rows);
 	}
 
 	/** The ride being recorded or paused on this page, if any: it must be finished before it is resent or deleted. */
@@ -98,6 +116,7 @@ export class RideSession {
 	private follow(s: RecorderState): void {
 		const open = s === 'recording' || s === 'paused';
 		rideActive.set(open);
+		this.feed(s);
 		if (open) {
 			this.releaseWake ??= holdWakeLock();
 			if (this.kind === RideKind.ROUTE) this.gps.start();
@@ -106,6 +125,21 @@ export class RideSession {
 			this.releaseWake = undefined;
 			this.gps.stop();
 		}
+	}
+
+	/** Snapshots go out only while recording; at finish the server is told, so the ride's links end. */
+	private feed(s: RecorderState): void {
+		const id = this.rideId;
+		if (s === 'recording' && id !== undefined) {
+			this.stopLive ??= startLive(id, this.recorder.figures, () => {
+				const live = liveLinks(get(this.shares), Date.now());
+				return live.length === 0 ? undefined : { location: live.some((r) => r.withLocation) };
+			});
+			return;
+		}
+		this.stopLive?.();
+		this.stopLive = undefined;
+		if (s === 'finished' && id !== undefined && get(this.shares).length > 0) endLive(id);
 	}
 }
 

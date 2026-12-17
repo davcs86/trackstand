@@ -45,18 +45,21 @@ export const finishRide = { procedure: `/${TrackstandService.typeName}/FinishRid
 
 export const sampleRange = (rideId: string) => IDBKeyRange.bound([rideId, 0], [rideId, Infinity]);
 
+/** A Timestamp of whole milliseconds: the monotonic clock's fractions would give fractional nanos, which no JSON parses. */
+const wholeMs = (ms: number) => timestampFromMs(Math.floor(ms));
+
 export function createRideMessage(row: RideRow) {
 	return create(CreateRideRequestSchema, {
 		id: row.id,
 		kind: row.kind,
-		startedAt: timestampFromMs(row.startedAt),
+		startedAt: wholeMs(row.startedAt),
 		settings: fromJson(RideSettingsSchema, row.settings),
 		name: row.name
 	});
 }
 
 export function finishRideMessage(rideId: string, chunkCount: number, endedAt: number) {
-	return create(FinishRideRequestSchema, { rideId, chunkCount, endedAt: timestampFromMs(endedAt) });
+	return create(FinishRideRequestSchema, { rideId, chunkCount, endedAt: wholeMs(endedAt) });
 }
 
 /** The AppendRideChunk for samples; throws when its outbox entry would pass the kit's 48 000-byte limit. */
