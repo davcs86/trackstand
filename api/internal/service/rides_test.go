@@ -699,3 +699,36 @@ func TestFinishAgainWithSameCountChangesNothing(t *testing.T) {
 		t.Fatalf("ride changed: %+v, was %+v", after, before)
 	}
 }
+
+// The history track leaves out fixes worse than 30 m, as the shared track does; a fix with no accuracy is drawn.
+func TestGetRideTrackLeavesOutRoughFixes(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-time.Hour))
+	if _, err := e.client.CreateRide(context.Background(), keyed(token, newID(t), r)); err != nil {
+		t.Fatal(err)
+	}
+	s := samples(0, 4)
+	s[0].Accuracy = proto.Float32(120) // a cold start's rough fix
+	s[1].Accuracy = proto.Float32(30)
+	s[2].Accuracy = proto.Float32(30.5)
+	_, err := e.client.AppendRideChunk(context.Background(), keyed(token, newID(t),
+		&apiv1.AppendRideChunkRequest{RideId: r.GetId(), Seq: 0, Samples: s}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := e.client.GetRide(context.Background(), as(token, &apiv1.GetRideRequest{RideId: r.GetId()}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []float64
+	for _, p := range res.Msg.GetTrack() {
+		got = append(got, p.GetLat())
+	}
+	if want := []float64{s[1].GetLat(), s[3].GetLat()}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("track lats %v, want %v (the 30 m fix and the one with no accuracy)", got, want)
+	}
+	if len(res.Msg.GetChart()) != 4 {
+		t.Fatalf("%d chart points, want all 4", len(res.Msg.GetChart()))
+	}
+}

@@ -174,7 +174,7 @@ func (s *Service) GetRide(ctx context.Context, req *connect.Request[apiv1.GetRid
 	res := &apiv1.GetRideResponse{Ride: row.Ride, Settings: row.Settings}
 	var fixes []*apiv1.Sample
 	for _, smp := range samples {
-		if smp.Lat != nil && smp.Lon != nil {
+		if smp.Lat != nil && smp.Lon != nil && (smp.Accuracy == nil || smp.GetAccuracy() <= track.MaxAccuracyM) {
 			fixes = append(fixes, smp)
 		}
 	}
