@@ -721,3 +721,52 @@ func TestAnonymousReachesOnlyGetSharedRide(t *testing.T) {
 		t.Fatalf("GetSharedRide without credentials: %v, want not_found", err)
 	}
 }
+
+// Once the server learns the ride finished, the stored snapshot keeps its figures for the grace period but not the
+// rider's position.
+func TestFinishForgetsLivePosition(t *testing.T) {
+	for _, how := range []string{"EndLive", "FinishRide"} {
+		t.Run(how, func(t *testing.T) {
+			e := newEnv(t)
+			_, token := e.signIn(t, "rider1", "rider")
+			r := newRide(t, time.Now().Add(-10*time.Minute))
+			chunks := e.record(t, token, r, 300)
+			link := e.mustMint(t, token, r, true)
+			if err := e.publish(token, r.GetId(), fix(400)); err != nil {
+				t.Fatal(err)
+			}
+			stored := func() *apiv1.Snapshot {
+				t.Helper()
+				var b []byte
+				if err := e.db.Reader().QueryRow(`SELECT snapshot FROM live WHERE ride_id = ?`, r.GetId()).Scan(&b); err != nil {
+					t.Fatal(err)
+				}
+				s := &apiv1.Snapshot{}
+				if err := proto.Unmarshal(b, s); err != nil {
+					t.Fatal(err)
+				}
+				return s
+			}
+			if s := stored(); s.Lat == nil || s.Lon == nil {
+				t.Fatal("test does not exercise the rule: no position stored while live")
+			}
+			if how == "EndLive" {
+				if _, err := e.client.EndLive(context.Background(), as(token, &apiv1.EndLiveRequest{RideId: r.GetId()})); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := e.finish(t, token, r.GetId(), chunks, time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			s := stored()
+			if s.Lat != nil || s.Lon != nil || s.Accuracy != nil {
+				t.Fatalf("stored snapshot after %s keeps a position: %v", how, s)
+			}
+			if s.GetHr() != 140 || s.GetRideTimeS() != 400 {
+				t.Fatalf("stored snapshot after %s lost its figures: %v", how, s)
+			}
+			if got := e.mustShared(t, link.GetToken()); got.GetSnapshot().GetHr() != 140 {
+				t.Fatalf("the link no longer shows the last figures: %v", got.GetSnapshot())
+			}
+		})
+	}
+}

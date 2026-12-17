@@ -113,11 +113,41 @@ func PublishLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, snap 
 	return nil
 }
 
-// EndLiveTx records that the caller's ride finished, keeping an earlier record.
+// EndLiveTx records that the caller's ride finished, keeping an earlier record, and forgets its live position.
 func EndLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, now time.Time) error {
 	res, err := tx.ExecContext(ctx, `UPDATE rides SET finish_known_at = COALESCE(finish_known_at, ?) WHERE id = ? AND user_id = ?`,
 		now.Unix(), rideID, userID)
-	return affectedOne("end live", res, err)
+	if err := affectedOne("end live", res, err); err != nil {
+		return err
+	}
+	return forgetLivePosition(ctx, tx, rideID)
+}
+
+// forgetLivePosition drops the position from the ride's stored snapshot, keeping its figures for the links' grace.
+func forgetLivePosition(ctx context.Context, tx *sql.Tx, rideID string) error {
+	var b []byte
+	err := tx.QueryRowContext(ctx, `SELECT snapshot FROM live WHERE ride_id = ?`, rideID).Scan(&b)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("store: forget live position: %w", err)
+	}
+	snap := &trackstandv1.Snapshot{}
+	if err := proto.Unmarshal(b, snap); err != nil {
+		return fmt.Errorf("store: forget live position: %w", err)
+	}
+	if snap.Lat == nil && snap.Lon == nil && snap.Accuracy == nil {
+		return nil
+	}
+	snap.Lat, snap.Lon, snap.Accuracy = nil, nil, nil
+	if b, err = marshal.Marshal(snap); err != nil {
+		return fmt.Errorf("store: forget live position: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE live SET snapshot = ? WHERE ride_id = ?`, b, rideID); err != nil {
+		return fmt.Errorf("store: forget live position: %w", err)
+	}
+	return nil
 }
 
 // SharedRide is what a live link shows of its ride.

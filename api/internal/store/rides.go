@@ -159,7 +159,8 @@ func AppendChunkTx(ctx context.Context, tx *sql.Tx, userID, rideID string, seq u
 
 // FinishRideTx finishes the caller's ride: its summary is computed from chunks 0..chunkCount-1 under the ride's
 // stored settings. finish_known_at keeps an earlier value (EndLive may have set it). Finishing a finished ride with
-// its stored chunk count changes nothing and returns the stored summary; another count is ErrRideFinished.
+// its stored chunk count changes nothing and returns the stored summary; another count is ErrRideFinished. Finishing
+// forgets the live snapshot's position.
 func FinishRideTx(ctx context.Context, tx *sql.Tx, userID, rideID string, chunkCount uint32, endedAt, now time.Time) (*trackstandv1.RideSummary, error) {
 	ride, err := ownRide(ctx, tx, userID, rideID)
 	if err != nil {
@@ -198,6 +199,9 @@ func FinishRideTx(ctx context.Context, tx *sql.Tx, userID, rideID string, chunkC
 		statusFinished, endedAt.Unix(), chunkCount, now.Unix(), sum.GetDistanceM(), sum.GetElapsedS(), sum.GetMovingS(), b,
 		rideID); err != nil {
 		return nil, fmt.Errorf("store: finish ride: %w", err)
+	}
+	if err := forgetLivePosition(ctx, tx, rideID); err != nil {
+		return nil, err
 	}
 	return sum, nil
 }
