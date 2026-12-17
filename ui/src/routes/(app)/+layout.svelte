@@ -12,7 +12,6 @@
 
 	const entries = $derived([
 		{ href: '/account', label: 'Account' },
-		{ href: '/account/tokens', label: 'Access tokens' },
 		...(data.canReadUsers
 			? [
 					{ href: '/admin/users', label: 'Users' },
@@ -26,7 +25,6 @@
 	// which the app's own routes may use.
 	const drawer = drawerRoutes(
 		import.meta.glob([
-			'./account/tokens/new/+page.svelte',
 			'./admin/users/new/+page.svelte',
 			'./admin/users/\\[id\\]/password/+page.svelte',
 			'./admin/users/\\[id\\]/relink/+page.svelte'

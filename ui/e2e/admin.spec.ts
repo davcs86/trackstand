@@ -135,7 +135,7 @@ test('without the permission there is no admin navigation and the pages answer 4
 	page
 }) => {
 	await signIn(page, member);
-	await expect(page.getByRole('link', { name: 'Access tokens' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Account', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Users', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Roles', exact: true })).toHaveCount(0);
 	for (const path of ['/admin/users', '/admin/roles']) {
