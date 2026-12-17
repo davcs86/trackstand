@@ -108,6 +108,12 @@ test('speedFrom: no speed (undefined) rather than a spike or a guess', () => {
 	expect(speedFrom(fix(0.0001, 1000, Number.NaN), prev)).toBeUndefined();
 	expect(speedFrom(fix(0.018, 1000), prev)).toBeUndefined(); // 2 km in 1 s
 	expect(speedFrom(fix(0.0001, 1000, 5, 40), prev)).toBeUndefined(); // supplied speed over 25 m/s
+	// The server refuses a sample whose speed is negative or not finite: one would strand the ride's upload.
+	expect(speedFrom(fix(0.0001, 1000, 5, -1), prev)).toBeUndefined();
+	expect(speedFrom(fix(0.0001, 1000, 5, -0.01), prev)).toBeUndefined();
+	expect(speedFrom(fix(0.0001, 1000, 5, Number.NaN), prev)).toBeUndefined();
+	expect(speedFrom(fix(0.0001, 1000, 5, Number.POSITIVE_INFINITY), prev)).toBeUndefined();
+	expect(speedFrom(fix(0.0001, 1000, 5, 25), prev)).toBe(25);
 	expect(speedFrom(fix(0.0001, 1000), undefined)).toBeUndefined(); // nothing to measure from
 	expect(speedFrom(fix(0.0001, 0), prev)).toBeUndefined(); // no elapsed time
 });

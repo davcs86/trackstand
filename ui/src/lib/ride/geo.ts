@@ -49,12 +49,13 @@ export class GpsDistance {
 
 /**
  * Speed in m/s, or undefined when the fix cannot support one: accuracy over the limit, a step over 25 m/s,
- * or nothing to measure from. The fix's own speed is used when supplied, else the positions of prev (the
- * GpsDistance baseline) and fix.
+ * a supplied speed outside 0 to 25 m/s (the server refuses a negative one), or nothing to measure from. The
+ * fix's own speed is used when supplied, else the positions of prev (the GpsDistance baseline) and fix.
  */
 export function speedFrom(fix: Fix, prev: Fix | undefined): number | undefined {
 	if (!isGood(fix)) return undefined;
-	if (fix.speed != null) return fix.speed <= MAX_STEP_SPEED_MS ? fix.speed : undefined;
+	if (fix.speed != null)
+		return Number.isFinite(fix.speed) && fix.speed >= 0 && fix.speed <= MAX_STEP_SPEED_MS ? fix.speed : undefined;
 	if (!prev) return undefined;
 	const dt = (fix.t - prev.t) / 1000;
 	if (dt <= 0) return undefined;
