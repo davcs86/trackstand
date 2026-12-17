@@ -120,6 +120,7 @@ export async function seconds(page: Page, n: number) {
 export type DeviceSample = { rideId: string; i: number; seq?: number; sample: { tMs?: number; gap?: boolean; distance?: number } };
 export type DeviceRide = { id: string; state: string; chunkCount?: number; summary?: { distanceM?: number; elapsedS?: number } };
 export type DeviceEntry = { method: string; state: string; group?: string; userId: string };
+export type DeviceShare = { id: string; rideId: string };
 
 /** What this device holds for the person whose database name is given, or for the one person when there is one. */
 export const onDevice = (page: Page, userId?: string) =>
@@ -140,13 +141,36 @@ export const onDevice = (page: Page, userId?: string) =>
 					get.onerror = () => reject(get.error);
 				});
 			try {
-				return { rides: await all('rides'), samples: await all('samples'), entries: await all('__outbox') };
+				return {
+					rides: await all('rides'),
+					samples: await all('samples'),
+					entries: await all('__outbox'),
+					shares: await all('shares')
+				};
 			} finally {
 				db.close();
 			}
 		},
 		{ prefix: 'tk:trackstand:u:', userId }
-	) as Promise<{ rides: DeviceRide[]; samples: DeviceSample[]; entries: DeviceEntry[] }>;
+	) as Promise<{ rides: DeviceRide[]; samples: DeviceSample[]; entries: DeviceEntry[]; shares: DeviceShare[] }>;
+
+/** Puts a row in the one person's local shares collection, as a mint on the ride screen keeps it. */
+export const keepShare = (page: Page, row: DeviceShare & { withLocation: boolean; expiresAt: number }) =>
+	page.evaluate(async (row) => {
+		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const open = indexedDB.open(name);
+			open.onsuccess = () => resolve(open.result);
+			open.onerror = () => reject(open.error);
+		});
+		await new Promise<void>((resolve, reject) => {
+			const tx = db.transaction('shares', 'readwrite');
+			tx.objectStore('shares').put(row);
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => reject(tx.error);
+		});
+		db.close();
+	}, row);
 
 /** The procedure's method name, from an outbox entry. */
 export const methodOf = (e: DeviceEntry) => e.method.split('/').at(-1);

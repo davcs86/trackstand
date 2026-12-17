@@ -8,6 +8,7 @@ import { origin, ownAddress, signIn } from './env';
 import {
 	fakeSensors,
 	finishedRides,
+	keepShare,
 	makeRider,
 	methodOf,
 	newRider,
@@ -217,7 +218,7 @@ test('a refused FinishRide shows "Not uploaded", and "Send again" uploads the ri
 	expect(recent.rides.filter((r) => r.id === rides[0].id)).toHaveLength(1);
 });
 
-test('"Delete from this phone" asks first, then removes the ride and its entries', async ({ page, context }) => {
+test('"Delete from this phone" asks first, then removes the ride, its entries and its links', async ({ page, context }) => {
 	await fakeSensors(context, FAKES);
 	await page.clock.install();
 	await openRide(page);
@@ -227,6 +228,8 @@ test('"Delete from this phone" asks first, then removes the ride and its entries
 	await page.getByRole('button', { name: 'Finish', exact: true }).click();
 	await expect(page.getByText(SAVED)).toBeVisible();
 	const rideId = (await onDevice(page)).rides.find((r) => r.state === 'finished')!.id;
+	await keepShare(page, { id: 'share-of-deleted', rideId, withLocation: true, expiresAt: Date.now() + 3600_000 });
+	await keepShare(page, { id: 'share-of-other', rideId: 'other-ride', withLocation: false, expiresAt: Date.now() + 3600_000 });
 	await refuseCreateRide(page);
 	await context.setOffline(false);
 	await expect(status(page, /not accepted$/)).toBeVisible({ timeout: 15_000 });
@@ -242,6 +245,7 @@ test('"Delete from this phone" asks first, then removes the ride and its entries
 	expect(held.rides.map((r) => r.id)).not.toContain(rideId);
 	expect(held.samples).toEqual([]);
 	expect(held.entries).toEqual([]);
+	expect(held.shares.map((r) => r.id)).toEqual(['share-of-other']);
 });
 
 test('the phone keeps the 20 newest summaries the server lists', async ({ page }) => {

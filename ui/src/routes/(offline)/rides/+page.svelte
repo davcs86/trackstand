@@ -14,6 +14,7 @@
 	import { isUploaded, pruneFinished, resend, sampleRange, type RideRow, type SampleRow } from '../../../lib/ride/chunks.js';
 	import { keptProfile } from '../../../lib/ride/profile-sync.js';
 	import { rideSession } from '../../../lib/ride/session.js';
+	import { sharesOf } from '../../../lib/ride/shares.js';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
 
 	// What this phone holds (design § 6): rides not uploaded yet, with "Send again" and "Delete from this phone" once
@@ -144,9 +145,11 @@
 		failure = undefined;
 		try {
 			const samples = await o.store.list<SampleRow>('samples', { range: sampleRange(row.id) });
+			const shares = await sharesOf(o.store, row.id);
 			await o.store.discard({ group: row.id });
 			await o.store.write((tx) => {
 				for (const s of samples) tx.delete('samples', [s.rideId, s.i]);
+				for (const s of shares) tx.delete('shares', s.id);
 				tx.delete('rides', row.id);
 			});
 			await load(o);
