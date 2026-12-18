@@ -15,6 +15,10 @@
 	let errors = $state<Partial<Record<Action, string>>>({});
 	let unlinked = $state(false);
 
+	// Shown when no one is added here: the directory's groups, as the platform names them from the roles.
+	const directoryNote =
+		'People are added in the directory: put them in the group trackstand and in the group trackstand-<role> of each role they need. Their account appears here after their first sign-in.';
+
 	const answer = $derived(
 		form?.action === 'disable' || form?.action === 'enable' ? form : undefined
 	);
@@ -63,6 +67,7 @@ sheet too (relinkHref); Unlink single sign-on asks first, in a dialog or on this
 	users={data.users}
 	roles={data.roles}
 	localAccounts={data.localAccounts}
+	{directoryNote}
 	{busy}
 	lockedOut={lockedOut || answer?.lockedOut === true || unlinkAnswer?.lockedOut === true}
 	disableError={errors.disable ?? (answer?.action === 'disable' ? answer.message : undefined)}
