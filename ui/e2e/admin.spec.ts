@@ -143,6 +143,18 @@ test('without the permission there is no admin navigation and the pages answer 4
 	}
 });
 
+test('the users page says where people are added only when it cannot add them', async ({ page }) => {
+	await signIn(page, person);
+	const skip = await adminSkipReason(page);
+	test.skip(skip !== undefined, skip);
+	await page.goto('/admin/users');
+	await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible();
+	const note = page.getByText('People are added in the directory');
+	// Passwords are offered (AUTH_MODE local or both): Add user, and no sentence.
+	await expect(page.getByRole('link', { name: 'Add user' })).toBeVisible();
+	await expect(note).toHaveCount(0);
+});
+
 test('an administrator changes and unlinks a user\'s single sign-on, with JavaScript and without', async ({
 	page,
 	browser

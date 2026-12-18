@@ -26,12 +26,6 @@
 </script>
 
 <AppShell {appName} {entries} {drawer} onSignOut={sync?.signOut}>
-	<!-- The kit's phone header row does not wrap: the name shrinks beside the sync status. Remove when the kit wraps it. -->
-	{#snippet header()}
-		<a href="/" class="flex min-h-11 min-w-0 items-center text-base font-bold [overflow-wrap:anywhere] md:hidden">
-			{appName}
-		</a>
-	{/snippet}
 	{#snippet actions()}
 		<!-- A sign-in would leave the ride screen (design § 3 "Session"): while a ride is open it waits. -->
 		{#if sync}
