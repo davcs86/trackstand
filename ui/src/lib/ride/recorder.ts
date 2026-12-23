@@ -1,6 +1,6 @@
 // The ride recorder (design § 3): one sample a second from the sensors and GPS, kept in the local store, sealed into
 // 60-sample chunks queued in the outbox, recoverable after a crash. Every write is one store.write built beforehand.
-import { create, fromJson, toJson } from '@bufbuild/protobuf';
+import { create, toJson } from '@bufbuild/protobuf';
 import { OfflineError, type Store, type WriteTx } from '@hom3lab/tenant-kit-ui/offline';
 import { get, writable, type Readable } from 'svelte/store';
 import {
@@ -19,7 +19,8 @@ import {
 	createRideMessage,
 	finishRide,
 	finishRideMessage,
-	loadRide,
+	openRide,
+	parseRide,
 	pruneFinished,
 	sealChunk,
 	type RideRow,
@@ -288,19 +289,17 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	}
 
 	async function load(id: string): Promise<void> {
-		const found = await loadRide(store, id);
-		if (!found) throw new Error(`no ride ${id} on this phone`);
+		const found = await parseRide(store, id);
 		if (found.row.state === 'finished') throw new RideTaken(`ride ${id} is finished`);
 		reset();
 		ride = found.row;
-		settings = fromJson(RideSettingsSchema, found.row.settings);
-		for (const r of found.samples) {
-			const sample = fromJson(SampleSchema, r.sample);
+		settings = found.settings;
+		for (const { i, seq, sample } of found.samples) {
 			samples.push(sample);
-			if (r.seq === undefined) unsealed.push({ i: r.i, sample });
-			else nextSeq = Math.max(nextSeq, r.seq + 1);
+			if (seq === undefined) unsealed.push({ i, sample });
+			else nextSeq = Math.max(nextSeq, seq + 1);
 			if (sample.distance !== undefined) distance = sample.distance;
-			nextI = r.i + 1;
+			nextI = i + 1;
 		}
 	}
 
@@ -358,10 +357,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			await finishAt(deps.now());
 		},
 
-		async recoverable() {
-			const open = (await store.list<RideRow>('rides')).filter((r) => r.state === 'recording' || r.state === 'paused');
-			return open.sort((a, b) => b.startedAt - a.startedAt)[0];
-		},
+		recoverable: () => openRide(store),
 
 		async check() {
 			if (busy || !ride || closed() || current() === 'store_lost') return;

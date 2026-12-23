@@ -11,11 +11,11 @@
 		type RideSummary
 	} from '../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { offline, type Offline } from '../../../lib/offline/client.js';
-	import { isUploaded, pruneFinished, resend, sampleRange, type RideRow, type SampleRow } from '../../../lib/ride/chunks.js';
+	import { isUploaded, pruneFinished, resend, type RideRow } from '../../../lib/ride/chunks.js';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
 	import { keptProfile } from '../../../lib/ride/profile-sync.js';
 	import { rideSession } from '../../../lib/ride/session.js';
-	import { sharesOf } from '../../../lib/ride/shares.js';
+	import { deleteRide } from '../../../lib/ride/shares.js';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
 
 	// What this phone holds (design § 6): rides not uploaded yet, with "Send again" and "Delete from this phone" once
@@ -168,23 +168,14 @@
 		}
 	}
 
-	async function deleteRide() {
+	async function deleteChosen() {
 		const row = deleting;
 		if (!o || !row || busy) return;
 		const { store } = o;
 		busy = true;
 		failure = undefined;
 		try {
-			await change(o, row, async () => {
-				const samples = await store.list<SampleRow>('samples', { range: sampleRange(row.id) });
-				const shares = await sharesOf(store, row.id);
-				await store.discard({ group: row.id });
-				await store.write((tx) => {
-					for (const s of samples) tx.delete('samples', [s.rideId, s.i]);
-					for (const s of shares) tx.delete('shares', s.id);
-					tx.delete('rides', row.id);
-				});
-			});
+			await change(o, row, () => deleteRide(store, row.id));
 		} catch {
 			failure = STORAGE;
 		} finally {
@@ -297,7 +288,7 @@
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
-			<Button variant="destructive" disabled={busy} onclick={deleteRide}>Delete from this phone</Button>
+			<Button variant="destructive" disabled={busy} onclick={deleteChosen}>Delete from this phone</Button>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

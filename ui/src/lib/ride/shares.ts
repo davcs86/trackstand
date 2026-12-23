@@ -10,7 +10,7 @@ import {
 	RevokeShareRequestSchema
 } from '../gen/trackstand/v1/shares_pb';
 import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb';
-import { createRideMessage, type RideRow } from './chunks';
+import { createRideMessage, sampleRange, type RideRow, type SampleRow } from './chunks';
 
 /** expiresAt: epoch ms. revoked: the revoke is queued; the row goes once the server has applied it. */
 export type ShareRow = { id: string; rideId: string; withLocation: boolean; expiresAt: number; revoked?: boolean };
@@ -24,6 +24,18 @@ export const liveLinks = (rows: readonly ShareRow[], nowMs: number) => rows.filt
 
 export const sharesOf = (store: Store, rideId: string) =>
 	store.list<ShareRow>('shares', { index: 'rideId', range: IDBKeyRange.only(rideId) });
+
+/** Takes a ride off this phone for good: its row, its samples, its links and whatever of it waits to be sent. */
+export async function deleteRide(store: Store, rideId: string): Promise<void> {
+	const samples = await store.list<SampleRow>('samples', { range: sampleRange(rideId) });
+	const shares = await sharesOf(store, rideId);
+	await store.discard({ group: rideId });
+	await store.write((tx) => {
+		for (const s of samples) tx.delete('samples', [s.rideId, s.i]);
+		for (const s of shares) tx.delete('shares', s.id);
+		tx.delete('rides', rideId);
+	});
+}
 
 export type Minted = { row: ShareRow; token: string };
 /** refused: the server would not make a link for this ride (5 live already, or it has finished); failed: no answer. */

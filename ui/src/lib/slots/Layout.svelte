@@ -1,8 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { AppShell, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
-	import type { Sync } from '../offline/client.js';
+	import { AlertDialog, AppShell, Button, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
+	import { offline, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
+	import { ELSEWHERE, rideLock } from '../ride/lock.js';
+	import { deleteRide } from '../ride/shares.js';
+	import { unfinishedRide, type Unfinished } from '../ride/sign-out.js';
 
 	// The shell around every signed-in page (routes/(app)), drawn by the kit's layout. It is handed the app's name, the
 	// navigation (the kit's entries, then lib/nav.ts), the kit's pages a data-drawer link opens in a sheet, and the
@@ -23,9 +26,54 @@
 		sync?: Sync;
 		children: Snippet;
 	} = $props();
+
+	/** The ride a sign-out would delete: open on this page, or as unfinishedRide finds it. */
+	let ride = $state<{ why: 'here' } | Unfinished>({ why: 'here' });
+	let asking = $state(false);
+	let deleting = $state(false);
+
+	const sentences = {
+		here: 'This ride is not finished yet. Finish it, then sign out.',
+		left: 'A ride on this phone was not finished. Finish it, then sign out.',
+		elsewhere: ELSEWHERE,
+		unreadable: 'If you sign out, it is deleted from this phone.'
+	};
+
+	/** The signed-in person's store, or none: a store that cannot be opened asks nothing. */
+	async function opened() {
+		const o = await offline().catch(() => undefined);
+		return o === undefined || 'reason' in o ? undefined : o;
+	}
+
+	async function signOut() {
+		let found: typeof ride | undefined = { why: 'here' };
+		if (!$rideActive) {
+			const o = await opened();
+			found = o && (await unfinishedRide(o.store, rideLock(o.identity.userId)));
+		}
+		if (!found) return sync?.signOut();
+		ride = found;
+		asking = true;
+	}
+
+	async function deleteAndSignOut() {
+		if (ride.why !== 'unreadable' || deleting) return;
+		const { id } = ride;
+		deleting = true;
+		try {
+			const o = await opened();
+			if (o) await deleteRide(o.store, id);
+		} catch {
+			// A store that refuses the delete keeps everything, as the kit's sign-out does.
+			asking = deleting = false;
+			return sync?.signOut();
+		}
+		asking = deleting = false;
+		await signOut();
+	}
 </script>
 
-<AppShell {appName} {entries} {drawer} onSignOut={sync?.signOut}>
+<AppShell {appName} {entries} {drawer} onSignOut={sync ? signOut : undefined}>
 	{#snippet actions()}
 		<!-- A sign-in would leave the ride screen (design § 3 "Session"): while a ride is open it waits. -->
 		{#if sync}
@@ -38,3 +86,22 @@
 	{/snippet}
 	{@render children()}
 </AppShell>
+
+<AlertDialog.Root bind:open={asking}>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>
+				{ride.why === 'unreadable' ? 'This ride can’t be finished.' : 'Finish your ride first'}
+			</AlertDialog.Title>
+			<AlertDialog.Description>{sentences[ride.why]}</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+			{#if ride.why === 'unreadable'}
+				<Button variant="destructive" disabled={deleting} onclick={deleteAndSignOut}>Delete it and sign out</Button>
+			{:else if ride.why !== 'elsewhere'}
+				<Button href="/ride" onclick={() => (asking = false)}>Go to the ride</Button>
+			{/if}
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>

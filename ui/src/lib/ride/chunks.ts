@@ -10,6 +10,7 @@ import {
 	SampleSchema,
 	type AppendRideChunkRequest,
 	type RideKind,
+	type RideSettings,
 	type Sample
 } from '../gen/trackstand/v1/rides_pb';
 import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb';
@@ -78,6 +79,25 @@ export async function loadRide(store: Store, rideId: string): Promise<{ row: Rid
 	const row = await store.read<RideRow>('rides', rideId);
 	if (!row) return undefined;
 	return { row, samples: await store.list<SampleRow>('samples', { range: sampleRange(rideId) }) };
+}
+
+export type OpenRide = { row: RideRow; settings: RideSettings; samples: { i: number; seq?: number; sample: Sample }[] };
+
+/** The ride as the recorder takes it up again; rejects when what is stored of it cannot be read. */
+export async function parseRide(store: Store, rideId: string): Promise<OpenRide> {
+	const found = await loadRide(store, rideId);
+	if (!found) throw new Error(`no ride ${rideId} on this phone`);
+	return {
+		row: found.row,
+		settings: fromJson(RideSettingsSchema, found.row.settings),
+		samples: found.samples.map((r) => ({ i: r.i, seq: r.seq, sample: fromJson(SampleSchema, r.sample) }))
+	};
+}
+
+/** The ride left recording or paused on this phone, if any (the newest). */
+export async function openRide(store: Store): Promise<RideRow | undefined> {
+	const open = (await store.list<RideRow>('rides')).filter((r) => r.state === 'recording' || r.state === 'paused');
+	return open.sort((a, b) => b.startedAt - a.startedAt)[0];
 }
 
 /** The sealed samples' chunks, by their stored seq: the same messages the recorder sealed. */
