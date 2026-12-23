@@ -14,6 +14,7 @@
 
 	let row = $state.raw<RideRow>();
 	let sent = $state<'waiting' | 'uploaded' | 'refused'>('waiting');
+	const status = $derived(o.outbox.status);
 	const summary = $derived(
 		row?.summary === undefined ? undefined : fromJson(RideSummarySchema, row.summary, { ignoreUnknownFields: true })
 	);
@@ -37,6 +38,9 @@
 			<Card.Description>
 				{#if sent === 'uploaded'}
 					Uploaded
+				{:else if sent === 'waiting' && $status.state === 'sign_in'}
+					Saved on this phone.
+					<a href="/login?next=%2Frides" class="font-semibold underline">Sign in to sync</a>
 				{:else}
 					{sent === 'refused' ? 'Not uploaded.' : "Saved on this phone. It will be sent when you're back online."}
 					<a href="/rides" class="font-semibold underline">On this phone</a>

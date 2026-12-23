@@ -302,6 +302,29 @@ test('a session that ends mid-ride defers the sign-in, and the ride goes on reco
 	await expect(heading(page, 'Recording')).toBeVisible();
 });
 
+test('a ride finished once the session has ended, online: its card asks to sign in, not to wait for the signal', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await page.clock.install();
+	await openRide(page);
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect(status(page, 'Synced')).toBeVisible();
+	await seconds(page, 3);
+	await signOut(page.request);
+	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Finish', exact: true }).click();
+	const saved = page.locator('p').filter({ hasText: 'Saved on this phone.' });
+	const signInLink = saved.getByRole('link', { name: 'Sign in to sync' });
+	await expect(signInLink).toHaveAttribute('href', '/login?next=%2Frides');
+	await expect(page.getByText(SAVED)).toHaveCount(0);
+	await signInLink.click();
+	await page.getByLabel('Username').fill(rider.username);
+	await page.getByLabel('Password').fill(rider.password);
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(heading(page, 'On this phone')).toBeVisible();
+	await expect(page.getByText('Every ride on this phone is uploaded.')).toBeVisible({ timeout: 15_000 });
+});
+
 for (const theme of ['light', 'dark'] as const) {
 	test.describe(`${theme} theme`, () => {
 		test.use({ colorScheme: theme });
