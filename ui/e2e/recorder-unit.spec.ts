@@ -389,6 +389,15 @@ test('"Send again" cut off at either step leaves the whole ride in the outbox', 
 	}
 });
 
+test('finish does not wait for the clean-up of older rides', async () => {
+	const { store, clock, rec } = setup({ sensors: [] });
+	await rec.start(RideKind.STATIC, '');
+	await clock.advance(3_000);
+	store.list = () => new Promise(() => undefined);
+	await rec.finish();
+	expect(stateOf(rec)).toBe('finished');
+});
+
 test('a storage_unavailable write moves to store_lost, stops ticking, and keeps what was written for recovery', async () => {
 	const wheel = new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 100_000, revsPerS: 3, part: 'wheel' }));
 	const { store, clock, rec } = setup({ sensors: [wheel] });

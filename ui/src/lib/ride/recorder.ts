@@ -315,7 +315,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		state.set('finished');
 		deps.lock.release();
 		// Housekeeping only: the next finish tries again.
-		await pruneFinished(store).catch(() => undefined);
+		void pruneFinished(store).catch(() => undefined);
 	}
 
 	const closed = () => current() === 'idle' || current() === 'finished';
