@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishRide, makeRider, newRider, onDevice, refuseCreateRide, status, workerActive } from './ride';
+import { fakeSensors, finishRide, freeStore, hearSpeech, holdStore, makeRider, newRider, onDevice, refuseCreateRide, said, status, workerActive } from './ride';
 
 // Two tabs of one browser and one ride: only the tab that records it may finish it, until that tab lets go.
 test.describe.configure({ mode: 'serial' });
@@ -16,7 +16,7 @@ test.beforeAll(async ({ browser }) => {
 
 const ELSEWHERE = 'This ride is being recorded in another tab.';
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const button = (scope: Page | Locator, name: string) => scope.getByRole('button', { name, exact: true });
 const lockName = (page: Page) =>
 	page.evaluate(async () => ((await navigator.locks.query()).held ?? []).filter((l) => l.name!.includes(':ride:')).length);
 
@@ -24,6 +24,10 @@ async function openRide(page: Page) {
 	await page.goto('/ride');
 	await expect(heading(page, 'Ride')).toBeVisible();
 }
+
+/** In the same document: a ride recorded in it goes on. */
+const goTo = (page: Page, name: string) =>
+	page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name, exact: true }).click();
 
 async function offersNothing(page: Page) {
 	await expect(page.getByText(ELSEWHERE)).toBeVisible();
@@ -53,19 +57,7 @@ test('a second tab offers nothing while the first one records or pauses, and the
 	await second.waitForTimeout(1500);
 	await offersNothing(second);
 
-	// On this phone, with a part the server refused.
-	await context.setOffline(true);
-	await button(page, 'Resume').click();
-	await refuseCreateRide(page);
-	await button(page, 'Pause').click();
-	await context.setOffline(false);
-	await second.goto('/rides');
-	await expect(second.getByText('On this phone only · Paused')).toBeVisible();
-	await expect(button(second, 'Delete from this phone')).toHaveCount(0);
-
 	// The tab that records it closes: the ride is one left open now.
-	await openRide(second);
-	await offersNothing(second);
 	await page.close();
 	await expect(second.getByText('A ride on this phone was not finished')).toBeVisible();
 	await expect(second.getByText(ELSEWHERE)).toHaveCount(0);
@@ -97,9 +89,18 @@ test('On this phone keeps Send again and Delete from the ride another tab record
 
 	const second = await context.newPage();
 	await second.goto('/rides');
-	await expect(second.getByText('Not uploaded · Recording')).toBeVisible();
-	await expect(second.getByText(ELSEWHERE)).toBeVisible();
-	for (const name of ['Send again', 'Delete from this phone']) await expect(button(second, name)).toHaveCount(0);
+	const refused = async (state: string) => {
+		await expect(second.getByText(`Not uploaded · ${state}`)).toBeVisible();
+		await expect(second.getByText(ELSEWHERE)).toBeVisible();
+		for (const name of ['Send again', 'Delete from this phone']) await expect(button(second, name)).toHaveCount(0);
+	};
+	await refused('Recording');
+	await button(page, 'Pause').click();
+	await expect(heading(page, 'Paused')).toBeVisible();
+	await second.reload();
+	await refused('Paused');
+	await button(page, 'Resume').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
 
 	// The tab crashes: nobody records the ride, and both are offered.
 	const { rides } = await onDevice(second);
@@ -142,4 +143,59 @@ test('a paused ride lets go once this tab\'s storage is lost', async ({ page, co
 	await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'On this phone' }).first().click();
 	await expect(page.getByText('This app was updated in another tab.')).toBeVisible();
 	await expect.poll(() => lockName(second)).toBe(0);
+});
+
+test('a ride resumed on the tab that is still sending it again keeps its lock', async ({ page, context }) => {
+	await fakeSensors(context, { wheelRevsPerS: 4 });
+	await signIn(page, rider);
+	await workerActive(page);
+	await openRide(page);
+	await context.setOffline(true);
+	await button(page, 'Start').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await refuseCreateRide(page);
+	await page.goto('/rides');
+	await context.setOffline(false);
+	await expect(button(page, 'Send again')).toBeVisible({ timeout: 15_000 });
+	await holdStore(page, '__outbox');
+	await button(page, 'Send again').click();
+	await expect.poll(() => lockName(page)).toBe(1);
+	// Without the server's settings the ride screen opens without the outbox.
+	await context.route('**/api/profile', (route) => route.abort());
+	await goTo(page, 'Ride');
+	await expect(heading(page, 'Ride')).toBeVisible();
+	await offersNothing(page);
+	// The page is the same one: it still sends.
+	expect(await lockName(page)).toBe(1);
+	await freeStore(page);
+	await button(page, 'Resume').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	const second = await context.newPage();
+	await openRide(second);
+	await offersNothing(second);
+	expect(await lockName(second)).toBe(1);
+	await finishRide(page);
+});
+
+test('sending another ride again leaves the ride recorded in this tab to this tab', async ({ page, context }) => {
+	await fakeSensors(context, { wheelRevsPerS: 4 });
+	await signIn(page, rider);
+	await workerActive(page);
+	await openRide(page);
+	await context.setOffline(true);
+	await button(page, 'Start').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await refuseCreateRide(page);
+	await finishRide(page);
+	await context.setOffline(false);
+	await expect(page.getByText('Not uploaded.')).toBeVisible({ timeout: 15_000 });
+	await button(page, 'Start a new ride').click();
+	await button(page, 'Start').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await goTo(page, 'On this phone');
+	await button(page.getByRole('listitem').filter({ hasText: 'Not uploaded · Finished' }), 'Send again').click();
+	await expect(page.getByText('Not uploaded · Finished')).toHaveCount(0, { timeout: 15_000 });
+	await goTo(page, 'Ride');
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await finishRide(page);
 });

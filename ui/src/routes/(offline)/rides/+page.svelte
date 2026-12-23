@@ -13,7 +13,7 @@
 	import { offline, type Offline } from '../../../lib/offline/client.js';
 	import { isStranded, isUploaded, pruneFinished, resend, type RideRow } from '../../../lib/ride/chunks.js';
 	import { kindWord } from '../../../lib/ride/history.js';
-	import { ELSEWHERE } from '../../../lib/ride/lock.js';
+	import { ELSEWHERE, rideLock, type RideLock } from '../../../lib/ride/lock.js';
 	import { keptProfile } from '../../../lib/ride/profile-sync.js';
 	import { rideSession } from '../../../lib/ride/session.js';
 	import { deleteRide } from '../../../lib/ride/shares.js';
@@ -33,7 +33,8 @@
 	type Pending = { row: RideRow; failed: boolean; open: boolean; elsewhere: boolean };
 	type Done = { id: string; name: string; kind: RideKind; startedAt: number; summary?: RideSummary };
 
-	let o = $state<Offline>();
+	// Raw: rideSession tells stores apart by identity, and a proxy of this one would begin another session.
+	let o = $state.raw<Offline>();
 	let ready = $state(false);
 	let pending = $state<Pending[]>([]);
 	let done = $state<Done[]>([]);
@@ -44,6 +45,12 @@
 	let askDelete = $state(false);
 	/** Whether another tab held the ride lock at the last load. */
 	let held = false;
+	/** This page's own hold on the lock while it changes a ride left open. The session's hold is its ride's alone. */
+	let mine: RideLock | undefined;
+
+	/** A hold of this page's own is not another tab's. */
+	const heldElsewhere = async (opened: Offline) =>
+		(await rideSession(opened).lock.elsewhere()) && ((await mine?.elsewhere()) ?? true);
 
 	/** Finished rides from the server not held here are kept as summaries: the newest 20 stay (chunks.ts pruneFinished). */
 	async function refreshFromServer(opened: Offline): Promise<void> {
@@ -89,7 +96,7 @@
 		const session = rideSession(opened);
 		const open = session.openRide();
 		// A ride being recorded is always the newest one left open.
-		held = await session.lock.elsewhere();
+		held = await heldElsewhere(opened);
 		const elsewhere = held ? rows.find((r) => r.state !== 'finished')?.id : undefined;
 		const nextPending: Pending[] = [];
 		const nextDone: Done[] = [];
@@ -136,7 +143,7 @@
 				const stops = [opened.outbox.status.subscribe(reload), rideSession(opened).recorder.state.subscribe(reload)];
 				// Nothing tells this tab that another one began or ended a ride: it asks.
 				const watch = setInterval(async () => {
-					if ((await rideSession(opened).lock.elsewhere()) !== held) reload();
+					if ((await heldElsewhere(opened)) !== held) reload();
 				}, 1000);
 				unsubscribe = () => {
 					clearInterval(watch);
@@ -151,15 +158,15 @@
 		};
 	});
 
-	/** Runs `fn` on a ride no tab records: one left open keeps its lock meanwhile, so that no tab resumes it. */
+	/** Runs `fn` on a ride no tab records: one left open is locked meanwhile, so that no tab, this one too, resumes it. */
 	async function change(opened: Offline, row: RideRow, fn: () => Promise<void>) {
-		const session = rideSession(opened);
-		const guard = row.state !== 'finished' && session.openRide() === undefined;
-		if (guard && !(await session.lock.take())) return load(opened);
+		const guard = row.state !== 'finished' && rideSession(opened).openRide() === undefined;
+		mine = guard ? rideLock(opened.identity.userId) : undefined;
+		if (mine && !(await mine.take())) return load(opened);
 		try {
 			await fn();
 		} finally {
-			if (guard) session.lock.release();
+			mine?.release();
 		}
 		await load(opened);
 	}
