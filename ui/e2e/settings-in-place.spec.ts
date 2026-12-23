@@ -135,6 +135,25 @@ test('changing units converts the distance cue, unless its field holds something
 	expect(await same(page)).toBe(true);
 });
 
+for (const javaScriptEnabled of [true, false])
+	test(`Enter in a heart-rate field saves what is typed, ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, async ({ browser }) => {
+		const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS, javaScriptEnabled });
+		const page = await context.newPage();
+		await signIn(page, rider);
+		if (javaScriptEnabled) await openForm(page, '/settings');
+		else await page.goto('/settings');
+		const zone3 = page.getByLabel('Zone 3 starts at (bpm)');
+		const typed = javaScriptEnabled ? '141' : '142';
+		await zone3.fill(typed);
+		await zone3.press('Enter');
+		if (javaScriptEnabled) await expect(toast(page, 'Heart rate saved')).toBeVisible();
+		else await expect(card(page, 'heart').getByText('Saved.')).toBeVisible();
+		await expect(zone3).toHaveValue(typed);
+		await page.goto('/settings');
+		await expect(zone3).toHaveValue(typed);
+		await context.close();
+	});
+
 test('Sharing privacy is sent in place too, with its answers in the card', async ({ page, context }) => {
 	await open(page, rider, '/account');
 	await page.getByLabel('A new link lasts (hours)').fill('25');

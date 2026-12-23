@@ -78,6 +78,8 @@
 		fields={{ max_hr: 'Maximum heart rate', ...Object.fromEntries(ZONES.map((z) => [`zone_floor_${z}`, `Zone ${z}`])) }}
 	>
 		{#snippet children(card, errors)}
+			<!-- Enter presses a form's first submit button, so Save comes first too; it is rendered, as Safari asks. -->
+			<button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Save</button>
 			<Field id="max_hr" label="Maximum heart rate (bpm)" error={errors.max_hr}>
 				{#snippet children(control)}
 					<Input {...control} name="max_hr" inputmode="numeric" autocomplete="off" value={card.value('max_hr', data.maxHr)} />
