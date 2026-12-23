@@ -6,27 +6,34 @@
 	import TrackMap from '../../lib/components/TrackMap.svelte';
 	import { kindWord } from '../../lib/ride/history.js';
 	import { formatDistance, formatDuration, formatSpeed } from '../../lib/ride/units.js';
+	import { updatedAgo } from '../../lib/ride/when.js';
 
 	// A ride in progress as its link shows it (design § 9): the rider's name, the latest figures, and with location the
 	// visible stretch of the track. It refreshes every 5 s by this script, and every 15 s by the <noscript> meta refresh
 	// without it. A refresh that fails keeps what is shown and the next one tries again; only a link that has ended
-	// (404) turns the page into the 404 page. Ages are measured on the server's clock (an offset taken at each read),
-	// so a viewer's wrong clock cannot fake "No signal". The server renders times in UTC; with the script, the viewer's.
+	// (404) turns the page into the 404 page. Ages are measured on the server's clock (an offset taken at each read), and
+	// "No signal" only from an answer, so neither a viewer's wrong clock nor their lost connection can fake it. The
+	// server renders times in UTC; with the script, the viewer's.
 	let { data } = $props();
 
 	const REFETCH_MS = 5_000;
 	const NO_SIGNAL_MS = 30_000;
+	// One refresh lost on the way is not worth a sentence.
+	const FAILED_REFRESHES = 2;
 
 	let view = $state(untrack(() => data));
 	// Server time minus the viewer's clock; 0 until the script runs, so the first render matches the server's.
 	let skew = $state(0);
 	let now = $state(untrack(() => data.renderedAt));
 	let timeZone = $state<string | undefined>('UTC');
+	let offline = $state(false);
+	let failed = $state(0);
 
 	// A new load (a navigation, or the 404 check below) replaces what the refresh kept.
 	$effect(() => {
 		view = data;
 		skew = data.renderedAt - Date.now();
+		failed = 0;
 	});
 
 	let asking = false;
@@ -40,9 +47,11 @@
 				const next = (await res.json()) as Omit<typeof data, 'refreshS'>;
 				view = { ...next, refreshS: view.refreshS };
 				skew = next.renderedAt - Date.now();
-			}
+				failed = 0;
+			} else failed++;
 		} catch {
 			// No answer: keep what is shown; the next refresh tries again.
+			failed++;
 		} finally {
 			asking = false;
 		}
@@ -51,6 +60,7 @@
 	$effect(() => {
 		now = Date.now();
 		timeZone = undefined;
+		offline = navigator.onLine === false;
 		const tick = setInterval(() => (now = Date.now()), 1000);
 		const refetch = setInterval(() => void refresh(), REFETCH_MS);
 		return () => {
@@ -61,9 +71,20 @@
 
 	const s = $derived(view.snapshot);
 	const age = $derived(view.snapshotAt === undefined ? undefined : Math.max(0, now + skew - view.snapshotAt));
-	const silent = $derived(!view.finished && age !== undefined && age > NO_SIGNAL_MS);
+	const silent = $derived(view.snapshotAt !== undefined && view.renderedAt - view.snapshotAt > NO_SIGNAL_MS);
 	const hhmm = (ms: number) =>
 		new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(ms);
+
+	const from = $derived(view.snapshotAt === undefined ? '' : `These figures are from ${hhmm(view.snapshotAt)}.`);
+	// One notice: what the viewer's own connection does comes before what the rider's did.
+	const notice = $derived.by(() => {
+		if (view.finished) return 'The ride has finished.';
+		if (offline) return `You are offline. ${from}`;
+		if (failed >= FAILED_REFRESHES) return `${from} The page could not be refreshed and tries again.`;
+		if (silent && view.snapshotAt !== undefined) return `No signal from the rider since ${hhmm(view.snapshotAt)}`;
+		return undefined;
+	});
+	const finishedAt = $derived(view.finishedAt === undefined ? '' : ` ${hhmm(view.finishedAt)}`);
 
 	const figures = $derived.by(() => {
 		if (!s) return [];
@@ -82,29 +103,34 @@
 	<noscript><meta http-equiv="refresh" content={String(data.refreshS)} /></noscript>
 </svelte:head>
 
-<main class="mx-auto grid max-w-[448px] gap-4.5 p-4">
-	<PageHeader title="{view.riderName}'s ride" description="{kindWord(view.kind)}, shared while it is ridden" />
+<svelte:window
+	onoffline={() => (offline = true)}
+	ononline={() => {
+		offline = false;
+		void refresh();
+	}}
+/>
 
-	{#if view.finished}
+<main class="mx-auto grid max-w-[448px] gap-4.5 p-4">
+	<PageHeader
+		title="{view.riderName}'s ride"
+		description="{kindWord(view.kind)}, {view.finished ? `finished${finishedAt}` : 'shared while it is ridden'}"
+	/>
+
+	{#if notice}
 		<Alert.Root>
-			<Alert.Description>The ride has finished.</Alert.Description>
-		</Alert.Root>
-	{:else if silent && view.snapshotAt !== undefined}
-		<Alert.Root>
-			<Alert.Description>No signal from the rider since {hhmm(view.snapshotAt)}</Alert.Description>
+			<Alert.Description>{notice}</Alert.Description>
 		</Alert.Root>
 	{/if}
 
 	<Card.Root tier="summary">
 		<Card.Header>
-			<Card.Title level={2}>Now</Card.Title>
-			<Card.Description>
-				{#if age === undefined}
-					Waiting for the rider's first figures
-				{:else}
-					updated {Math.round(age / 1000)} seconds ago
-				{/if}
-			</Card.Description>
+			<Card.Title level={2}>{view.finished ? 'Ride' : 'Now'}</Card.Title>
+			{#if !view.finished}
+				<Card.Description>
+					{age === undefined ? "Waiting for the rider's first figures" : updatedAgo(age)}
+				</Card.Description>
+			{/if}
 		</Card.Header>
 		{#if figures.length > 0}
 			<Card.Content>
@@ -124,7 +150,7 @@
 		<section aria-labelledby="track" class="grid gap-2">
 			<h2 id="track" class="text-(length:--font-size-section) font-(--heading-weight)">Track</h2>
 			{#if view.track.length > 0}
-				<TrackMap points={view.track} tileUrl={view.tileUrl} rider />
+				<TrackMap points={view.track} tileUrl={view.tileUrl} of={view.finished ? 'finished' : 'rider'} />
 			{:else}
 				<p>No part of the track can be shown yet: its start and its end are hidden.</p>
 			{/if}

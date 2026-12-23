@@ -1,27 +1,26 @@
 <script lang="ts">
 	import type { LayerGroup, Map as LeafletMap } from 'leaflet';
 	import { segmentsOf } from '../ride/map.js';
-	import type { TrackInput } from '../ride/track.js';
+	import { LEGENDS, type TrackInput, type TrackOf } from '../ride/track.js';
 	import TrackLine from './TrackLine.svelte';
 
 	// A ride's track on OpenStreetMap tiles (design § 7), in place of the drawn line once a tile has loaded. Without
 	// JavaScript, without a tile URL, or when a tile fails, the drawn line stays (with a sentence for the failure).
 	// Leaflet is imported only when there is a tile URL; tiles are asked for only for the view, never ahead of it.
-	// rider: a shared ride (design § 9), whose points change at each refresh: one mark, the rider, on the last point;
-	// the map is kept and redrawn, and refitted only when the track leaves the view.
+	// of: a shared ride (design § 9) has one mark, on its last point, and its points change at each refresh: the map is
+	// kept and redrawn, and refitted only when the track leaves the view.
 	let {
 		points,
 		units = 'metric',
 		tileUrl,
-		rider = false
-	}: { points: TrackInput[]; units?: 'metric' | 'imperial'; tileUrl: string; rider?: boolean } = $props();
+		of = 'ride'
+	}: { points: TrackInput[]; units?: 'metric' | 'imperial'; tileUrl: string; of?: TrackOf } = $props();
 
 	let container: HTMLDivElement | undefined = $state();
 	let phase: 'line' | 'map' | 'failed' = $state('line');
 	let drawn: ((track: TrackInput[]) => void) | undefined = $state();
 
 	const COPYRIGHT = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
-	const COLOR = '#1d4ed8';
 	// Derived, so a refresh that hands the same values (new objects) neither rebuilds the map nor asks for tiles again.
 	const template = $derived(tileUrl);
 	const hasPoints = $derived(points.length > 0);
@@ -67,12 +66,13 @@
 			drawn = (track) => {
 				if (!map || track.length === 0) return;
 				layer.clearLayers();
-				for (const s of segmentsOf(track)) L.polyline(s, { color: COLOR, weight: 4, interactive: false }).addTo(layer);
+				for (const s of segmentsOf(track)) L.polyline(s, { className: 'track-line', weight: 4, interactive: false }).addTo(layer);
 				const start = track[0];
 				const end = track.at(-1)!;
-				if (!rider)
-					L.circleMarker([start.lat, start.lon], { radius: 7, color: '#fff', weight: 2, fillColor: COLOR, fillOpacity: 1, interactive: false }).addTo(layer);
-				L.circleMarker([end.lat, end.lon], { radius: 7, color: COLOR, weight: 4, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(layer);
+				if (of === 'ride')
+					L.circleMarker([start.lat, start.lon], { className: 'track-start', radius: 7, weight: 2, fillOpacity: 1, interactive: false }).addTo(layer);
+				const square = L.divIcon({ className: 'track-end', iconSize: [14, 14] });
+				L.marker([end.lat, end.lon], { icon: square, interactive: false, keyboard: false }).addTo(layer);
 				const bounds = L.latLngBounds(track.map((p) => [p.lat, p.lon] as [number, number]));
 				if (!fitted || !m.getBounds().contains(bounds)) m.fitBounds(bounds, { padding: [16, 16], maxZoom: 17 });
 				fitted = true;
@@ -93,7 +93,7 @@
 
 <div class="relative">
 	{#if phase !== 'map'}
-		<TrackLine {points} {units} {rider} />
+		<TrackLine {points} {units} {of} />
 	{/if}
 	{#if phase === 'failed'}
 		<p class="mt-1 text-muted-foreground text-sm">The map couldn't load.</p>
@@ -101,15 +101,47 @@
 	{#if tileUrl !== '' && phase !== 'failed'}
 		<!-- Sized from the start so Leaflet can fit the track; hidden until a tile has loaded. -->
 		<div
-			bind:this={container}
-			role="region"
-			aria-label="Map of the ride"
-			class={phase === 'map' ? 'aspect-[360/280] w-full overflow-hidden rounded-lg border' : 'pointer-events-none invisible absolute aspect-[360/280] w-full'}
-		></div>
+			class="aspect-[360/280] w-full overflow-hidden rounded-lg border {phase === 'map'
+				? 'relative isolate'
+				: 'pointer-events-none invisible absolute'}"
+		>
+			<!-- Leaflet adds its classes to this element: a class that changes here would take them off again. -->
+			<div bind:this={container} role="region" aria-label="Map of the ride" class="map size-full"></div>
+		</div>
 		{#if phase === 'map'}
-			<p class="mt-1 text-muted-foreground text-sm">
-				{rider ? 'Open dot: the rider, shown behind where they are.' : 'Start: filled dot. End: open dot.'}
-			</p>
+			<p class="mt-1 text-muted-foreground text-sm">{LEGENDS[of]}</p>
 		{/if}
 	{/if}
 </div>
+
+<style>
+	/* Leaflet's stylesheet loads after the app's: each rule here is more specific than the one it replaces. */
+	.map :global(img) {
+		max-width: none;
+	}
+	.map :global(.leaflet-bar a.leaflet-control-zoom-in),
+	.map :global(.leaflet-bar a.leaflet-control-zoom-out) {
+		width: var(--target-min);
+		height: var(--target-min);
+		line-height: var(--target-min);
+	}
+	.map :global(.leaflet-control-attribution.leaflet-control),
+	.map :global(.leaflet-control-attribution.leaflet-control a) {
+		background: var(--card);
+		color: var(--card-foreground);
+	}
+	.map :global(.leaflet-control-attribution.leaflet-control a) {
+		text-decoration: underline;
+	}
+	.map :global(.track-line) {
+		stroke: var(--map-line);
+	}
+	.map :global(.track-start) {
+		fill: var(--map-line);
+		stroke: var(--map-mark);
+	}
+	.map :global(.track-end) {
+		border: 4px solid var(--map-line);
+		background: var(--map-mark);
+	}
+</style>

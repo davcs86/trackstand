@@ -287,6 +287,32 @@ func TestSharedRideSameNotFoundForUnknownRevokedExpiredEnded(t *testing.T) {
 	same("ended", err)
 }
 
+// A link says when its ride finished: when the server learned of it, and once the phone has sent the ride, its real end.
+func TestSharedRideSaysWhenItFinished(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-time.Hour))
+	chunks := e.record(t, token, r, 90)
+	link := e.mustMint(t, token, r, false)
+	if got := e.mustShared(t, link.GetToken()).GetFinishedAt(); got != nil {
+		t.Fatalf("finished_at %v while it is ridden, want none", got)
+	}
+	before := time.Now().Truncate(time.Second)
+	if _, err := e.client.EndLive(context.Background(), as(token, &apiv1.EndLiveRequest{RideId: r.GetId()})); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.mustShared(t, link.GetToken()).GetFinishedAt().AsTime(); got.Before(before) || got.After(time.Now()) {
+		t.Fatalf("finished_at %v after EndLive, want now", got)
+	}
+	ended := time.Now().Add(-3 * time.Minute).Truncate(time.Second)
+	if err := e.finish(t, token, r.GetId(), chunks, ended); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.mustShared(t, link.GetToken()).GetFinishedAt().AsTime(); !got.Equal(ended) {
+		t.Fatalf("finished_at %v, want the ride's end %v", got, ended)
+	}
+}
+
 func TestSharedRideWithoutLocationHasNoTrackNoPosition(t *testing.T) {
 	e := newEnv(t)
 	_, token := e.signIn(t, "rider1", "rider")

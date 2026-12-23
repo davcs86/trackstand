@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { PageHeader } from '@hom3lab/tenant-kit-ui';
+	import { buttonVariants, PageHeader } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../lib/app.js';
 
 	// One page for every link that cannot be shown (design § 9): the same words whatever the cause.
@@ -15,5 +15,8 @@
 		<PageHeader title="This link has ended" description="It was revoked, it expired, or it never existed." />
 	{:else}
 		<PageHeader title="The ride can't be shown right now" description="Try again in a moment." />
+		<!-- An empty address is this page's own, so the token stays out of the page. -->
+		<!-- svelte-ignore a11y_invalid_attribute -->
+		<a href="" data-sveltekit-reload class={buttonVariants()}>Try again</a>
 	{/if}
 </main>

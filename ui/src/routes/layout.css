@@ -3,3 +3,9 @@
 
 /* Restyle the kit by overriding its palette tokens here, light and dark, as the README of @hom3lab/tenant-kit-ui
    shows; never its other tokens or its component classes. */
+
+/* What the app draws on map tiles, which are light in both themes: the track, and what fills its marks. */
+:root {
+	--map-line: oklch(0.488 0.243 264.376);
+	--map-mark: oklch(1 0 0);
+}

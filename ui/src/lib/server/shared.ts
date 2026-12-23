@@ -30,6 +30,7 @@ export async function sharedView(event: RequestEvent) {
 		riderName: got.riderName,
 		kind: got.kind,
 		finished: got.status === RideStatus.FINISHED,
+		finishedAt: got.finishedAt ? timestampDate(got.finishedAt).getTime() : undefined,
 		withLocation: got.withLocation,
 		snapshotAt: got.snapshotAt ? timestampDate(got.snapshotAt).getTime() : undefined,
 		snapshot: s
