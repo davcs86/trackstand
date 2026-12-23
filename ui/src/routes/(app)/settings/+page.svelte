@@ -4,6 +4,7 @@
 	import { appName } from '../../../lib/app.js';
 	import { put, type CardAnswer } from '../../../lib/ride/card-form.svelte.js';
 	import { READOUT_METRICS } from '../../../lib/ride/cue-form.js';
+	import CueInterval from '../../../lib/ride/CueInterval.svelte';
 	import { ZONES } from '../../../lib/ride/profile-form.js';
 	import SettingsCard from '../../../lib/ride/SettingsCard.svelte';
 
@@ -81,6 +82,7 @@
 					<Input {...control} name="max_hr" inputmode="numeric" autocomplete="off" value={card.value('max_hr', data.maxHr)} />
 				{/snippet}
 			</Field>
+			<Button type="submit" name="intent" value="fill" variant="outline">Set from maximum heart rate</Button>
 			{#each ZONES as z (z)}
 				<Field id="zone_floor_{z}" label="Zone {z} starts at (bpm)" error={errors[`zone_floor_${z}`]}>
 					{#snippet children(control)}
@@ -88,7 +90,6 @@
 					{/snippet}
 				</Field>
 			{/each}
-			<Button type="submit" name="intent" value="fill" variant="outline">Set from maximum heart rate</Button>
 		{/snippet}
 	</SettingsCard>
 
@@ -104,34 +105,40 @@
 		description="Each cue is said in the phone's own voice while you ride. They state facts only."
 		version={data.version}
 		form={mine('cues')}
-		fields={{ distance_every: 'Distance', time_every_min: 'Time', readout_every_min: 'Readout', readout_metric: 'Readout says' }}
+		fields={{ distance_every: 'Distance', time_every_min: 'Time', readout_every_min: 'Speak my figures', readout_metric: 'My figures' }}
 	>
 		{#snippet children(card, errors)}
-			<Checkbox name="distance_on" checked={card.checked('distance_on', data.cues.distanceOn)}>Distance</Checkbox>
-			<Field id="distance_every" label="Distance: every ({unitWord})" error={errors.distance_every}>
-				{#snippet children(control)}
-					<Input {...control} name="distance_every" inputmode="numeric" autocomplete="off" value={card.value('distance_every', data.cues.distanceEvery)} />
-				{/snippet}
-			</Field>
-
-			<Checkbox name="time_on" checked={card.checked('time_on', data.cues.timeOn)}>Time</Checkbox>
-			<Field id="time_every_min" label="Time: every (minutes)" error={errors.time_every_min}>
-				{#snippet children(control)}
-					<Input {...control} name="time_every_min" inputmode="numeric" autocomplete="off" value={card.value('time_every_min', data.cues.timeEveryMin)} />
-				{/snippet}
-			</Field>
-
+			<CueInterval
+				name="distance_on"
+				label="Distance"
+				checked={card.checked('distance_on', data.cues.distanceOn)}
+				field="distance_every"
+				value={card.value('distance_every', data.cues.distanceEvery)}
+				unit={unitWord}
+				error={errors.distance_every}
+			/>
+			<CueInterval
+				name="time_on"
+				label="Time"
+				checked={card.checked('time_on', data.cues.timeOn)}
+				field="time_every_min"
+				value={card.value('time_every_min', data.cues.timeEveryMin)}
+				unit="minutes"
+				error={errors.time_every_min}
+			/>
 			<Checkbox name="zone_on" checked={card.checked('zone_on', data.cues.zoneOn)}>Heart-rate zone changes</Checkbox>
 			<Checkbox name="sensor_on" checked={card.checked('sensor_on', data.cues.sensorOn)}>A sensor lost or back</Checkbox>
-
-			<Checkbox name="readout_on" checked={card.checked('readout_on', data.cues.readoutOn)}>Readout</Checkbox>
-			<Field id="readout_every_min" label="Readout: every (minutes)" error={errors.readout_every_min}>
-				{#snippet children(control)}
-					<Input {...control} name="readout_every_min" inputmode="numeric" autocomplete="off" value={card.value('readout_every_min', data.cues.readoutEveryMin)} />
-				{/snippet}
-			</Field>
+			<CueInterval
+				name="readout_on"
+				label="Speak my figures"
+				checked={card.checked('readout_on', data.cues.readoutOn)}
+				field="readout_every_min"
+				value={card.value('readout_every_min', data.cues.readoutEveryMin)}
+				unit="minutes"
+				error={errors.readout_every_min}
+			/>
 			<fieldset class="grid gap-1" aria-describedby={errors.readout_metric ? 'readout_metric-error' : undefined}>
-				<legend class="text-(length:--font-size-secondary-sm) text-muted-foreground">Readout says</legend>
+				<legend class="text-(length:--font-size-secondary-sm) text-muted-foreground">My figures</legend>
 				{#each READOUT_METRICS as m (m.value)}
 					<Checkbox name="readout_metric" value={m.value} checked={said(card.typed, m.value)}>{m.label}</Checkbox>
 				{/each}
