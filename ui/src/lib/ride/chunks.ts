@@ -113,8 +113,9 @@ function chunksOf(rideId: string, rows: SampleRow[]): AppendRideChunkRequest[] {
 }
 
 /**
- * "Send again": discards the ride's entries and queues CreateRide, every sealed chunk and, once the ride is finished,
- * FinishRide afresh. The content is what was sent before, so the server answers success for what it already has.
+ * "Send again": queues CreateRide, every sealed chunk and, once the ride is finished, FinishRide afresh, then discards
+ * the ride's earlier entries. In that order a tab closed in between leaves a ride queued twice, and never one that
+ * nothing sends: the content is what was sent before, so the server answers success for what it already has.
  */
 export async function resend(store: Store, rideId: string): Promise<void> {
 	const ride = await loadRide(store, rideId);
@@ -124,12 +125,13 @@ export async function resend(store: Store, rideId: string): Promise<void> {
 	const chunks = chunksOf(rideId, ride.samples);
 	const finished =
 		row.state === 'finished' ? finishRideMessage(rideId, row.chunkCount ?? chunks.length, row.endedAt ?? row.startedAt) : undefined;
-	await store.discard({ group: rideId });
+	const earlier = (await store.entries({ group: rideId })).map((e) => e.id);
 	await store.write((tx) => {
 		tx.enqueue(createRide, created, { group: rideId });
 		for (const c of chunks) tx.enqueue(appendRideChunk, c, { group: rideId });
 		if (finished) tx.enqueue(finishRide, finished, { group: rideId });
 	});
+	await store.discard({ ids: earlier });
 }
 
 /**
@@ -146,6 +148,15 @@ export async function isUploaded(store: Store, row: RideRow): Promise<boolean> {
 	if (row.state !== 'finished') return false;
 	if ((await store.list('samples', { range: sampleRange(row.id), limit: 1 })).length > 0) return false;
 	return (await store.entries({ group: row.id })).length === 0;
+}
+
+/**
+ * Finished, and nothing in the outbox would send it: a tab closed in the middle of a "Send again" or a Delete left it.
+ * The entries are read first: the write that takes the last one away takes the samples too.
+ */
+export async function isStranded(store: Store, row: RideRow): Promise<boolean> {
+	if (row.state !== 'finished' || (await store.entries({ group: row.id })).length > 0) return false;
+	return (await store.list('samples', { range: sampleRange(row.id), limit: 1 })).length > 0;
 }
 
 /** Keeps the `keep` newest uploaded rides' summaries; a ride not uploaded is never pruned. */

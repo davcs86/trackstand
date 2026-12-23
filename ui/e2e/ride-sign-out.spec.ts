@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishRide, makeRider, newRider, onDevice, status, workerActive, type Rider } from './ride';
+import { dropEntries, fakeSensors, finishRide, freeStore, holdStore, makeRider, newRider, onDevice, status, workerActive, type Rider } from './ride';
 
 // Sign out while a ride is not finished: it asks, and deletes no ride the rider can still finish.
 test.describe.configure({ mode: 'serial' });
 test.use({ extraHTTPHeaders: ownAddress('ride-sign-out') });
 
-const riders = [newRider(), newRider(), newRider(), newRider()];
+const riders = [...Array(7)].map(newRider);
 
 test.beforeAll(async ({ browser }) => {
 	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('ride-sign-out') });
@@ -130,4 +130,52 @@ test('a store that does not answer: Sign out goes on as before, and keeps what i
 	await signOutButton(page).click();
 	await expect(page).toHaveURL(/\/login/);
 	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
+});
+
+test('a ride whose samples are slow to read: Sign out asks about it all the same', async ({ page }) => {
+	await ride(page, riders[4]);
+	await page.goto('/account');
+	await expect(status(page, 'Synced')).toBeVisible();
+	await holdStore(page, 'samples');
+	await signOutButton(page).click();
+	await expect(ask(page).getByText('A ride on this phone was not finished. Finish it, then sign out.')).toBeVisible({ timeout: 10_000 });
+	await freeStore(page);
+	await ask(page).getByRole('link', { name: 'Go to the ride' }).click();
+	await expect(button(page, 'Resume')).toBeVisible();
+	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
+});
+
+test('a store too slow to say whether a ride is open: Sign out signs out, and deletes nothing', async ({ page }) => {
+	await ride(page, riders[5]);
+	await page.goto('/account');
+	await expect(status(page, 'Synced')).toBeVisible();
+	await holdStore(page, 'rides');
+	await signOutButton(page).click();
+	await expect(page).toHaveURL(/\/login/, { timeout: 10_000 });
+	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
+});
+
+test('a finished ride that nothing would send: On this phone sends it again, and Sign out asks first', async ({ page, context }) => {
+	await ride(page, riders[6]);
+	await context.setOffline(true);
+	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(1);
+	await finishRide(page);
+	await dropEntries(page);
+	await context.setOffline(false);
+	await page.goto('/account');
+	await expect(status(page, 'Synced')).toBeVisible();
+	await signOutButton(page).click();
+	await expect(ask(page).getByRole('heading', { name: 'Send your ride first' })).toBeVisible();
+	await expect(ask(page).getByText('A ride on this phone was not uploaded. Send it again or delete it, then sign out.')).toBeVisible();
+	await ask(page).getByRole('link', { name: 'Go to the ride' }).click();
+	await expect(heading(page, 'On this phone')).toBeVisible();
+	await expect(page.getByText(/^Not uploaded · Finished/)).toBeVisible();
+	await expect(button(page, 'Delete from this phone')).toBeVisible();
+	await button(page, 'Send again').click();
+	await expect(page.getByText('Every ride on this phone is uploaded.')).toBeVisible({ timeout: 15_000 });
+	const recent = (await (await page.request.get('/api/rides/recent')).json()) as { rides: { id: string }[] };
+	expect(recent.rides.map((r) => r.id)).toEqual((await onDevice(page)).rides.map((r) => r.id));
+	await signOutButton(page).click();
+	await expect(page).toHaveURL(/\/login/);
+	expect(await databases(page)).toBe(0);
 });

@@ -187,6 +187,86 @@ export const keepShare = (page: Page, row: DeviceShare & { withLocation: boolean
 		db.close();
 	}, row);
 
+/** Every page of context writes down what it speaks, for `said`, and each utterance ends at once. */
+export const hearSpeech = (context: BrowserContext) =>
+	context.addInitScript(() => {
+		const said: string[] = [];
+		(window as { __said?: string[] }).__said = said;
+		Object.defineProperty(window, 'speechSynthesis', {
+			value: {
+				speak: (u: SpeechSynthesisUtterance) => {
+					said.push(u.text);
+					setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 0);
+				},
+				cancel: () => undefined,
+				getVoices: () => [],
+				addEventListener: () => undefined
+			}
+		});
+	});
+export const said = (page: Page) => page.evaluate(() => (window as { __said?: string[] }).__said!);
+
+/** The next post to url (a glob) is carried out, and its answer reaches the page once the returned function is called. */
+export async function holdAnswer(page: Page, url: string): Promise<() => void> {
+	let answer!: () => void;
+	const asked = new Promise<void>((resolve) => (answer = resolve));
+	await page.route(
+		url,
+		async (route) => {
+			const response = await route.fetch({ maxRedirects: 0 });
+			await asked;
+			await route.fulfill({ response });
+		},
+		{ times: 1 }
+	);
+	return answer;
+}
+
+/** Empties the one person's outbox behind the app's back, as a "Send again" or a Delete cut off in the middle did. */
+export const dropEntries = (page: Page) =>
+	page.evaluate(async () => {
+		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const open = indexedDB.open(name);
+			open.onsuccess = () => resolve(open.result);
+			open.onerror = () => reject(open.error);
+		});
+		await new Promise<void>((resolve, reject) => {
+			const tx = db.transaction('__outbox', 'readwrite');
+			tx.objectStore('__outbox').clear();
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => reject(tx.error);
+		});
+		db.close();
+	});
+
+/** Every other read and write of one collection of the one person waits, until freeStore or until the page is left. */
+export const holdStore = (page: Page, collection: string) =>
+	page.evaluate(async (collection) => {
+		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const open = indexedDB.open(name);
+			open.onsuccess = () => resolve(open.result);
+			open.onerror = () => reject(open.error);
+		});
+		db.onversionchange = () => db.close();
+		const w = window as { __held?: boolean };
+		w.__held = true;
+		const store = db.transaction(collection, 'readwrite').objectStore(collection);
+		await new Promise<void>((resolve) => {
+			const again = () => {
+				store.count().onsuccess = () => {
+					resolve();
+					if (w.__held) again();
+					else db.close();
+				};
+			};
+			again();
+		});
+	}, collection);
+
+export const freeStore = (page: Page) => page.evaluate(() => void ((window as { __held?: boolean }).__held = false));
+
 /** The procedure's method name, from an outbox entry. */
 export const methodOf = (e: DeviceEntry) => e.method.split('/').at(-1);
 

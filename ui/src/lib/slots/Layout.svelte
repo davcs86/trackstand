@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { AlertDialog, AppShell, Button, drawerRoutes, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
-	import { offline, type Sync } from '../offline/client.js';
+	import { offline, postSignOut, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
 	import { ELSEWHERE, rideLock } from '../ride/lock.js';
 	import { deleteRide } from '../ride/shares.js';
@@ -40,8 +40,11 @@
 		here: 'This ride is not finished yet. Finish it, then sign out.',
 		left: 'A ride on this phone was not finished. Finish it, then sign out.',
 		elsewhere: ELSEWHERE,
-		unreadable: 'If you sign out, it is deleted from this phone.'
+		unreadable: 'If you sign out, it is deleted from this phone.',
+		unsent: 'A ride on this phone was not uploaded. Send it again or delete it, then sign out.'
 	};
+	const titles = { unreadable: 'This ride can’t be finished.', unsent: 'Send your ride first' };
+	const title = $derived(ride.why === 'unreadable' || ride.why === 'unsent' ? titles[ride.why] : 'Finish your ride first');
 
 	/** The signed-in person's store, or none: a store that cannot be opened asks nothing. */
 	async function opened() {
@@ -50,11 +53,13 @@
 	}
 
 	async function signOut() {
-		let found: typeof ride | undefined = { why: 'here' };
+		let found: typeof ride | 'silent' | undefined = { why: 'here' };
 		if (!$rideActive) {
 			const o = await opened();
 			found = o && (await unfinishedRide(o.store, rideLock(o.identity.userId)));
 		}
+		// The kit's sign-out waits for the store and then deletes it: a silent one is left as it is.
+		if (found === 'silent') return postSignOut();
 		if (!found) return sync?.signOut();
 		ride = found;
 		asking = true;
@@ -94,9 +99,7 @@
 <AlertDialog.Root bind:open={asking}>
 	<AlertDialog.Content>
 		<AlertDialog.Header>
-			<AlertDialog.Title>
-				{ride.why === 'unreadable' ? 'This ride can’t be finished.' : 'Finish your ride first'}
-			</AlertDialog.Title>
+			<AlertDialog.Title>{title}</AlertDialog.Title>
 			<AlertDialog.Description>{sentences[ride.why]}</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
@@ -104,7 +107,7 @@
 			{#if ride.why === 'unreadable'}
 				<Button variant="destructive" disabled={deleting} onclick={deleteAndSignOut}>Delete it and sign out</Button>
 			{:else if ride.why !== 'elsewhere'}
-				<Button href="/ride" onclick={() => (asking = false)}>Go to the ride</Button>
+				<Button href={ride.why === 'unsent' ? '/rides' : '/ride'} onclick={() => (asking = false)}>Go to the ride</Button>
 			{/if}
 		</AlertDialog.Footer>
 	</AlertDialog.Content>

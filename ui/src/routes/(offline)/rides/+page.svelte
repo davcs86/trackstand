@@ -11,7 +11,7 @@
 		type RideSummary
 	} from '../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { offline, type Offline } from '../../../lib/offline/client.js';
-	import { isUploaded, pruneFinished, resend, type RideRow } from '../../../lib/ride/chunks.js';
+	import { isStranded, isUploaded, pruneFinished, resend, type RideRow } from '../../../lib/ride/chunks.js';
 	import { kindWord } from '../../../lib/ride/history.js';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
 	import { keptProfile } from '../../../lib/ride/profile-sync.js';
@@ -21,13 +21,14 @@
 	import { when } from '../../../lib/ride/when.js';
 
 	// What this phone holds (design § 6): rides not uploaded yet, with "Send again" and "Delete from this phone" once
-	// the server refused or keeps failing one, and the last 20 finished summaries, refreshed from the server online.
+	// the server refused or keeps failing one or nothing would send it, and the last 20 finished summaries, refreshed
+	// from the server online.
 	const SHOWN = 20;
 	const STORAGE = "Couldn't save. This device's storage is not available to this app.";
 
 	/**
-	 * open: the ride this page's recorder is recording or paused, which is finished before it is resent or deleted;
-	 * elsewhere: the ride another tab records or pauses.
+	 * failed: only "Send again" uploads it; open: the ride this page's recorder is recording or paused, which is finished
+	 * before it is resent or deleted; elsewhere: the ride another tab records or pauses.
 	 */
 	type Pending = { row: RideRow; failed: boolean; open: boolean; elsewhere: boolean };
 	type Done = { id: string; name: string; kind: RideKind; startedAt: number; summary?: RideSummary };
@@ -103,7 +104,8 @@
 				});
 				continue;
 			}
-			const failed = (await opened.store.entries({ group: row.id, states: ['refused', 'stuck'] })).length > 0;
+			const refused = (await opened.store.entries({ group: row.id, states: ['refused', 'stuck'] })).length > 0;
+			const failed = refused || (await isStranded(opened.store, row));
 			nextPending.push({ row, failed, open: row.id === open, elsewhere: row.id === elsewhere });
 		}
 		pending = nextPending;

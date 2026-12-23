@@ -367,6 +367,28 @@ test('"Send again" rebuilds byte-identical CreateRide, chunks and FinishRide fro
 	}
 });
 
+test('"Send again" cut off at either step leaves the whole ride in the outbox', async () => {
+	const wheel = new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 100_000, revsPerS: 3, part: 'wheel' }));
+	const { store, clock, rec } = setup({ sensors: [wheel] });
+	const id = await rec.start(RideKind.STATIC, '');
+	await clock.advance(70_000);
+	await rec.finish();
+	const snap = store.snapshot();
+	for (const step of ['write', 'discard'] as const) {
+		const s = new FakeStore(collections, 'u1', snap);
+		s[step] = async () => {
+			throw new Error('the tab was closed');
+		};
+		await expect(resend(s, id)).rejects.toThrow('the tab was closed');
+		expect(methods(await s.entries({ group: id })).slice(-4), `cut off at the ${step}`).toEqual([
+			'CreateRide',
+			'AppendRideChunk',
+			'AppendRideChunk',
+			'FinishRide'
+		]);
+	}
+});
+
 test('a storage_unavailable write moves to store_lost, stops ticking, and keeps what was written for recovery', async () => {
 	const wheel = new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 100_000, revsPerS: 3, part: 'wheel' }));
 	const { store, clock, rec } = setup({ sensors: [wheel] });
