@@ -1,6 +1,6 @@
 import { error, json, type RequestEvent } from '@sveltejs/kit';
 import { fromJson, toJson, type DescMessage, type MessageShape } from '@bufbuild/protobuf';
-import { toHttpError } from '@hom3lab/tenant-kit-server';
+import { refusalOf, toHttpError } from '@hom3lab/tenant-kit-server';
 import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb.js';
 import { server } from './api.js';
 
@@ -29,12 +29,13 @@ export async function readMessage<D extends DescMessage>(event: RequestEvent, sc
 	}
 }
 
-/** Runs `call`; a failure answers as the kit's `toHttpError` words it, as JSON `{message}`, never cached. */
+/** Runs `call`; a failure answers as the kit's `toHttpError` words it, as JSON `{message}` and, on a 409, the API's name for the refusal; never cached. */
 export async function answer(call: () => Promise<Response>): Promise<Response> {
 	try {
 		return await call();
 	} catch (err) {
 		const failure = toHttpError(err);
-		return json({ message: failure.body.message }, { status: failure.status, headers: NO_STORE });
+		const name = failure.status === 409 ? refusalOf(err)?.name : undefined;
+		return json({ message: failure.body.message, ...(name && { name }) }, { status: failure.status, headers: NO_STORE });
 	}
 }

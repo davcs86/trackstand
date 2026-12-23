@@ -12,8 +12,8 @@ import {
 import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb';
 import { createRideMessage, sampleRange, type RideRow, type SampleRow } from './chunks';
 
-/** expiresAt: epoch ms. revoked: the revoke is queued; the row goes once the server has applied it. */
-export type ShareRow = { id: string; rideId: string; withLocation: boolean; expiresAt: number; revoked?: boolean };
+/** expiresAt, madeAt: epoch ms; a row kept before madeAt was has none. revoked: the revoke is queued; the row goes once the server has applied it. */
+export type ShareRow = { id: string; rideId: string; withLocation: boolean; expiresAt: number; madeAt?: number; revoked?: boolean };
 
 export const MAX_LIVE_LINKS = 5;
 export const revokeShareMethod = { procedure: `/${TrackstandService.typeName}/RevokeShare`, input: RevokeShareRequestSchema };
@@ -38,8 +38,10 @@ export async function deleteRide(store: Store, rideId: string): Promise<void> {
 }
 
 export type Minted = { row: ShareRow; token: string };
-/** refused: the server would not make a link for this ride (5 live already, or it has finished); failed: no answer. */
-export type MintFailure = 'refused' | 'failed';
+/** too_many: the server counts 5 live links; finished: it knows the ride as finished; failed: no answer, or another one. */
+export type MintFailure = 'too_many' | 'finished' | 'failed';
+
+const REFUSALS: Record<string, MintFailure> = { too_many_shares: 'too_many', ride_finished: 'finished' };
 
 /** Mints a link for the ride (creating it on the server when its CreateRide is still queued) and keeps its row. */
 export async function mintShare(store: Store, ride: RideRow, withLocation: boolean): Promise<Minted | MintFailure> {
@@ -55,8 +57,10 @@ export async function mintShare(store: Store, ride: RideRow, withLocation: boole
 	} catch {
 		return 'failed';
 	}
-	if (res.status === 409) return 'refused';
-	if (!res.ok) return 'failed';
+	if (!res.ok) {
+		const { name } = (await res.json().catch(() => ({}))) as { name?: string };
+		return (name && REFUSALS[name]) || 'failed';
+	}
 	let answer;
 	try {
 		answer = fromJson(MintShareResponseSchema, (await res.json()) as JsonValue, { ignoreUnknownFields: true });
@@ -67,7 +71,8 @@ export async function mintShare(store: Store, ride: RideRow, withLocation: boole
 		id: answer.shareId,
 		rideId: ride.id,
 		withLocation,
-		expiresAt: answer.expiresAt ? timestampDate(answer.expiresAt).getTime() : 0
+		expiresAt: answer.expiresAt ? timestampDate(answer.expiresAt).getTime() : 0,
+		madeAt: Date.now()
 	};
 	await store.write((tx) => tx.put('shares', row));
 	return { row, token: answer.token };

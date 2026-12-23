@@ -221,6 +221,13 @@
 	});
 </script>
 
+{#snippet mute()}
+	<Toggle pressed={$muted} onPressedChange={(on) => session?.cues.setMuted(on)}>
+		{#if $muted}<span aria-hidden="true">✓</span>{/if}
+		Mute cues
+	</Toggle>
+{/snippet}
+
 <svelte:head>
 	<title>Ride · {appName}</title>
 </svelte:head>
@@ -286,9 +293,12 @@
 				{/if}
 				<Button variant="outline" disabled={busy} onclick={() => (asking = true)}>Finish</Button>
 			</div>
-			{#if session && o}
-				<ShareSheet {session} {o} recording={$rec === 'recording'} nowMs={wallClock} />
-			{/if}
+			<div class="flex flex-wrap items-center gap-2">
+				{@render mute()}
+				{#if session && o}
+					<ShareSheet {session} {o} recording={$rec === 'recording'} nowMs={wallClock} />
+				{/if}
+			</div>
 		{:else if elsewhere}
 			<Alert.Root>
 				<Alert.Description>{ELSEWHERE}</Alert.Description>
@@ -352,12 +362,7 @@
 			{/if}
 		{/if}
 
-		<div>
-			<Toggle pressed={$muted} onPressedChange={(on) => session?.cues.setMuted(on)}>
-				{#if $muted}<span aria-hidden="true">✓</span>{/if}
-				Mute cues
-			</Toggle>
-		</div>
+		{#if !open}<div>{@render mute()}</div>{/if}
 
 		<section aria-labelledby="sensors" class="grid gap-2">
 			<h2 id="sensors" class="text-(length:--font-size-section) font-(--heading-weight)">Sensors</h2>
