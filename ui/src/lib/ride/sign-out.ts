@@ -13,7 +13,7 @@ const ANSWER_MS = 3_000;
 export type Unfinished = { id: string; why: 'left' | 'elsewhere' | 'unreadable' | 'unsent' };
 
 /** What `answer` gives, or `late` when it is refused or takes longer than `ms`. */
-function within<T>(answer: Promise<T>, ms: number, late: T): Promise<T> {
+export function within<T>(answer: Promise<T>, ms: number, late: T): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const silent = new Promise<T>((resolve) => (timer = setTimeout(() => resolve(late), ms)));
 	return Promise.race([answer.catch(() => late), silent]).finally(() => clearTimeout(timer));

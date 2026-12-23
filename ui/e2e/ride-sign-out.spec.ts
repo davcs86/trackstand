@@ -145,7 +145,7 @@ test('a ride whose samples are slow to read: Sign out asks about it all the same
 	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
 });
 
-test('a store too slow to say whether a ride is open: Sign out signs out, and deletes nothing', async ({ page }) => {
+test('a store too slow to say whether a ride is open: Sign out signs out, deletes nothing and hides it', async ({ page }) => {
 	await ride(page, riders[5]);
 	await page.goto('/account');
 	await expect(status(page, 'Synced')).toBeVisible();
@@ -153,6 +153,16 @@ test('a store too slow to say whether a ride is open: Sign out signs out, and de
 	await signOutButton(page).click();
 	await expect(page).toHaveURL(/\/login/, { timeout: 10_000 });
 	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
+
+	// What stays opens for nobody without a connection, and for its rider once they sign in again.
+	await page.context().setOffline(true);
+	await page.goto('/ride');
+	await expect(heading(page, 'Sign in needs a connection')).toBeVisible();
+	await expect(button(page, 'Resume')).toHaveCount(0);
+	await page.context().setOffline(false);
+	await signIn(page, riders[5]);
+	await page.goto('/ride');
+	await expect(button(page, 'Resume')).toBeVisible();
 });
 
 test('a finished ride that nothing would send: On this phone sends it again, and Sign out asks first', async ({ page, context }) => {

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { AlertDialog, AppShell, Button, drawerRoutes, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
+	import { removeIdentity } from '@hom3lab/tenant-kit-ui/offline';
 	import { offline, postSignOut, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
 	import { ELSEWHERE, rideLock } from '../ride/lock.js';
 	import { deleteRide } from '../ride/shares.js';
-	import { unfinishedRide, type Unfinished } from '../ride/sign-out.js';
+	import { unfinishedRide, within, type Unfinished } from '../ride/sign-out.js';
 
 	// The shell around every signed-in page (routes/(app)), drawn by the kit's layout. It is handed the app's name, the
 	// navigation (the kit's entries, then lib/nav.ts), the kit's pages a data-drawer link opens in a sheet, and the
@@ -31,6 +32,8 @@
 	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
 	const sheets = $derived(drawer && { match: (path: string) => drawer.match(path) ?? own.match(path) });
 
+	const HIDE_MS = 1_000;
+
 	/** The ride a sign-out would delete: open on this page, or as unfinishedRide finds it. */
 	let ride = $state<{ why: 'here' } | Unfinished>({ why: 'here' });
 	let asking = $state(false);
@@ -53,13 +56,14 @@
 	}
 
 	async function signOut() {
-		let found: typeof ride | 'silent' | undefined = { why: 'here' };
-		if (!$rideActive) {
-			const o = await opened();
-			found = o && (await unfinishedRide(o.store, rideLock(o.identity.userId)));
+		const o = $rideActive ? undefined : await opened();
+		const found = $rideActive ? { why: 'here' as const } : o && (await unfinishedRide(o.store, rideLock(o.identity.userId)));
+		if (found === 'silent') {
+			// The kit's sign-out waits for the store and then deletes it. A silent one is left as it is, and without its
+			// identity it opens only once its rider signs in again.
+			if (o) await within(removeIdentity(appName, o.identity.userId), HIDE_MS, undefined);
+			return postSignOut();
 		}
-		// The kit's sign-out waits for the store and then deletes it: a silent one is left as it is.
-		if (found === 'silent') return postSignOut();
 		if (!found) return sync?.signOut();
 		ride = found;
 		asking = true;
