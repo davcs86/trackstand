@@ -1,0 +1,3799 @@
+{
+ "repo": "trackstand",
+ "title": "trackstand: UX/UI audit",
+ "views": [
+  {
+   "id": "login",
+   "title": "Sign in",
+   "route": "/login",
+   "who": "signed out",
+   "kit": true,
+   "works": "One short card with labelled fields and a single filled button.",
+   "verdict": "Clear at every width; \"SSO\" is called single sign-on everywhere else."
+  },
+  {
+   "id": "login-refused",
+   "title": "Sign in, wrong password",
+   "route": "/login",
+   "who": "signed out",
+   "kit": true,
+   "works": "The username stays and one message covers both causes.",
+   "verdict": "Works; the sentence is not the one the design fixes."
+  },
+  {
+   "id": "not-found",
+   "title": "Unknown page, signed in",
+   "route": "/no-such-page",
+   "who": "rider (riley)",
+   "kit": true,
+   "works": "The status code is right and nothing about the address is revealed.",
+   "verdict": "Two lines of unstyled text with no way back."
+  },
+  {
+   "id": "account",
+   "title": "Account",
+   "route": "/account",
+   "who": "rider (riley)",
+   "kit": true,
+   "works": "Each job has its own card and the password rules are kept apart from the rest.",
+   "verdict": "Readable, but it also holds the ride sharing settings, which nobody will look for here."
+  },
+  {
+   "id": "more-sheet",
+   "title": "More sheet",
+   "route": "/",
+   "who": "rider (riley)",
+   "kit": true,
+   "works": "Rows are tall, the sheet fits, and Sign out is last.",
+   "verdict": "The only way to the ride screen on a phone, as a list without icons."
+  },
+  {
+   "id": "theme-sheet",
+   "title": "Change theme sheet",
+   "route": "/",
+   "who": "rider (riley)",
+   "kit": true,
+   "works": "Three choices with one line each, applied at once.",
+   "verdict": "Works; its group label is weaker than the ones in the other sheets."
+  },
+  {
+   "id": "admin-users",
+   "title": "Users",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Every user, role and state is in one table that reads well on a wide screen.",
+   "verdict": "On a phone the actions are off to the right with no cue."
+  },
+  {
+   "id": "admin-users-add",
+   "title": "Add user sheet",
+   "route": "/admin/users/new",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The sheet fits a phone and the submit button stays in reach.",
+   "verdict": "Easy to fill in; the button changes its name to Create user, and two taps send it twice."
+  },
+  {
+   "id": "admin-users-add-page",
+   "title": "Add user, as a page (no-JS route)",
+   "route": "/admin/users/new",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The same fields as the sheet, with a back link.",
+   "verdict": "Works; it ignores the page widths of the design."
+  },
+  {
+   "id": "admin-users-add-refused",
+   "title": "Add user sheet, refused",
+   "route": "/admin/users/new",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The refused field has words, a border and the focus.",
+   "verdict": "One problem is told at a time."
+  },
+  {
+   "id": "admin-users-roles",
+   "title": "Roles sheet of a user",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Each change is saved when made, and the sheet says so.",
+   "verdict": "Works; nothing says what a role allows."
+  },
+  {
+   "id": "admin-users-password",
+   "title": "Reset password sheet",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The rule is stated before anything is typed.",
+   "verdict": "Works; its buttons are laid out unlike every other sheet."
+  },
+  {
+   "id": "admin-users-relink",
+   "title": "Change single sign-on sheet",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The sheet says what the change does before asking for a value.",
+   "verdict": "The label of its main button touches both edges on a phone."
+  },
+  {
+   "id": "admin-users-unlink",
+   "title": "Unlink single sign-on dialog",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The question names the person and the consequence comes first.",
+   "verdict": "Clear at normal text size; at 200 % the question runs out of its box."
+  },
+  {
+   "id": "admin-roles",
+   "title": "Roles",
+   "route": "/admin/roles",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "What each role may do is listed in plain sight.",
+   "verdict": "Readable reference page; runs wide on a desktop."
+  },
+  {
+   "id": "home",
+   "title": "Home",
+   "route": "/",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The page loads fast and the shell is in place.",
+   "verdict": "A title said twice and nothing to do."
+  },
+  {
+   "id": "home-admin",
+   "title": "Home, administrator",
+   "route": "/",
+   "who": "admin (morgan)",
+   "kit": false,
+   "works": "The page loads fast and the shell is in place.",
+   "verdict": "A title said twice and nothing to do."
+  },
+  {
+   "id": "more-sheet-admin",
+   "title": "More sheet, administrator",
+   "route": "/",
+   "who": "admin (morgan)",
+   "kit": false,
+   "works": "User administration comes before the ride entries.",
+   "verdict": "Offers four ride entries an administrator cannot use."
+  },
+  {
+   "id": "forbidden",
+   "title": "History, administrator (may not read rides)",
+   "route": "/history",
+   "who": "admin (morgan)",
+   "kit": false,
+   "works": "The API refuses, so no ride leaks to an administrator.",
+   "verdict": "A dead end: bare text and no link."
+  },
+  {
+   "id": "ride-admin",
+   "title": "Ride, administrator",
+   "route": "/ride",
+   "who": "admin (morgan)",
+   "kit": false,
+   "works": "Start stays disabled.",
+   "verdict": "Tells an administrator to do something that can never help."
+  },
+  {
+   "id": "ride-ready",
+   "title": "Ride, before the start",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Two kinds of ride explained in one line each, then one filled Start.",
+   "verdict": "Quick to start, except that nothing says which figures will be recorded."
+  },
+  {
+   "id": "ride-ready-sensors",
+   "title": "Ride, before the start, sensors connected",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Connected sensors are listed by name with their state in words.",
+   "verdict": "The list is right; the page says \"Recording as riley\" before anything is recorded."
+  },
+  {
+   "id": "ride-ready-new",
+   "title": "Ride, a new rider (no wheel size)",
+   "route": "/ride",
+   "who": "rider, nothing saved yet (casey)",
+   "kit": false,
+   "works": "The missing step is a link to the page that solves it.",
+   "verdict": "A new rider is stopped by a number they may not know."
+  },
+  {
+   "id": "ride-nojs",
+   "title": "Ride, no JavaScript",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "One sentence says what is missing.",
+   "verdict": "The right words, unstyled in the corner of the window."
+  },
+  {
+   "id": "ride-static",
+   "title": "Ride, recording on a trainer: first screen",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Six figures and both controls fit the first screen of a phone in portrait.",
+   "verdict": "Usable in the hand; too small to read from a handlebar."
+  },
+  {
+   "id": "ride-static-end",
+   "title": "Ride, recording on a trainer: scrolled to the end",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Everything that belongs to the ride is on one page.",
+   "verdict": "Sharing is louder than the controls of the ride."
+  },
+  {
+   "id": "ride-static-full",
+   "title": "Ride, recording on a trainer: whole page",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The figures come first in the page and in reading order.",
+   "verdict": "A clear order that landscape and sharing get in the way of."
+  },
+  {
+   "id": "ride-route",
+   "title": "Ride, recording a route: page 1",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Page buttons back up the swipe, and the page number is said in words.",
+   "verdict": "The large Speed tile is not larger to read."
+  },
+  {
+   "id": "ride-route-track",
+   "title": "Ride, recording a route: page 2, the track",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The drawn track works with no connection and has a scale and a north mark.",
+   "verdict": "A good offline map; the controls fall under the tab bar."
+  },
+  {
+   "id": "ride-paused",
+   "title": "Ride, paused",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The title changes to Paused, and Resume stands where Pause was.",
+   "verdict": "Two words tell it from a running ride, over a speed that stands still."
+  },
+  {
+   "id": "ride-missing",
+   "title": "Ride, recording a route with no sensor and location refused",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Each empty tile names the source it waits for.",
+   "verdict": "Honest about what is missing; the controls slip under the tab bar."
+  },
+  {
+   "id": "ride-offline",
+   "title": "Ride, recording with no connection",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The ride goes on and sharing says why it is off.",
+   "verdict": "The ride goes on; the figures are small, and in landscape the controls are out of view."
+  },
+  {
+   "id": "ride-share",
+   "title": "Ride, sharing: what the link shows",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The privacy sentence says exactly who sees what before a link is made.",
+   "verdict": "Clear words, a lot of them, in the middle of a ride."
+  },
+  {
+   "id": "ride-share-link",
+   "title": "Ride, sharing: the link, shown once",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The link is shown in full with Copy as the one next step.",
+   "verdict": "Copy is easy to find, in the middle of a riding screen whose controls are out of view in landscape."
+  },
+  {
+   "id": "ride-share-live",
+   "title": "Ride, sharing: a live link",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "A live link is listed with its end time and its own Revoke.",
+   "verdict": "Clear with one link; it stands between the controls and what a rider needs on the way."
+  },
+  {
+   "id": "ride-finished",
+   "title": "Ride, just finished",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says where the ride is and links to it.",
+   "verdict": "The ride just made is gone from the screen."
+  },
+  {
+   "id": "ride-recovered",
+   "title": "Ride, one left unfinished",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It explains what happened and offers both ways on, with Resume first.",
+   "verdict": "The right card in the right place, but nothing on any other page leads to it."
+  },
+  {
+   "id": "dashboard-edit",
+   "title": "Edit dashboard, static rides",
+   "route": "/dashboard/edit?kind=static",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Every tile can be sized, moved and removed without dragging.",
+   "verdict": "Six buttons for each tile and no picture of the result."
+  },
+  {
+   "id": "dashboard-edit-route",
+   "title": "Edit dashboard, route rides with two pages",
+   "route": "/dashboard/edit?kind=route",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Pages can be added, moved and removed with named buttons.",
+   "verdict": "Twice the length of the static editor, and just as hard to picture."
+  },
+  {
+   "id": "dashboard-edit-saved",
+   "title": "Edit dashboard, just saved",
+   "route": "/dashboard/edit?kind=static",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The save itself works, with or without a connection.",
+   "verdict": "Nothing on the screen says so."
+  },
+  {
+   "id": "rides",
+   "title": "On this phone",
+   "route": "/rides",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "What waits to be sent is apart from what is done.",
+   "verdict": "A second history without names or links."
+  },
+  {
+   "id": "rides-empty",
+   "title": "On this phone, a new rider",
+   "route": "/rides",
+   "who": "rider, nothing saved yet (casey)",
+   "kit": false,
+   "works": "Both lists say in a sentence that they are empty.",
+   "verdict": "No way on to a first ride."
+  },
+  {
+   "id": "rides-refused",
+   "title": "On this phone, a ride the server refused",
+   "route": "/rides",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The refused ride comes first with both ways out beside it.",
+   "verdict": "Right content; one label is wider than its button."
+  },
+  {
+   "id": "rides-delete",
+   "title": "On this phone, delete dialog",
+   "route": "/rides",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The consequence is said plainly and the safe button is named Keep it.",
+   "verdict": "Clear; its buttons are the other way round than in a sheet."
+  },
+  {
+   "id": "sync",
+   "title": "Sync sheet, nothing waiting",
+   "route": "/offline/sync",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says that nothing waits.",
+   "verdict": "Says the right thing in a sheet over an empty page."
+  },
+  {
+   "id": "sync-refused",
+   "title": "Sync sheet, a refused ride",
+   "route": "/offline/sync",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "What was refused is kept until the person discards it.",
+   "verdict": "Honest, but it counts parts of a ride and not rides."
+  },
+  {
+   "id": "offline-page",
+   "title": "You are offline",
+   "route": "/history",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It leads to the three screens that work offline.",
+   "verdict": "Three bare links and no sentence; the ride is one of them, one tap away."
+  },
+  {
+   "id": "history",
+   "title": "History",
+   "route": "/history",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Rides can be scanned by name, distance and time, newest first.",
+   "verdict": "Wider than the phone it is made for."
+  },
+  {
+   "id": "history-older",
+   "title": "History, older rides",
+   "route": "/history?after=…",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "There is a way back to the newest rides.",
+   "verdict": "The same overflow, and the totals again."
+  },
+  {
+   "id": "history-empty",
+   "title": "History, a new rider",
+   "route": "/history",
+   "who": "rider, nothing saved yet (casey)",
+   "kit": false,
+   "works": "It says what will fill the page.",
+   "verdict": "The sentence is good; the button to start a ride is missing."
+  },
+  {
+   "id": "ride-detail",
+   "title": "A ride: route, map and charts",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Figures first, then the track, then charts that each have a summary in words.",
+   "verdict": "The map is an empty box with a line in it."
+  },
+  {
+   "id": "ride-detail-long",
+   "title": "A ride: 163 km and a 90-character name",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "A 90-character name wraps and pushes nothing out.",
+   "verdict": "The map makes the page scroll sideways for 31,000 pixels."
+  },
+  {
+   "id": "ride-detail-imperial",
+   "title": "A ride, imperial units",
+   "route": "/history/[id]",
+   "who": "rider, imperial units",
+   "kit": false,
+   "works": "Every figure and chart follows the unit setting.",
+   "verdict": "Good, apart from the map."
+  },
+  {
+   "id": "ride-detail-static",
+   "title": "A ride: on a trainer",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "A trainer ride shows no empty map.",
+   "verdict": "Reads well; the time is in UTC and the rename form is always open."
+  },
+  {
+   "id": "ride-detail-map-failed",
+   "title": "A ride: the map tiles failed",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The drawn line takes over and a sentence says that the map failed.",
+   "verdict": "Better than the page when the map loads."
+  },
+  {
+   "id": "ride-detail-open",
+   "title": "A ride: not finished",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says that the last part is not here yet and still shows what it has.",
+   "verdict": "Honest about the missing part; the map is empty."
+  },
+  {
+   "id": "ride-detail-data",
+   "title": "A ride: chart data open",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Every reading of a chart can be read as text.",
+   "verdict": "Good."
+  },
+  {
+   "id": "ride-detail-rename-refused",
+   "title": "A ride: rename refused",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The message is under the field.",
+   "verdict": "The message is right, in a form that stands open in the middle of the page."
+  },
+  {
+   "id": "ride-detail-renamed",
+   "title": "A ride: renamed",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The title changes at once.",
+   "verdict": "The field below it goes blank."
+  },
+  {
+   "id": "ride-detail-delete",
+   "title": "A ride: delete dialog",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The consequence comes first and says that it cannot be undone.",
+   "verdict": "The two buttons do not match on a phone."
+  },
+  {
+   "id": "ride-detail-missing",
+   "title": "A ride that does not exist",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It does not reveal whether the ride exists.",
+   "verdict": "Bare text and no link back to History."
+  },
+  {
+   "id": "settings",
+   "title": "Settings",
+   "route": "/settings",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Each group says what it changes, and units are in the labels.",
+   "verdict": "Five forms on one page that do not know about each other."
+  },
+  {
+   "id": "settings-saved",
+   "title": "Settings, a section saved",
+   "route": "/settings",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The stored values are shown again.",
+   "verdict": "Says Saved without saying what."
+  },
+  {
+   "id": "settings-refused",
+   "title": "Settings, values refused",
+   "route": "/settings",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Values are kept, and each refused field says its rule.",
+   "verdict": "Good fields; the summary above them does not name them."
+  },
+  {
+   "id": "account-privacy-refused",
+   "title": "Account, sharing privacy refused",
+   "route": "/account",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The refused field says the allowed range.",
+   "verdict": "Works, in the wrong place."
+  },
+  {
+   "id": "share",
+   "title": "A shared ride, live with the map",
+   "route": "/share",
+   "who": "signed out",
+   "kit": false,
+   "works": "The figures come before the map and refresh by themselves.",
+   "verdict": "A follower sees a line on a blank box."
+  },
+  {
+   "id": "share-figures",
+   "title": "A shared ride, figures only",
+   "route": "/share",
+   "who": "signed out",
+   "kit": false,
+   "works": "Without location there is no trace of a map.",
+   "verdict": "Works; the age counts seconds in lower case."
+  },
+  {
+   "id": "share-waiting",
+   "title": "A shared ride, before its first figures",
+   "route": "/share",
+   "who": "signed out",
+   "kit": false,
+   "works": "It says that it is waiting and why no track is shown.",
+   "verdict": "Good."
+  },
+  {
+   "id": "share-silent",
+   "title": "A shared ride, no signal from the rider",
+   "route": "/share",
+   "who": "signed out",
+   "kit": false,
+   "works": "It says since when the figures are old, and the last ones stay.",
+   "verdict": "The same words also greet a rider who has only stopped at a light."
+  },
+  {
+   "id": "share-finished",
+   "title": "A shared ride, finished",
+   "route": "/share",
+   "who": "signed out",
+   "kit": false,
+   "works": "It says that the ride has finished.",
+   "verdict": "The rest of the page still talks as if it were going on."
+  },
+  {
+   "id": "share-ended",
+   "title": "A shared ride whose link has ended",
+   "route": "/share",
+   "who": "signed out",
+   "kit": false,
+   "works": "One message for revoked, expired and unknown links.",
+   "verdict": "Good."
+  },
+  {
+   "id": "login-err-unreachable",
+   "title": "Sign in, the app cannot be reached",
+   "route": "/login",
+   "who": "signed out",
+   "kit": true,
+   "works": "The username is kept and the form is ready to try again.",
+   "verdict": "Works; the password has to be typed again."
+  },
+  {
+   "id": "login-err-sso",
+   "title": "Sign in, single sign-on needs linking first",
+   "route": "/login",
+   "who": "signed out",
+   "kit": true,
+   "works": "It says what to do next, in order.",
+   "verdict": "Works; the button says SSO."
+  },
+  {
+   "id": "login-err-rate",
+   "title": "Sign in, too many attempts",
+   "route": "/login",
+   "who": "signed out",
+   "kit": true,
+   "works": "It refuses without saying whether the account exists.",
+   "verdict": "Does not say how long to wait."
+  },
+  {
+   "id": "account-err-current",
+   "title": "Change password, wrong current password",
+   "route": "/account",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The message is inside the card, above the fields.",
+   "verdict": "Does not say which password is the problem."
+  },
+  {
+   "id": "account-err-mismatch",
+   "title": "Change password, the two do not match",
+   "route": "/account",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The refusal is on the field that is wrong.",
+   "verdict": "The right field is marked; nothing above the form says that it was refused."
+  },
+  {
+   "id": "account-saved",
+   "title": "Change password, saved (answer simulated)",
+   "route": "/account",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The fields are emptied and the card says that it is done.",
+   "verdict": "Told inside the card, where other saves use a toast."
+  },
+  {
+   "id": "account-err-sso",
+   "title": "Account, linking single sign-on refused",
+   "route": "/account",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The reason is beside the button that failed.",
+   "verdict": "Good."
+  },
+  {
+   "id": "account-sso-linked",
+   "title": "Account, single sign-on linked",
+   "route": "/account",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The result is in the card it belongs to.",
+   "verdict": "Still offers to link."
+  },
+  {
+   "id": "admin-users-toast-disabled",
+   "title": "Toast: user disabled, with Undo",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Names the user, offers Undo and clears the tab bar.",
+   "verdict": "Works on a phone; from 768 px it is off the middle of the page."
+  },
+  {
+   "id": "admin-users-toast-undone",
+   "title": "Toast: after Undo",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Names the user and the new state.",
+   "verdict": "Works; it is lower than the toast before it and off the middle of the page from 768 px."
+  },
+  {
+   "id": "admin-users-toast-added",
+   "title": "Toast: user added (answer simulated)",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Clears the tab bar and leaves by itself.",
+   "verdict": "Does not name the user."
+  },
+  {
+   "id": "admin-users-toast-unlinked",
+   "title": "Toast: single sign-on unlinked (answer simulated)",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Names the user and what changed.",
+   "verdict": "Works; it is off the middle of the page from 768 px."
+  },
+  {
+   "id": "admin-users-err-lockout",
+   "title": "Disable refused: the last administrator",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The sentence says why and what to do first.",
+   "verdict": "On a phone the sentence is above the screen."
+  },
+  {
+   "id": "admin-users-err-roles",
+   "title": "Role removal refused: the last administrator",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The refusal is inside the sheet, beside the box that stays ticked.",
+   "verdict": "The refusal is where the person looks; nothing says what the role allows."
+  },
+  {
+   "id": "admin-users-err-unreachable",
+   "title": "Disable, the app cannot be reached",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The list stays as it was.",
+   "verdict": "On a phone the message is above the screen."
+  },
+  {
+   "id": "admin-users-add-err-taken",
+   "title": "Add user sheet, the username is taken",
+   "route": "/admin/users/new",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Everything typed is kept.",
+   "verdict": "The message is above the form and not on the username."
+  },
+  {
+   "id": "admin-users-add-err-mismatch",
+   "title": "Add user sheet, the passwords differ",
+   "route": "/admin/users/new",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The refusal is on the second password.",
+   "verdict": "The right field is marked; there is no summary above the form."
+  },
+  {
+   "id": "admin-users-add-err-failed",
+   "title": "Add user sheet, the server fails (simulated)",
+   "route": "/admin/users/new",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The sheet stays open with every value and a plain reason.",
+   "verdict": "Good in portrait; in landscape the reason is above the screen."
+  },
+  {
+   "id": "admin-users-add-page-err-failed",
+   "title": "Add user page, the server fails: a toast (simulated)",
+   "route": "/admin/users/new",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Every value is kept.",
+   "verdict": "The reason leaves with the toast."
+  },
+  {
+   "id": "admin-users-password-err",
+   "title": "Reset password sheet, too short",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The rule and the refusal are both under the field.",
+   "verdict": "The rule is said twice, one line under the other."
+  },
+  {
+   "id": "admin-users-toast-password",
+   "title": "Toast: password reset (answer simulated)",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Names the user.",
+   "verdict": "Works; no full stop where its neighbours have one."
+  },
+  {
+   "id": "admin-users-relink-err",
+   "title": "Change single sign-on sheet, refused",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "The value is kept for correction.",
+   "verdict": "The message is not on the field."
+  },
+  {
+   "id": "admin-users-toast-relinked",
+   "title": "Toast: single sign-on changed (answer simulated)",
+   "route": "/admin/users",
+   "who": "admin (morgan)",
+   "kit": true,
+   "works": "Names the user and what changed.",
+   "verdict": "Works; it is off the middle of the page from 768 px."
+  },
+  {
+   "id": "settings-err-ride",
+   "title": "Settings, a card saved during a ride: the recording has stopped",
+   "route": "/settings",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The setting is stored.",
+   "verdict": "The recording has stopped and the page says only \"Saved.\""
+  },
+  {
+   "id": "account-err-ride",
+   "title": "Account, sharing privacy saved during a ride: the recording has stopped",
+   "route": "/account",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The distances are stored.",
+   "verdict": "The recording has stopped, and even \"Saved.\" is below the screen."
+  },
+  {
+   "id": "sync-update-ready",
+   "title": "Sync sheet during a ride, an update is ready",
+   "route": "/offline/sync",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says that nothing waits and offers the update as an outline button.",
+   "verdict": "Does not say that the button stops the ride."
+  },
+  {
+   "id": "sync-err-ride",
+   "title": "Sync sheet, after Update ready was pressed during a ride: the recording has stopped",
+   "route": "/offline/sync",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The update is applied at once.",
+   "verdict": "The sheet is back and does not say that the recording has stopped. The second Update ready comes from the way the test makes a newer version."
+  },
+  {
+   "id": "sign-out-err-ride",
+   "title": "Sign out during a ride, with nothing waiting to be sent: what the rider sees",
+   "route": "/login",
+   "who": "signed out",
+   "kit": false,
+   "works": "The person is signed out and nothing of them stays on the phone.",
+   "verdict": "The ride is gone too, and nobody asked."
+  },
+  {
+   "id": "ride-paused-moving",
+   "title": "Ride, paused by hand, ten minutes later with the sensors still sending",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "What was recorded before the pause is kept.",
+   "verdict": "Ten minutes of riding are not recorded, under a speed that looks alive."
+  },
+  {
+   "id": "ride-err-second-tab",
+   "title": "Ride, opened in a second tab while the first one records",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The card says when the ride started.",
+   "verdict": "The ride is not left behind: the first tab still records it, and both buttons do harm."
+  },
+  {
+   "id": "ride-err-offline-nav",
+   "title": "Ride, History tapped with no connection during a recording",
+   "route": "/history",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The recording goes on, and Back returns to it.",
+   "verdict": "Two bare lines that say neither."
+  },
+  {
+   "id": "share-err-paused",
+   "title": "A shared ride whose rider stopped at a light: the app paused by itself",
+   "route": "/share",
+   "who": "signed out",
+   "kit": false,
+   "works": "It says since when the figures are old.",
+   "verdict": "A rider waiting at a light is reported as out of reach."
+  },
+  {
+   "id": "settings-err-twice",
+   "title": "Settings, Save tapped twice while the answer is held back",
+   "route": "/settings",
+   "who": "rider, imperial units",
+   "kit": false,
+   "works": "The change is stored once, with the right value.",
+   "verdict": "Blames another device for the rider’s own second tap."
+  },
+  {
+   "id": "ride-detail-err-delete-twice",
+   "title": "A ride: Delete tapped twice while the answer is held back",
+   "route": "/history/[id]",
+   "who": "rider (sofia)",
+   "kit": false,
+   "works": "The ride is deleted once.",
+   "verdict": "A bare 404 instead of History."
+  },
+  {
+   "id": "login-err-blank",
+   "title": "Sign in, both fields blank",
+   "route": "/login",
+   "who": "signed out",
+   "kit": true,
+   "works": "Nothing is sent.",
+   "verdict": "The browser speaks here, not the app."
+  },
+  {
+   "id": "history-err-unreachable",
+   "title": "History while the API is unreachable",
+   "route": "/history",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says that the service is the problem and not the person.",
+   "verdict": "The framework's own page, with no Try again."
+  },
+  {
+   "id": "share-err-unreachable",
+   "title": "A shared ride while the API is unreachable",
+   "route": "/share",
+   "who": "signed out",
+   "kit": false,
+   "works": "A page of the app, with its title and one sentence.",
+   "verdict": "Says to try again and has no button for it."
+  },
+  {
+   "id": "share-err-viewer-offline",
+   "title": "A shared ride, the viewer’s own connection drops",
+   "route": "/share",
+   "who": "signed out",
+   "kit": false,
+   "works": "The last figures stay on the page.",
+   "verdict": "Blames the rider for the viewer's connection."
+  },
+  {
+   "id": "settings-err-wheel",
+   "title": "Settings, wheel size out of range",
+   "route": "/settings",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The typed value is kept and the range is stated.",
+   "verdict": "The field is right; the summary above it does not name it."
+  },
+  {
+   "id": "settings-err-cues",
+   "title": "Settings, cues refused",
+   "route": "/settings",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Both refused fields are marked.",
+   "verdict": "Two messages that do not name their field."
+  },
+  {
+   "id": "settings-err-stale",
+   "title": "Settings, changed on another device first",
+   "route": "/settings",
+   "who": "rider, imperial units",
+   "kit": false,
+   "works": "It says that another device changed the settings and shows the new ones.",
+   "verdict": "Right message for another device; what was typed in the other cards is gone."
+  },
+  {
+   "id": "settings-err-submit",
+   "title": "Settings, Save while the API is unreachable",
+   "route": "/settings",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Nothing is half saved.",
+   "verdict": "The page and everything typed are gone."
+  },
+  {
+   "id": "account-privacy-saved",
+   "title": "Account, sharing privacy saved",
+   "route": "/account",
+   "who": "rider, imperial units",
+   "kit": false,
+   "works": "The new values are shown.",
+   "verdict": "The confirmation is below the screen."
+  },
+  {
+   "id": "account-privacy-err-stale",
+   "title": "Account, sharing privacy changed on another device first",
+   "route": "/account",
+   "who": "rider, imperial units",
+   "kit": false,
+   "works": "The current values are shown again.",
+   "verdict": "The reason is below the screen."
+  },
+  {
+   "id": "ride-detail-rename-err-long",
+   "title": "A ride: a name over 100 characters",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The long name is kept and the limit is stated.",
+   "verdict": "Good."
+  },
+  {
+   "id": "ride-detail-rename-err-submit",
+   "title": "A ride: Rename while the API is unreachable",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Nothing is half saved.",
+   "verdict": "The page and the typed name are gone."
+  },
+  {
+   "id": "ride-detail-delete-err-submit",
+   "title": "A ride: Delete while the API is unreachable",
+   "route": "/history/[id]",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The ride is not deleted.",
+   "verdict": "The page is gone, with no way back to the ride."
+  },
+  {
+   "id": "history-deleted",
+   "title": "History, just after a ride is deleted",
+   "route": "/history",
+   "who": "rider (sofia)",
+   "kit": false,
+   "works": "The ride is off the list.",
+   "verdict": "Nothing says so."
+  },
+  {
+   "id": "ride-static-bare",
+   "title": "Ride, recording on a trainer with no sensor",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Ride time runs and the empty tiles say what they need.",
+   "verdict": "One figure out of six, with nothing to connect."
+  },
+  {
+   "id": "ride-err-start",
+   "title": "Ride, Start while the phone’s storage refuses writes",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The ride does not pretend to start.",
+   "verdict": "Two alerts that give two causes."
+  },
+  {
+   "id": "ride-err-store-lost",
+   "title": "Ride, the phone’s storage fails during a recording",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says that recording stopped and that the data is kept.",
+   "verdict": "The one button left belongs to another cause."
+  },
+  {
+   "id": "ride-err-storage",
+   "title": "Ride, the browser gives the app no storage",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It stops before a ride could be lost.",
+   "verdict": "One notice in a corner without a title, and Reload will not help when the browser gives no storage."
+  },
+  {
+   "id": "ride-err-session-short",
+   "title": "Ride, the session ends within four hours",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It warns before the ride and not after it.",
+   "verdict": "The warning is right; the default ride still records only its time."
+  },
+  {
+   "id": "ride-err-sign-in",
+   "title": "Ride, the session ended during a recording",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The recording goes on and the rider is told to sign in later.",
+   "verdict": "Right message; it moves the whole screen down."
+  },
+  {
+   "id": "dashboard-edit-err-replaced",
+   "title": "Edit dashboard, settings changed on another device",
+   "route": "/dashboard/edit",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says why the layout changed.",
+   "verdict": "Says why; it does not show which of the two dashboards is open."
+  },
+  {
+   "id": "dashboard-edit-err-storage",
+   "title": "Edit dashboard, Save refused by the phone’s storage: what the person sees",
+   "route": "/dashboard/edit",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The layout stays as edited.",
+   "verdict": "The failure is above the screen."
+  },
+  {
+   "id": "ride-share-err-refused",
+   "title": "Ride, a share link refused by the server",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The reason is under the heading it belongs to.",
+   "verdict": "Gives two causes and lets the rider guess."
+  },
+  {
+   "id": "ride-share-err-failed",
+   "title": "Ride, a share link that got no answer",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says that no link was made and leaves the button ready.",
+   "verdict": "True for the rider, but a link whose answer was lost still counts towards the five."
+  },
+  {
+   "id": "ride-share-err-limit",
+   "title": "Ride, five live links",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says the limit and what to do.",
+   "verdict": "Five rows that look the same."
+  },
+  {
+   "id": "ride-share-err-paused",
+   "title": "Ride, sharing while paused",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The button is off and a sentence says when it comes back.",
+   "verdict": "Good."
+  },
+  {
+   "id": "ride-share-copied",
+   "title": "Ride, the link just copied",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says Copied beside the link.",
+   "verdict": "Works, inside a block that is louder than the ride."
+  },
+  {
+   "id": "ride-share-err-revoke-offline",
+   "title": "Ride, a link revoked with no connection",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says that the link will be revoked later.",
+   "verdict": "Good."
+  },
+  {
+   "id": "rides-err-offline",
+   "title": "On this phone, a ride waiting for a connection",
+   "route": "/rides",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The header and the ride both say that it is only on this phone.",
+   "verdict": "Good."
+  },
+  {
+   "id": "rides-err-stuck",
+   "title": "On this phone, a ride the server keeps failing on",
+   "route": "/rides",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Send again and Delete are beside the ride.",
+   "verdict": "One label is wider than its button."
+  },
+  {
+   "id": "rides-err-open",
+   "title": "On this phone, a refused ride still being recorded",
+   "route": "/rides",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It says what has to come first.",
+   "verdict": "Says so without a link."
+  },
+  {
+   "id": "sync-err-offline",
+   "title": "Sync sheet, changes waiting for a connection",
+   "route": "/offline/sync",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The change and its age are listed.",
+   "verdict": "The change is listed, as a part of a ride, in a sheet over an empty page."
+  },
+  {
+   "id": "sync-err-stuck",
+   "title": "Sync sheet, a change the server keeps failing on",
+   "route": "/offline/sync",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Try again, Discard and Copy details are all there.",
+   "verdict": "Two filled buttons in one sheet."
+  },
+  {
+   "id": "sync-err-sign-in",
+   "title": "Sync, the session ended with changes waiting",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The header says what is needed.",
+   "verdict": "The header is right; the ride just finished is gone from the screen."
+  },
+  {
+   "id": "sign-out-err-unsent",
+   "title": "Sign out with unsent changes",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "Signing out does not throw unsent rides away.",
+   "verdict": "On a phone the question is hidden behind the sheet."
+  },
+  {
+   "id": "sign-out-err-dialog",
+   "title": "Sign out with unsent changes, once the More sheet is closed",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "The question says how many changes wait.",
+   "verdict": "Seen only after closing the More sheet; its button is wider than its box."
+  },
+  {
+   "id": "offline-err-signed-out",
+   "title": "Offline with no one signed in on this device",
+   "route": "/ride",
+   "who": "signed out",
+   "kit": false,
+   "works": "It says why nobody can sign in now.",
+   "verdict": "A heading and one bare link."
+  },
+  {
+   "id": "ride-err-updated",
+   "title": "Ride, the app was updated in another tab",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "kit": false,
+   "works": "It asks for a reload, which is what helps.",
+   "verdict": "A second alert below it blames the storage."
+  }
+ ],
+ "findings": [
+  {
+   "id": "TS-01",
+   "severity": "critical",
+   "category": "state",
+   "owner": "tenant",
+   "title": "The map never shows: every route ride is a line on an empty box",
+   "evidence": "The tiles load (6 of 6, 256 px, HTTP 200) and are drawn 0 px wide. Checked once with real OpenStreetMap tiles; the captures use a plain stand-in tile and show the same. The box has lost the class and the position that Leaflet gave it, so the tile credit prints over the legend (in dark it is #333 on near black), the zoom buttons measure 26 by 26 px, and the drawing sticks out of its box. The page then scrolls sideways: a ride by 2 px at 390 px, 17 px at 768 px and 128,024 px at 320 px, the 163 km ride by 31,722 px at 390 px, the share page by 20 px.",
+   "why": "A follower who opens a shared ride cannot tell where the rider is, and a rider cannot see which roads were ridden. When the tiles fail, the drawn fallback is a better page than this one.",
+   "fix": "Leave the Leaflet element its own constant class. Put the frame, the ratio and the hiding on a wrapper with \"relative overflow-hidden\", and set max-width: none on its images. Zoom buttons 44 px. Give the credit a card background with --card-foreground, inside the box. The line gets a token of its own, --map-line, with the same value in both themes: the tiles are light in both, and --primary turns light in dark and would vanish on them.",
+   "code": "ui/src/lib/components/TrackMap.svelte:107 (class={phase === ...} rewrites the attribute Leaflet added its classes to), :24 (raw #1d4ed8)",
+   "where": {
+    "ride-detail": "all",
+    "ride-detail-long": "all",
+    "ride-detail-imperial": "all",
+    "ride-detail-open": "all",
+    "share": "all",
+    "share-silent": "all",
+    "share-finished": "all",
+    "share-err-viewer-offline": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-02",
+   "severity": "major",
+   "category": "layout",
+   "owner": "tenant",
+   "title": "During a ride Pause and Finish are often below the screen: always in landscape, and in portrait on a route",
+   "evidence": "In landscape, 844 by 390, the side navigation takes 225 px and the header with the title the first 150 px. One row of tiles fits, the second is cut, and Pause and Finish start 454 px down on a trainer ride and 605 px on a route. In the narrow tiles \"31.1 km/h\" and \"147 bpm\" break over two lines. In portrait the tab bar covers them: on the page with the track at 390 px they start at 828 px of 775, with missing sensors 31 of their 48 px show. At 360 px a route shows 8 px of them, the other two pages nothing. At 320 px they are out of view on a trainer ride too (602 px of 571).",
+   "why": "Landscape on a handlebar is a normal way to use this screen, and a rider cannot scroll to Pause with one hand on the bar.",
+   "fix": "On /ride, while $rideActive and the window is under 768 px wide or 500 px high, lib/slots/Layout.svelte sets the kit’s `bare` (KIT-58). The screen then has three parts. (1) One line of 48 px: \"Recording\" or \"Paused\" as the h1, the ride time, the sync status as a 48 px icon button with its words for a screen reader, and Menu. The button opens the sync sheet (KIT-54), which starts with \"Sign in after your ride. It’s saved on this phone.\" once the session has ended (KIT-55); the slot hands `sync` to the page through a Svelte context. (2) The tiles, the only part that scrolls: rows of at least 88 px that fill the height, four columns sideways, two upright. Paging is the swipe and two 48 px icon buttons with \"1 of 2\" between them. (3) Pause and Finish, 56 px, in a bar that stays, or in a column at the right in landscape. Menu opens a sheet with Mute cues, Share this ride, the sensors, and History, On this phone and Settings under \"The ride goes on\"; on those pages the shell is back, and Ride leads back (TS-07).",
+   "code": "ui/src/lib/slots/Layout.svelte (AppShell); ui/src/routes/(offline)/ride/+page.svelte:165-204; ui/src/lib/ride/dashboard/Dashboard.svelte:36-74",
+   "where": {
+    "ride-static": [
+     "landscape-844-light",
+     "reflow-320-light"
+    ],
+    "ride-static-end": [
+     "landscape-844-light"
+    ],
+    "ride-static-full": [
+     "landscape-844-light"
+    ],
+    "ride-route": [
+     "landscape-844-light",
+     "phone-360-light"
+    ],
+    "ride-route-track": [
+     "landscape-844-light",
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "ride-paused": [
+     "landscape-844-light"
+    ],
+    "ride-paused-moving": [
+     "landscape-844-light"
+    ],
+    "ride-missing": [
+     "landscape-844-light",
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "ride-offline": [
+     "landscape-844-light"
+    ],
+    "ride-share": [
+     "landscape-844-light"
+    ],
+    "ride-share-link": [
+     "landscape-844-light"
+    ],
+    "ride-static-bare": [
+     "landscape-844-light"
+    ]
+   },
+   "same_as": [
+    "KIT-58"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-03",
+   "severity": "major",
+   "category": "hierarchy",
+   "owner": "tenant",
+   "title": "The figures are too small to read at arm’s length, and a larger tile is not larger",
+   "evidence": "Every value is 30 px, the size of the page title, and every label 13.5 px, whatever the tile. The Speed tile set to 2×2 is one full-width row on a phone and a box of 508 by 199 px at 1280, with the same 30 px text in its corner. The unit has the same size and weight as the number.",
+   "why": "The one job of this screen is a glance while moving, in sunlight. The size a rider chooses in the editor changes the box and not what can be read.",
+   "fix": "The unit moves up beside the label (\"Speed, km/h\"). The number fits its tile on one line, by a container query and its own length, in tabular figures: about 40 px in 1×1 at 390 px for \"0:10:41\" (31 px at 320 px), up to 64 px in 2×1 and up to 96 px in 2×2. Words such as \"Below zone 1\" take half of that and may use two lines. Labels 15 px. Taller tiles push the controls down, so this lands together with the fixed bar of TS-02. Owner question (1b in the summary): may the figures grow? Without an answer this is built.",
+   "code": "ui/src/lib/ride/dashboard/Dashboard.svelte:46-52 (--font-size-title for every tile)",
+   "where": {
+    "ride-static": "all",
+    "ride-static-full": "all",
+    "ride-route": "all",
+    "ride-route-track": "all",
+    "ride-paused": "all",
+    "ride-missing": "all",
+    "ride-offline": "all",
+    "ride-static-bare": "all",
+    "ride-err-sign-in": "all",
+    "ride-paused-moving": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-04",
+   "severity": "major",
+   "category": "usability",
+   "owner": "tenant",
+   "title": "One tap on Finish ends the ride for good, and it is the loudest button beside Pause",
+   "evidence": "Finish is the filled button, 8 px from Pause and of the same size. It ends the ride at once: no question, no Undo, and the screen goes back to \"Kind of ride\". A finished ride cannot be resumed. A second tap, 250 ms after the first, lands on Edit dashboard at 390 and 360 px and opens it. A second tap on Pause lands on Resume, and the ride goes on.",
+   "why": "Stopping at a light means aiming for Pause with a thumb or a glove. A miss ends the recording, and the rest of the ride is not recorded unless the rider looks. DESIGN 4.5: an irreversible action reveals a confirm.",
+   "fix": "Pause and Finish keep fixed places, 16 px apart; Resume takes the place of Pause. Pause is the filled button and Finish the outline one. Finish always asks: \"Finish this ride?\" with the distance and the ride time, Finish and Keep riding. The recording goes on while it asks, and it needs no connection. For 0.7 s after a change of state the buttons take no tap. Finish does not wait for a pause to appear: a route pauses by itself at a light, and the button would turn up under the thumb. Owner question (1b in the summary): may Finish ask, and may Pause be the filled button? Without an answer this is built.",
+   "code": "ui/src/routes/(offline)/ride/+page.svelte:197-204; ui/src/lib/ride/recorder.ts:330",
+   "where": {
+    "ride-static": "all",
+    "ride-static-end": "all",
+    "ride-static-full": "all",
+    "ride-route": "all",
+    "ride-route-track": "all",
+    "ride-paused": "all",
+    "ride-missing": "all",
+    "ride-offline": "all",
+    "ride-share": "all",
+    "ride-share-link": "all",
+    "ride-share-live": "all",
+    "ride-static-bare": "all",
+    "ride-err-sign-in": "all",
+    "ride-paused-moving": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-05",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "The default kind of ride records nothing but time, and nothing says so before Start",
+   "evidence": "\"Static\" is chosen by default and described as \"speed and distance from the wheel sensor\". Below it stands \"No sensors yet\" with no way to add one: the list of sensors in the shipped build is always empty. Started like this, five of the six tiles read as a dash for the whole ride.",
+   "why": "A new rider does what the screen proposes and gets an hour without a speed, a distance or a heart rate.",
+   "fix": "Until a sensor can be connected, select Route by default and say on Static, before Start: \"No sensor connected: this ride records its time only.\" When sensors arrive, \"No sensors yet\" needs its Add a sensor button.",
+   "code": "ui/src/lib/ride/sensors/registry.ts:1-3 (empty until Task 11); ui/src/routes/(offline)/ride/+page.svelte:255-277",
+   "where": {
+    "ride-ready": "all",
+    "ride-ready-new": "all",
+    "ride-err-session-short": "all",
+    "ride-static-bare": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-06",
+   "severity": "major",
+   "category": "layout",
+   "owner": "tenant",
+   "title": "History is wider than a phone",
+   "evidence": "The ride cards and both tables end 8 px past the right edge at 390, 38 px at 360 and 78 px at 320, and the whole page scrolls sideways. The totals tables set the width: their cells do not shrink, and the column takes their width.",
+   "why": "The right border and the end of long lines are cut off on the page people open most after a ride. DESIGN 2: no horizontal scroll.",
+   "fix": "minmax(0, 1fr) for the one-column grid, and a table that fits a phone: \"Week 52\", \"1\", \"42.2 km\", \"1:38:58\", without the word \"rides\" in cells under a Rides heading.",
+   "code": "ui/src/routes/(app)/history/+page.svelte:28, :67-86",
+   "where": {
+    "history": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light",
+     "reflow-320-light"
+    ],
+    "history-older": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "history-deleted": [
+     "phone-390-dark",
+     "phone-390-light"
+    ]
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-07",
+   "severity": "major",
+   "category": "usability",
+   "owner": "tenant",
+   "title": "On a phone the ride screen is two taps away, behind the only tab",
+   "evidence": "The bar at the bottom holds one entry, More, centred. Ride is the second row of the sheet it opens, after Account. The bar takes 69 px on every screen and offers nothing else.",
+   "why": "Starting a ride is what people open the app for, often in gloves by the road. DESIGN 3.1 has room for three primary entries.",
+   "fix": "nav.ts is typed NavEntry[] and marks Ride, History and Settings as primary, each with an icon (TS-38). On this phone is not a tab: History leads to it (TS-19), and so does the sync sheet once it can take a link from the app. It stays in nav.ts, because \"You are offline\" takes its links from there. The order of the other entries is the kit’s (KIT-25).",
+   "code": "ui/src/lib/nav.ts:2-7 (type without primary or icon)",
+   "where": {
+    "home": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "ride-ready": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "history": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light",
+     "reflow-320-light"
+    ],
+    "rides": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "settings": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light",
+     "reflow-320-light"
+    ],
+    "account": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "more-sheet": "all"
+   },
+   "same_as": [
+    "KIT-24"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-08",
+   "severity": "major",
+   "category": "usability",
+   "owner": "tenant",
+   "title": "Home is an empty page",
+   "evidence": "After signing in, the page says \"trackstand\" as the app name and again as its title, then \"Signed in as riley\". There is no button, link or figure on it at any width.",
+   "why": "It is the first screen after every sign-in, and it answers neither \"start a ride\" nor \"how was my last ride\".",
+   "fix": "\"/\" is no page of its own: it sends a rider to /ride, somebody who only administers to /admin/users, and anybody else to /account. The ride screen already shows a ride that is still open. This needs the server, so it does not help an app opened without a connection: that is TS-98.",
+   "code": "ui/src/routes/(app)/+page.svelte:10",
+   "where": {
+    "home": "all",
+    "home-admin": "all"
+   },
+   "same_as": [
+    "KIT-23"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-09",
+   "severity": "major",
+   "category": "usability",
+   "owner": "tenant",
+   "title": "An administrator is offered four screens they cannot use",
+   "evidence": "Ride, History, On this phone and Settings are in the administrator’s navigation. History answers \"403 You do not have access to this\". Ride says \"Recording as morgan\" and \"Connect once to load your settings.\", which stays there however often they connect.",
+   "why": "Four of nine entries are dead ends, and one gives an instruction that cannot work. DESIGN 3.1: an entry only some roles may use is left out for the others.",
+   "fix": "Say in nav.ts which permission an entry needs. From the kit's next release both generated layouts leave out the entries that the person may not use (KIT-25), also without a connection, so the slot needs no filter of its own. \"You are offline\" is generated, knows nobody and goes on listing Ride to everyone. On /ride a person without the rider role reads \"Recording is for riders\" with a link to Users.",
+   "code": "ui/src/lib/nav.ts; ui/src/lib/slots/Layout.svelte; ui/src/routes/(offline)/ride/+page.svelte:231-234",
+   "where": {
+    "home-admin": "all",
+    "more-sheet-admin": "all",
+    "forbidden": "all",
+    "ride-admin": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-10",
+   "severity": "major",
+   "category": "usability",
+   "owner": "tenant",
+   "title": "Saving one part of Settings throws away what was typed in the others",
+   "evidence": "Settings is five forms with five filled Save buttons. Each Save loads the page again, and that also stops a ride that is being recorded (TS-67). Typing 2200 as wheel size and then saving Auto-pause leaves 2105 in the field, without a word. Saving Spoken cues, 1,850 px down, returns the person to the top of the page, where one line says \"Saved.\" without saying what.",
+   "why": "It looks like one form. A rider who fills it from top to bottom and presses the last Save keeps only the last part.",
+   "fix": "The cards stay separate. Each is submitted in place (use:enhance), also Set from maximum heart rate, with a small outline Save, and keeps its own answer; {#key data.version} goes. A save is told in a toast that names the card (\"Spoken cues saved\"), a refusal in the card (TS-29), a failure as TS-12 has it. After a success update({ reset: false }), so that the other cards keep what was typed. After a stale answer update({ reset: false, refreshAll: true }): SvelteKit loads the data again only after a success, and with the old version every further Save is refused until a reload (tried in a scratch build). The card then says \"Your settings were changed on another device. Check this card and save again.\" A field that was changed there shows the new value, the others what was typed. Only the Wheel card confirms the wheel. After a change of units the distance cue is shown converted, unless its field holds something that was not saved.",
+   "code": "ui/src/routes/(app)/settings/+page.svelte:54-55, :74, :95, :124, :140-141; ui/src/routes/(app)/settings/+page.server.ts:114-129",
+   "where": {
+    "settings": "all",
+    "settings-saved": "all",
+    "settings-refused": "all",
+    "settings-err-wheel": "all",
+    "settings-err-cues": "all",
+    "settings-err-stale": "all",
+    "settings-err-ride": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-11",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "After Save in the dashboard editor nothing on the screen says what happened",
+   "evidence": "The answer is drawn above the editor and Save is at its end. On a phone \"Saved on this phone...\" is 1,036 px above the screen, at 1280 px 935 px above. The alert that the save failed is in the same place.",
+   "why": "Success and failure look the same: nothing. A rider leaves with a layout that was not kept, or presses Save again.",
+   "fix": "Show the result where the eye is: a toast for a save (DESIGN 8.1), and the failure as an alert directly above the Save button.",
+   "code": "ui/src/routes/(offline)/dashboard/edit/+page.svelte:102-107, :112",
+   "where": {
+    "dashboard-edit-saved": "all",
+    "dashboard-edit-err-storage": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-12",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A write that cannot reach the API replaces the page and loses what was typed",
+   "evidence": "With the API unreachable, Save in Settings, Rename and Delete each end on a page that holds \"503\" and one sentence. The form, the typed value and the ride are gone. The session check fails before any action runs, so the actions cannot answer. A plain form sent with no connection at all ends on the browser’s own error page, because the service worker handles GET only.",
+   "why": "DESIGN 8.2: a failed save keeps the typed values and says why beside the form. The person has to go back and start again.",
+   "fix": "A use:enhance callback that keeps the form and shows beside the button what the kit’s saveFailure returns (KIT-66, KIT-67): no connection, a failure on our side, no answer, or signed out. For \"no answer\" three forms say their own words, because a second try does no harm there. Settings and Sharing privacy: \"No answer. This may not be saved. Save again.\"; these two call the kit’s loadAgain() (KIT-67) themselves, or that Save would be refused as changed on another device; their cards keep what was typed (TS-10). Delete: \"No answer. Delete again to be sure.\"; the dialog stays open and nothing is loaded again, because the page of a deleted ride is a 404 (TS-72 takes that as done). Rename keeps the kit’s words, since the title shows the stored name. No toast is shown for any of them (TS-24). Without JavaScript the 503 page is what is left; KIT-03 gives it a card.",
+   "code": "ui/src/hooks.server.ts:24 (generated: the session check throws first); the forms: ui/src/routes/(app)/settings/+page.svelte:55-141, ui/src/lib/slots/PrivacySection.svelte:17, ui/src/routes/(app)/history/[id]/+page.svelte:93-96, :150-156",
+   "where": {
+    "settings-err-submit": "all",
+    "ride-detail-rename-err-submit": "all",
+    "ride-detail-delete-err-submit": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-13",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "When the viewer loses the connection, the shared page says that the rider is silent",
+   "evidence": "With the viewer’s own connection off, the page reads \"No signal from the rider since 10:18\" after half a minute. It is word for word what it says when the rider has no signal. The refresh that fails is not told apart.",
+   "why": "People open this page to know that somebody is all right. It tells them that the rider went quiet when their own phone did.",
+   "fix": "Count failed refreshes apart from old figures. The browser is offline: \"You are offline. These figures are from 10:18.\" The viewer is online and the server does not answer: \"These figures are from 10:18. The page could not be refreshed and tries again.\" Keep \"No signal from the rider\" for an answer whose figures are old.",
+   "code": "ui/src/routes/share/+page.svelte:92-96 (silent is computed from the age of the snapshot alone)",
+   "where": {
+    "share-err-viewer-offline": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-14",
+   "severity": "major",
+   "category": "layout",
+   "owner": "tenant",
+   "title": "On a wide screen the ride pages stretch and the titles stand away from their content",
+   "evidence": "At 1920 px Pause and Finish are about 820 px wide each and Share this ride 1,660 px. On this phone is one column of cards across the whole window. Settings and History centre their content, so their titles stand 50 to 600 px to the left of it. Moving between entries, the content starts at three different places.",
+   "why": "DESIGN 2.1 fixes a centred block of 920 px from 1280 px up. Buttons of that width have no shape, and a title far from its content reads as another column.",
+   "fix": "The kit’s Page (KIT-06): one centred block of 920 px, from 1280 px up two columns of 448 px. Ride: figures and controls left, sharing, cues and sensors right. On this phone: waiting left, recent right. Settings: the ride settings left, cues and sharing right. The dashboard takes its columns from its own width and not from `landscape:`: two up to 599 px, four from 600 px, because four in 448 px would be tiles of 106 px. The code cites § 8 of the design for \"4 sideways\". Owner question: may the dashboard show two columns on a wide window?",
+   "code": "ui/src/routes/(offline)/ride/+page.svelte:170 and rides/+page.svelte:183 (no width); ui/src/routes/(app)/settings/+page.svelte:42; history/+page.svelte:22-28 (PageHeader outside the block); ui/src/lib/ride/dashboard/Dashboard.svelte:38",
+   "where": {
+    "ride-ready": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-static": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-static-end": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-route": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-route-track": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-paused": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-missing": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-share": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-share-live": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-recovered": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "rides": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "rides-refused": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "history": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "ride-detail": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "settings": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "dashboard-edit": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ]
+   },
+   "same_as": [
+    "KIT-06"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-15",
+   "severity": "minor",
+   "category": "hierarchy",
+   "owner": "tenant",
+   "title": "Sharing is louder than the ride it belongs to",
+   "evidence": "Under the controls stand the heading Share this ride, up to seven lines about privacy, two choices and a second filled button with the same words as the heading. Mute cues and the sensors, which a rider needs on the way, come after it: 340 px lower on a route.",
+   "why": "Two filled buttons compete on a screen read at speed (DESIGN 1.3: one primary action per screen), and the text is read once and scrolled past for the whole ride.",
+   "fix": "One outline button \"Share this ride\" opens a sheet with the choice, the privacy sentence and Create link; on a phone during a ride it is in Menu (TS-02). The page keeps a new link until Done is pressed, so that Escape or a tap beside the sheet does not lose it: it cannot be shown again and counts towards the five. Live links stay on the page as one line with their number. Mute cues moves up beside the controls.",
+   "code": "ui/src/lib/ride/ShareSheet.svelte:93-143; ui/src/routes/(offline)/ride/+page.svelte:206, :267-272",
+   "where": {
+    "ride-static": "all",
+    "ride-static-end": "all",
+    "ride-static-full": "all",
+    "ride-route": "all",
+    "ride-share": "all",
+    "ride-share-link": "all",
+    "ride-share-live": "all",
+    "ride-share-copied": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-16",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "The ride disappears from the screen the moment it is finished",
+   "evidence": "After Finish the page shows one line (\"Saved on this phone. It will be sent when you’re back online.\") and the choice for the next ride. Distance, time and speed are gone. The link leads to a list where the ride is a date.",
+   "why": "The end of a ride is when a rider wants its figures.",
+   "fix": "Show the finished ride as a card with its figures, its sync state and See this ride (its page once sent), and Start a new ride under it.",
+   "code": "ui/src/routes/(offline)/ride/+page.svelte:223-230",
+   "where": {
+    "ride-finished": "all",
+    "sync-err-sign-in": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-17",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "After \"Recording stopped.\" the only button belongs to another cause",
+   "evidence": "When the phone’s storage fails in the middle of a ride, the page says \"Recording stopped.\" and that the data is kept. The figures, Pause and Finish are gone. One button is left, Reload, in the alert at the top, and that alert speaks of an update that did not happen (TS-47). On a full phone a reload leads back to the same failure.",
+   "why": "The rider is on the road, reads two reasons, and presses the one button there is in vain.",
+   "fix": "The kit corrects the cause (TS-47). Here the ride screen says what follows from it, in one alert: \"Recording stopped at 10:42. What was recorded is kept on this phone.\" For a full phone also \"Free some space, then reload to go on with this ride.\", with Reload in the same box. After the reload the card for an unfinished ride takes over, as today. This finding is the way on, TS-47 the wrong cause.",
+   "code": "ui/src/routes/(offline)/ride/+page.svelte:185-189",
+   "where": {
+    "ride-err-store-lost": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-18",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "tenant",
+   "title": "The same ride has three date formats and two names",
+   "evidence": "\"Route ride, 12/22/2026, 8:08:06 AM\" in On this phone is \"Casa de Campo and El Pardo, 22 Dec 2026, 07:08 UTC\" in History. A share link ends at \"09:57\". The unfinished ride started at \"12/23/2026, 10:00:45 AM\". So one ride starts at 8:08 or at 7:08, depending on the page.",
+   "why": "The rider was on the bike at 8:08. UTC is right for a server and wrong for a memory. DESIGN 1.5: dates have one definition.",
+   "fix": "One function for dates and times, \"22 Dec 2026, 08:08\", without seconds, used by the ride, phone, history and share pages. The server does not know the time zone, so History draws its dates again in the browser, as the share page does; without JavaScript they stay in UTC and say so. The totals stay in UTC weeks and months, so a ride near midnight can count in the week beside the one its date shows; the table says \"Weeks and months in UTC\". The name is stored with the ride on the phone and used in the title. Owner question: may History show dates in the rider’s own time zone while its totals stay in UTC?",
+   "code": "ui/src/lib/ride/history.ts:1, :10 (whenUtc); ui/src/routes/(offline)/rides/+page.svelte:166, :244; ride/+page.svelte:213",
+   "where": {
+    "rides": "all",
+    "rides-refused": "all",
+    "rides-err-stuck": "all",
+    "rides-err-open": "all",
+    "ride-recovered": "all",
+    "history": "all",
+    "history-older": "all",
+    "ride-detail": "all",
+    "ride-detail-static": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-19",
+   "severity": "minor",
+   "category": "redundancy",
+   "owner": "tenant",
+   "title": "On this phone repeats History, without names and without links",
+   "evidence": "Below the rides that wait to be sent stand up to 20 recent rides that are all in History, as cards that lead nowhere. The page has its own entry in the navigation and a button in the header of History that is always there.",
+   "why": "Two lists of the same rides, and the one with less in it is a dead end. What the page is for, the unsent rides, is one or two cards at its top.",
+   "fix": "Link each recent ride to its page. None leaves the list: the code has it from § 6 of the design document. Without a connection such a link ends on the page of TS-71. History gets a line above its list while something waits (\"1 ride is only on this phone\"), in place of the button that is always in its header. The page is not a tab (TS-07).",
+   "code": "ui/src/routes/(offline)/rides/+page.svelte:234-252; ui/src/routes/(app)/history/+page.svelte:23-25",
+   "where": {
+    "rides": "all",
+    "rides-refused": "all",
+    "rides-err-stuck": "all",
+    "rides-err-open": "all",
+    "history": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-20",
+   "severity": "major",
+   "category": "layout",
+   "owner": "tenant",
+   "title": "Delete from this phone does not fit its button",
+   "evidence": "At 390 px the label touches both edges of a button half the width of the card. At 360 px the two buttons stack and it fits.",
+   "why": "It is the button that deletes a ride for good, and it looks broken: the kit rates the same fault as major (KIT-07).",
+   "fix": "The kit’s FormActions row (KIT-07), which wraps by the width of the labels, in place of the copied grid class.",
+   "code": "ui/src/routes/(offline)/rides/+page.svelte:213",
+   "where": {
+    "rides-refused": [
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "rides-err-stuck": [
+     "phone-390-dark",
+     "phone-390-light"
+    ]
+   },
+   "same_as": [
+    "KIT-07"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-21",
+   "severity": "minor",
+   "category": "hierarchy",
+   "owner": "tenant",
+   "title": "History has two titles of one size, and its totals come after twenty rides",
+   "evidence": "\"History\" and \"Rides\" are both 30 px. On a phone the totals by week and by month start under the twentieth ride, about 1,800 px down, and stand again under the older rides, where they are the same. In the tables the column Rides reads \"1 ride\", \"4 rides\".",
+   "why": "The second title says nothing the first does not. Who wants the week’s distance has to know that it is there.",
+   "fix": "Make the h2 a section title (18 px) or drop it. On a phone put this week and this month as one line of figures above the list, with the tables behind \"All totals\". Leave them out of the older pages.",
+   "code": "ui/src/routes/(app)/history/+page.svelte:38, :61-91",
+   "where": {
+    "history": "all",
+    "history-older": "all",
+    "history-deleted": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-22",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "tenant",
+   "title": "Renaming a ride is a form that is always open, in the middle of the page",
+   "evidence": "Between the track and the charts stands a card titled Name with a field labelled Name and a button Rename, then a lone Delete button. On a phone all of it is between the map and the first chart.",
+   "why": "DESIGN 4.1: editing a record is a sheet behind a link. Here a job done once per ride takes the best place on the page, and its label is said twice.",
+   "fix": "Rename becomes a link in the title line that opens a sheet \"Rename ride\", with the route /history/[id]/rename behind it: FormFrame and savedAs, and lib/slots/Layout.svelte adds it to `drawer`. Delete goes to the end of the page as an outline button.",
+   "code": "ui/src/routes/(app)/history/[id]/+page.svelte:87-132; ui/src/lib/slots/Layout.svelte (drawer)",
+   "where": {
+    "ride-detail": "all",
+    "ride-detail-long": "all",
+    "ride-detail-static": "all",
+    "ride-detail-open": "all",
+    "ride-detail-rename-refused": "all",
+    "ride-detail-renamed": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-23",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "After a rename the name field is empty",
+   "evidence": "The title changes to the new name and \"Renamed.\" appears, but the field below is blank. Pressing Rename again answers \"Enter a name\".",
+   "why": "It reads as if the name had been lost.",
+   "fix": "use:enhance resets the form after a success: pass update({ reset: false }). The sheet of TS-22 removes the case.",
+   "code": "ui/src/routes/(app)/history/[id]/+page.svelte:93-96",
+   "where": {
+    "ride-detail-renamed": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-24",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "Nothing says that a ride was deleted",
+   "evidence": "After Delete the person lands on History with the ride missing from the list. There is no toast and no line. The app has no toast of its own anywhere: a rename and a saved setting answer with a box in the page.",
+   "why": "DESIGN 8.1 gives the result of a write to a toast. For the one action that cannot be undone, the person has to look for what is not there.",
+   "fix": "\"Ride deleted\" as a toast on History, naming the ride. It is shown only for the redirect to /history that the delete action gives: a redirect to /login means that nothing was deleted (KIT-66). A rename, a saved setting and a saved dashboard use the same toaster, after a success only.",
+   "code": "ui/src/routes/(app)/history/[id]/+page.server.ts (the delete action redirects without a message)",
+   "where": {
+    "history-deleted": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-25",
+   "severity": "minor",
+   "category": "visual",
+   "owner": "tenant",
+   "title": "The buttons of the delete dialog do not belong together on a phone",
+   "evidence": "Delete is 62 px wide at the left; Cancel under it has the full width.",
+   "why": "The action that was asked for looks like the lesser one, and the pair looks unfinished.",
+   "fix": "Give the form inside the footer class=\"contents\", so that both buttons are laid out by the footer.",
+   "code": "ui/src/routes/(app)/history/[id]/+page.svelte:150-156",
+   "where": {
+    "ride-detail-delete": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ]
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-26",
+   "severity": "minor",
+   "category": "content",
+   "owner": "tenant",
+   "title": "The summary and the charts give different figures for one ride",
+   "evidence": "Average speed 25.6 km/h in the summary and 25.0 under the chart. Cadence 84 average and 94 at most against 82 and 93. Power 155 and 267 W against 151 and 264. In imperial 15.1 against 14.7 mph.",
+   "why": "Riders compare these numbers, and nothing says that one leaves out the stops. A ride without stops agrees. DESIGN 11: one store defines a figure and screens never work it out again.",
+   "fix": "Take the averages and maxima in the chart’s sentence from the summary of the API. Keep the lowest value, which only the chart has. Label the speed \"Average, moving\".",
+   "code": "ui/src/lib/components/Chart.svelte:88-92 (summary computed from the drawn points)",
+   "where": {
+    "ride-detail": "all",
+    "ride-detail-long": "all",
+    "ride-detail-imperial": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-27",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "tenant",
+   "title": "Start and end are marked in two ways",
+   "evidence": "The drawn track says \"Start: circle. End: square.\" and the map says \"Start: filled dot. End: open dot.\" A rider meets the first during the ride and the second after it. The same page changes from one to the other when the tiles fail.",
+   "why": "Two legends for one idea have to be read each time.",
+   "fix": "Use the circle and the square on the map as well, with one legend sentence.",
+   "code": "ui/src/lib/components/TrackMap.svelte:111; ui/src/lib/components/TrackLine.svelte:30-39",
+   "where": {
+    "ride-route-track": "all",
+    "ride-detail": "all",
+    "ride-detail-map-failed": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-28",
+   "severity": "minor",
+   "category": "usability",
+   "owner": "tenant",
+   "title": "A new rider cannot start until they confirm a wheel size, even for a ride by GPS",
+   "evidence": "Start is grey and a link says \"Set your wheel size first\". Settings already has 2105 in the field, in millimetres, and the rider has to press Save to confirm it. Nothing says where to find the number. A Route ride without a wheel sensor takes its speed from GPS and never uses it.",
+   "why": "The first ride needs a trip through Settings, for a value that the app has filled in.",
+   "fix": "Ask on the ride screen, only for Static: \"Wheel 2105 mm (700×25C). Use this / Change\", with a short list of common tyre sizes. Route starts at once. The contract says the opposite: \"Start is refused until then\" (profile.proto, above wheel_confirmed). Owner question: may a Route ride start without a confirmed wheel, and may the ride screen take the confirmation?",
+   "code": "ui/src/routes/(offline)/ride/+page.svelte:47, :235-240; ui/src/routes/(app)/settings/+page.svelte:74-92; proto/trackstand/v1/profile.proto:133",
+   "where": {
+    "ride-ready-new": "all",
+    "settings": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-29",
+   "severity": "minor",
+   "category": "content",
+   "owner": "tenant",
+   "title": "Refused settings do not say which field is meant",
+   "evidence": "The box above the card lists \"Enter a whole number from 100 to 230\" and \"Each zone must start above the one before\", without the name of a field. It stands outside the card it belongs to, between two sections.",
+   "why": "There are ten number fields in a row. The person has to press the sentence to learn which one is meant.",
+   "fix": "Start each line with the field: \"Maximum heart rate: a whole number from 100 to 230\". Draw the summary inside its card, under the heading, one for each card (TS-10).",
+   "code": "ui/src/routes/(app)/settings/+page.svelte:76, :97, :143; ui/src/lib/slots/PrivacySection.svelte:28",
+   "where": {
+    "settings-refused": "all",
+    "settings-err-wheel": "all",
+    "settings-err-cues": "all",
+    "account-privacy-refused": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-30",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "Sharing privacy is on Account, and its answer is off the screen",
+   "evidence": "The distances that hide a rider’s home are at the end of Account, under Change password. Settings, which holds everything else about rides, does not mention them. After Save the page loads again at its top, and \"Saved.\" or the reason why not is 923 px down: below a phone screen, and below a window of 1280 by 800 too.",
+   "why": "It is the setting with the most at stake, in the place where fewest will look, and saving it seems to do nothing.",
+   "fix": "Submit in place, with the answers of the cards in TS-10, a stale one included. That is built in any case. Then move the card to Settings as \"Sharing\", and link to it from the privacy sentence on the ride screen. It was put on Account on purpose (commit fc87079, \"design § 9\"). Owner question: may Sharing privacy move from Account to Settings?",
+   "code": "ui/src/lib/slots/PrivacySection.svelte:17-28",
+   "where": {
+    "account": "all",
+    "account-privacy-refused": "all",
+    "account-privacy-saved": [
+     "desktop-1280-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "account-privacy-err-stale": [
+     "desktop-1280-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "account-err-ride": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-31",
+   "severity": "minor",
+   "category": "content",
+   "owner": "tenant",
+   "title": "Cue settings show intervals for cues that are off",
+   "evidence": "Time is not ticked and \"Time: every (minutes)\" stands under it, ready to be filled. The sections are called Readout and \"Readout says\", and the zones need five numbers typed by hand or a button placed after them.",
+   "why": "The page is 2,694 px long on a phone, and part of it does nothing.",
+   "fix": "Show an interval only while its cue is on, on the same line (\"Every 10 minutes\"). CSS alone can do it (:has(:checked)), so it works without JavaScript, and the action already keeps the interval of a cue that is off. Call the readout \"Speak my figures\". Put Set from maximum heart rate directly under that field.",
+   "code": "ui/src/routes/(app)/settings/+page.svelte:95-122, :141-190",
+   "where": {
+    "settings": "all",
+    "settings-refused": "all",
+    "settings-err-cues": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-32",
+   "severity": "minor",
+   "category": "usability",
+   "owner": "tenant",
+   "title": "The dashboard is edited as a list of buttons, without a view of it",
+   "evidence": "Each tile is a card with six buttons: 1×1, 2×1, 2×2, Earlier, Later, Remove. Six tiles make 36 buttons and 1,843 px on a phone. The codes are not explained, and the layout can only be seen by saving and going back to the ride.",
+   "why": "A rider has to work out a grid in their head from the words Earlier and Later.",
+   "fix": "Show the page as it will look at the top, with example figures, and select a tile there to size, move or remove it in one row of controls. Name the sizes Small, Wide and Large.",
+   "code": "ui/src/lib/ride/dashboard/DashboardEditor.svelte",
+   "where": {
+    "dashboard-edit": "all",
+    "dashboard-edit-route": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-33",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "tenant",
+   "title": "Nothing shows which dashboard is being edited",
+   "evidence": "\"Static rides\" and \"Route rides\" are two underlined links that look the same. The current one is marked for screen readers only; to the eye it is one grey line under the title.",
+   "why": "A rider can edit the wrong layout. DESIGN 1.2 and COMPONENTS 7: the chosen one of a set has a fill and a border.",
+   "fix": "The kit’s Tabs look for links: the current one filled and bordered, both 44 px high.",
+   "code": "ui/src/routes/(offline)/dashboard/edit/+page.svelte:92-95",
+   "where": {
+    "dashboard-edit": "all",
+    "dashboard-edit-route": "all",
+    "dashboard-edit-err-replaced": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-34",
+   "severity": "minor",
+   "category": "content",
+   "owner": "tenant",
+   "title": "A finished shared ride still reads as live",
+   "evidence": "Under \"The ride has finished.\" the page keeps \"shared while it is ridden\", a card called Now with an age that goes on counting, and \"Open dot: the rider, shown behind where they are.\"",
+   "why": "A follower reads three live statements and one that ends them.",
+   "fix": "When finished: subtitle \"Route ride, finished 10:12\", card \"Ride\", no age. Under the map \"Square: the last point shown. The rider may hide the start and the end.\" It must not say that the ride ended there: the end is cut off by the rider’s privacy distance, which can also be 0.",
+   "code": "ui/src/routes/share/+page.svelte:86-106",
+   "where": {
+    "share-finished": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-35",
+   "severity": "minor",
+   "category": "content",
+   "owner": "tenant",
+   "title": "Live links cannot be told apart",
+   "evidence": "Five links read \"Figures only, ends 10:21\" five times, each with its own Revoke. The refusal says \"it has 5 live links, or it has finished\" and leaves the choice to the rider: the API names the reason (too_many_shares, ride_finished), and the app’s own route drops the name.",
+   "why": "Who wants to stop one person has to stop them all, or guess.",
+   "fix": "Say when each was made (\"Made 09:21, figures only\") and offer Revoke all from two links up. /api/shares passes the name of the refusal on, and each of the two gets its own sentence. While a row of the list says \"Revoking\", the server still counts that link, and the refusal for too many links reads \"A link is still being revoked. Try again when it is gone from the list.\" Without such a row, when the server counts more links than the phone lists (TS-103): \"This ride has 5 live links, and this phone lists 4 of them. Revoke one of these to make a new one.\" It does not say that nobody can open the other one, because the page cannot know that.",
+   "code": "ui/src/lib/ride/ShareSheet.svelte:53, :146-152; ui/src/lib/ride/shares.ts:46 (409 is \"refused\"); ui/src/lib/server/json.ts:33-40 (answer)",
+   "where": {
+    "ride-share-err-limit": "all",
+    "ride-share-err-refused": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-36",
+   "severity": "minor",
+   "category": "content",
+   "owner": "tenant",
+   "title": "It says \"Recording as riley\" when nothing is recording",
+   "evidence": "The line stands under the title Ride before the start, after the end, over an unfinished ride and after a failed start. During a ride it repeats the title: \"Recording\", \"Recording as riley\".",
+   "why": "The word a rider looks for to know that the ride runs is on the screen when it does not.",
+   "fix": "Before the start: \"Signed in as riley\", or nothing. During the ride: no line.",
+   "code": "ui/src/routes/(offline)/ride/+page.svelte:167",
+   "where": {
+    "ride-ready": "all",
+    "ride-ready-sensors": "all",
+    "ride-ready-new": "all",
+    "ride-finished": "all",
+    "ride-recovered": "all",
+    "ride-err-start": "all",
+    "ride-err-store-lost": "all",
+    "ride-admin": "all",
+    "ride-static": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-37",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "Empty lists do not lead to a first ride",
+   "evidence": "History says \"No rides yet. A ride you record is listed here once it is uploaded.\" and On this phone \"No uploaded rides on this phone yet.\" Neither has a button. A new rider also reads \"Every ride on this phone is uploaded.\", with no ride there.",
+   "why": "DESIGN 6: an empty state is one sentence and the action that fills it.",
+   "fix": "Add Start a ride to both. With no rides at all, On this phone needs one sentence and not two sections.",
+   "code": "ui/src/routes/(app)/history/+page.svelte:30-35; ui/src/routes/(offline)/rides/+page.svelte:194-237",
+   "where": {
+    "history-empty": "all",
+    "rides-empty": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-38",
+   "severity": "major",
+   "category": "visual",
+   "owner": "tenant",
+   "title": "The app’s own navigation entries have no icon",
+   "evidence": "Ride, History, On this phone and Settings stand beside an empty space where Change theme and Sign out have their icon.",
+   "why": "The two least used entries are the ones the eye finds. An icon is also needed before an entry can be a tab (TS-07). The kit rates the same hole as major (KIT-05).",
+   "fix": "The kit exports icons for its own entries only, so @lucide/svelte goes into ui/package.json at the kit’s version. nav.ts is typed NavEntry[] and gets a bicycle, a clock, a phone and a gear. Account, Users and Roles get theirs from the kit.",
+   "code": "ui/src/lib/nav.ts:2-7; ui/package.json",
+   "where": {
+    "more-sheet": "all",
+    "more-sheet-admin": "all",
+    "home": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ],
+    "ride-ready": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "landscape-844-light",
+     "tablet-768-light"
+    ],
+    "history": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ],
+    "rides": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "landscape-844-light",
+     "tablet-768-light"
+    ],
+    "settings": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "landscape-844-light",
+     "tablet-768-light"
+    ]
+   },
+   "same_as": [
+    "KIT-05"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-39",
+   "severity": "polish",
+   "category": "visual",
+   "owner": "tenant",
+   "title": "Figures stand out of line when one of them wraps",
+   "evidence": "At 390 px \"142 avg, 158 max bpm\" takes two lines, and \"35.0 km/h\" beside it moves down to the middle of the pair. At 360 px it happens in two rows.",
+   "why": "The eye runs along a row of numbers that is not a row.",
+   "fix": "Align each pair to its top (content-start) and write the pair in two short lines on purpose: \"142 bpm\" and, muted, \"158 max\".",
+   "code": "ui/src/routes/(app)/history/[id]/+page.svelte:70",
+   "where": {
+    "ride-detail": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light",
+     "reflow-320-light"
+    ],
+    "ride-detail-map-failed": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ]
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-40",
+   "severity": "polish",
+   "category": "content",
+   "owner": "tenant",
+   "title": "The age on the shared page counts seconds in lower case",
+   "evidence": "\"updated 1 seconds ago\", \"updated 79 seconds ago\". It starts without a capital, unlike every other line of its kind.",
+   "why": "Small, on the only page that people outside the app see.",
+   "fix": "\"Updated just now\" under ten seconds, then \"Updated 40 seconds ago\", then minutes.",
+   "code": "ui/src/routes/share/+page.svelte:105",
+   "where": {
+    "share": "all",
+    "share-figures": "all",
+    "share-silent": "all",
+    "share-finished": "all",
+    "share-err-viewer-offline": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-41",
+   "severity": "polish",
+   "category": "usability",
+   "owner": "tenant",
+   "title": "\"Finish the ride first.\" does not lead to the ride",
+   "evidence": "A refused ride that is still open says so in its card, with no link.",
+   "why": "The person has to find the ride screen in the menu.",
+   "fix": "Make it a link to /ride: \"Finish this ride first\".",
+   "code": "ui/src/routes/(offline)/rides/+page.svelte:210-211",
+   "where": {
+    "rides-err-open": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-42",
+   "severity": "polish",
+   "category": "content",
+   "owner": "tenant",
+   "title": "Apostrophes are straight",
+   "evidence": "Every sentence of the app that has one uses the typewriter mark: \"The map couldn't load.\", \"The ride can't be shown right now\", \"sofia.marin's ride\".",
+   "why": "DESIGN 9.6 asks for typographic apostrophes in prose.",
+   "fix": "Replace them in the copy, together with the kit’s fixed sentences, and add a lint for them.",
+   "code": "ui/src/routes/share/+page.svelte:86; ui/src/routes/share/+error.svelte; ui/src/lib/components/TrackMap.svelte:99; ui/src/lib/ride/ShareSheet.svelte",
+   "where": {
+    "share": "all",
+    "share-err-unreachable": "all",
+    "ride-detail-map-failed": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-43",
+   "severity": "critical",
+   "category": "state",
+   "owner": "kit",
+   "title": "On a phone the question before signing out is hidden behind the More sheet",
+   "evidence": "With unsent changes, Sign out in the More sheet opens \"Sign out with unsent changes?\" underneath that sheet. The screen gets darker and nothing else changes. The dialog has the focus and is at 321 to 523 px, the sheet covers it from 317 px down: both have z-index 50 and the sheet is later in the page. The question can be seen only after closing the sheet.",
+   "why": "The person pressed Sign out and nothing answered. They may put the phone down believing that they are signed out, on a device with someone’s rides on it, or press again.",
+   "fix": "AlertDialog, its overlay and its content, gets the layer above Sheet and Dialog (z-60; they keep 50), so that a question always stands on what asked it. The sheet stays open under it, and Stay returns the focus to Sign out. DESIGN 2 gets one line with the layers: page, sheet and dialog, question, toast. In trackstand: \"Finish your ride first\" (TS-68) opens in the same place, above the More sheet.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/alert-dialog/alert-dialog-content.svelte:15,21; sheet/sheet-content.svelte:9,44; ui/design-system/DESIGN.md",
+   "where": {
+    "sign-out-err-unsent": [
+     "phone-390-dark",
+     "phone-390-light"
+    ]
+   },
+   "same_as": [
+    "KIT-51"
+   ],
+   "status": "open",
+   "here": "In trackstand: \"Finish your ride first\" (TS-68) opens in the same place, above the More sheet."
+  },
+  {
+   "id": "TS-44",
+   "severity": "critical",
+   "category": "state",
+   "owner": "kit",
+   "title": "On a phone a refused Disable looks as if nothing happened",
+   "evidence": "Disabling the last administrator is refused with a clear sentence 445 px above the screen, and \"The app cannot be reached, try again\" is 593 px above it (503 px at 768 px wide). The list looks the same as before. At 1280 px both are in view.",
+   "why": "Success is a toast at the thumb; a refusal is silent. An administrator goes on believing that an account is disabled.",
+   "fix": "With KIT-01 the action is in the open row, so the refusal is an alert in that row, above the buttons, and the row is scrolled into view if it is not. Without JavaScript the page returns with that row open.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/screens/UsersScreen.svelte:336",
+   "where": {
+    "admin-users-err-lockout": [
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "admin-users-err-unreachable": [
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ]
+   },
+   "same_as": [
+    "KIT-33"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-45",
+   "severity": "critical",
+   "category": "usability",
+   "owner": "kit",
+   "title": "On a phone no action of a user row is on screen",
+   "evidence": "The table is 588 px wide in 358 px, and at 768 px it still hides 77 px. Roles, Reset password and Disable are to the right of the edge with no sign that it scrolls. Scrolled there, the name of the user is off screen, and a linked user takes a row 273 px high.",
+   "why": "An administrator on a phone does not find the actions, or disables a user whose name they cannot see.",
+   "fix": "Rows in one card (COMPONENTS 15 already asks for it), one native disclosure per user, so it works without JavaScript. Closed: username 15/600, a muted line with the roles and \"Single sign-on\" where it applies, a Disabled badge only when disabled. Open: Roles, Reset password, Change single sign-on, Unlink single sign-on and Disable or Enable as a wrapping row of 48 px sm buttons under the name. The same at every width: one more click on a desktop, in exchange for a list that can be read. Roles, passwords and Unlink keep their sheets and dialog, and focus returns to the button in the open row; Disable keeps its toast with Undo. Collapsible gets a row form without border, radius or fill of its own, with a hairline between rows (adds to COMPONENTS 5), so that no card stands in a card.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/screens/UsersScreen.svelte",
+   "where": {
+    "admin-users": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-disabled": [
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-undone": [
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-added": [
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-unlinked": [
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-password": [
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ],
+    "admin-users-err-lockout": [
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ],
+    "admin-users-err-unreachable": [
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-relinked": [
+     "phone-390-dark",
+     "phone-390-light",
+     "tablet-768-light"
+    ]
+   },
+   "same_as": [
+    "KIT-01"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-46",
+   "severity": "major",
+   "category": "state",
+   "owner": "kit",
+   "title": "Missing, refused and unreachable pages are bare text without a way back",
+   "evidence": "An unknown address, a ride that does not exist and a page without permission are two lines of unstyled text in the top left corner, without a document title. When the API cannot be reached, the page is the framework’s own. None has a link or Try again.",
+   "why": "DESIGN 8.3 asks every page for a not-found and a cannot-reach state. Here a mistyped or old link ends the visit.",
+   "fix": "Two pages, because two things fail. (1) One generated +error.svelte at the root, drawing a new ErrorScreen (one centred card outside the shell, as DESIGN 3.4 asks: h1, one sentence, one action). 404 and 403: \"Page not found\", \"It may have moved, or you may not have access to it.\", \"Go to the home page\". 503: \"Can't reach the server\", \"You are still signed in. Try again in a moment.\", \"Try again\". Any other status: \"Something went wrong\", the kit's message for it, \"Try again\". Without a connection (navigator.onLine is false, also when SvelteKit reports a status of its own): \"No connection\", \"Try again when you're back online.\", \"Try again\", which loads the data again and not the page. A tenant with offline screens lists them there, as KIT-56 does. (2) With the API down the session check fails before any route is chosen, and it must keep failing there (letting the request through would serve pages without a check). SvelteKit answers that with the static error.html, so the kit generates one: the same card and words that hold for every status it can carry (\"This page can't be shown\", the message, \"Try again\"), in the device's own system colours, because the app's stylesheet and theme do not reach that file. Both files are the tenant's own, written once like app.html: an upgrade refuses to write a kit file where a tenant has its own, and one tenant has both already. A tenant with its own pages keeps them; the others get these. ErrorScreen stays in the package. In trackstand: TS-71 says what this app’s copy of the file adds during a ride.",
+   "code": "go/scaffold/templates/ui/tenant/ui/src/routes (no +error.svelte), go/scaffold/templates/ui/tenant/ui/src (no error.html), go/scaffold/repo.go (tenantFilesSince)",
+   "where": {
+    "not-found": "all",
+    "forbidden": "all",
+    "ride-detail-missing": "all",
+    "history-err-unreachable": "all",
+    "settings-err-submit": "all",
+    "ride-detail-rename-err-submit": "all",
+    "ride-detail-delete-err-submit": "all",
+    "ride-detail-err-delete-twice": "all"
+   },
+   "same_as": [
+    "KIT-03"
+   ],
+   "status": "open",
+   "here": "In trackstand: TS-71 says what this app’s copy of the file adds during a ride."
+  },
+  {
+   "id": "TS-47",
+   "severity": "major",
+   "category": "state",
+   "owner": "kit",
+   "title": "When storage fails, two alerts give two different causes",
+   "evidence": "With writes refused, as on a full phone, one alert says \"This app was updated in another tab. Reload to keep saving on this device.\" and the next \"Couldn’t save. This device’s storage is not available to this app.\" After a real update in another tab the same pair appears, and then the second one is wrong.",
+   "why": "A rider with a full phone reloads in vain. The two boxes and the Reload button take the first 230 px of a phone.",
+   "fix": "OfflineError gets an optional `reason`, and lostBy takes it. \"updated\": the store was closed by a versionchange with a new version; \"signed_out\": by one without, which is a deleted database; \"full\": QuotaExceededError; \"blocked\": the rest, also a connection that the browser dropped. Sentences of the shell: updated as today; \"You signed out in another tab. Reload to sign in.\"; \"This phone has no room left for this app. Free some space, then reload.\"; \"This device's storage is not available to this app.\" Each has Reload. The page always says the outcome beside its form, \"Couldn't save.\", at every try, because the shell's alert can be off the screen; it no longer says a cause. The sample page and the add-offline-screen skill show this, and that an entry which is too large gets its own sentence, because the shell does not speak for that one; a tenant's own pages keep their sentence until the tenant changes it. PATTERNS P15 gets these among the offline shell notices; the table of DESIGN 8.2 for (offline), an owner decision, is not touched. In trackstand: ride/+page.svelte and dashboard/edit/+page.svelte keep the outcome (\"Couldn’t save.\") and drop the cause, which the kit’s alert then gives.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/offline/errors.ts, store.ts:117,260; go/scaffold/templates/ui-offline/kit/ui/src/lib/offline/client.ts.tmpl, storage-lost.ts.tmpl; ui-offline/kit/ui/e2e/offline-unit.spec.ts.tmpl:83; ui-offline/tenant items/new/+page.svelte.tmpl:90; add-offline-screen/SKILL.md.tmpl:213; ui/design-system/PATTERNS.md P15",
+   "where": {
+    "ride-err-start": "all",
+    "ride-err-store-lost": "all",
+    "ride-err-updated": "all",
+    "dashboard-edit-err-storage": "all"
+   },
+   "same_as": [
+    "KIT-52"
+   ],
+   "status": "open",
+   "here": "In trackstand: ride/+page.svelte and dashboard/edit/+page.svelte keep the outcome (\"Couldn’t save.\") and drop the cause, which the kit’s alert then gives."
+  },
+  {
+   "id": "TS-48",
+   "severity": "major",
+   "category": "usability",
+   "owner": "kit",
+   "title": "The current page is not marked in the light side navigation",
+   "evidence": "On Ride, History and Settings all entries look the same in light. In dark the current one is a darker box.",
+   "why": "Somebody who comes back to the tab cannot see where they are in nine entries.",
+   "fix": "Use the selected look the kit already has for a radio row and a pressed chip: --accent fill and a 1 px --primary border, in the side navigation and in More. The border, not the fill, carries it (--accent on --card is 1.09:1); hover stays the fill alone. Changes COMPONENTS 10.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/app-shell/app-shell.svelte:101",
+   "where": {
+    "ride-ready": [
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "landscape-844-light",
+     "tablet-768-light"
+    ],
+    "ride-static": [
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "landscape-844-light",
+     "tablet-768-light"
+    ],
+    "history": [
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ],
+    "rides": [
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "landscape-844-light",
+     "tablet-768-light"
+    ],
+    "settings": [
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "landscape-844-light",
+     "tablet-768-light"
+    ],
+    "account": [
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ],
+    "admin-users": [
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ],
+    "admin-roles": [
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ]
+   },
+   "same_as": [
+    "KIT-04"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-49",
+   "severity": "major",
+   "category": "layout",
+   "owner": "kit",
+   "title": "Account and the administration pages do not use the page widths of the design",
+   "evidence": "At 1280 px Account is one 448 px column at the left edge with the rest of the window empty. Users and Roles run across the whole window, 1,660 px at 1920, with a row’s name far from its actions.",
+   "why": "DESIGN 2.1 asks for a centred 920 px block of two columns.",
+   "fix": "A Page component with the block built in: one column to 1279 px (720, or 448 for a form), then 448 + 24 + 448 centred, with Page.Main and Page.Aside; the title row spans both, and so does any other child of Page: controls, an alert, a table. FormFrame keeps its 920 px block and offers the same two columns: a form without optional fields uses the left one only, one with its own grid keeps it. Column map: Users, Roles and Access tokens left, their note right; Account: roles and password left, single sign-on and the tenant's sections right; Add user: username and passwords left, Roles right, buttons last on the left. A right column with little in it is accepted by 2.1. A tenant's section may name its column (`column: 'main'` in account-sections; right without it), because an approved design can have it on the left.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/app-shell/app-shell.svelte:153; ui/packages/tenant-kit-ui/src/lib/patterns/FormFrame.svelte",
+   "where": {
+    "account": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "admin-users": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "admin-roles": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ],
+    "admin-users-add-page": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light"
+    ]
+   },
+   "same_as": [
+    "KIT-06"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-50",
+   "severity": "major",
+   "category": "accessibility",
+   "owner": "kit",
+   "title": "The links in the error summary are 18 px high",
+   "evidence": "Each refused field is a link of 18 px in the box above the form, one under the other.",
+   "why": "DESIGN 5: 44 px for everything that can be tapped. Two sentences for two fields are easy to confuse with a thumb.",
+   "fix": "Each error is a block link of at least 44 px.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/form-error-summary/form-error-summary.svelte",
+   "where": {
+    "settings-refused": "all",
+    "settings-err-wheel": "all",
+    "settings-err-cues": "all",
+    "account-privacy-refused": "all"
+   },
+   "same_as": [
+    "KIT-09"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-51",
+   "severity": "major",
+   "category": "layout",
+   "owner": "kit",
+   "title": "The button of the sign-out question is wider than its dialog",
+   "evidence": "\"Sign out and keep 2 changes on this device\" is a 344 px button that cannot wrap. In the 384 px dialog on a desktop it ends 52 px outside the box; on a phone it ends 3 px outside, and Stay with it.",
+   "why": "The dialog looks broken at the moment it asks for trust.",
+   "fix": "One FormActions component for the footer of every form, in place of the copied grid class, and the same row inside AlertDialog.Footer: a wrapping row; each button flex 1 1 9.375rem, min-width fit-content, white-space normal. Tried in Chromium: two short labels stay side by side from 326 px up, a long one puts the buttons on two lines, and at 200 % text a label that is wider than the sheet wraps inside its button. In trackstand: the label stays, since the offline design fixes it as an owner decision; the button wraps.",
+   "code": "go/scaffold/templates/ui-sso/kit/ui/src/routes/(app)/admin/users/[id]/relink/+page.svelte.tmpl; ui/packages/tenant-kit-ui/src/lib/components/alert-dialog/alert-dialog-footer.svelte",
+   "where": {
+    "sign-out-err-unsent": [
+     "desktop-1280-light",
+     "tablet-768-light"
+    ],
+    "sign-out-err-dialog": "all"
+   },
+   "same_as": [
+    "KIT-07"
+   ],
+   "status": "open",
+   "here": "In trackstand: the label stays, since the offline design fixes it as an owner decision; the button wraps."
+  },
+  {
+   "id": "TS-52",
+   "severity": "minor",
+   "category": "visual",
+   "owner": "kit",
+   "title": "The sync status sits on top of the page’s own button",
+   "evidence": "In the header \"Synced\" ends at 64 px and the action of the page starts at 64 px: Add user on Users, On this phone on History. The two boxes touch, at the same right edge.",
+   "why": "They look like one control with two parts. \"Synced\" is also a bordered button of 48 px that says that there is nothing to do.",
+   "fix": "18 px under the header row, the space DESIGN 2 sets between blocks. While it says Synced the status is the ghost Button, 48 px high as before; it gets the border when something waits, was not accepted or needs a sign-in. COMPONENTS 19 says so.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/app-shell/app-shell.svelte:151; sync-status/SyncStatus.svelte; ui/design-system/COMPONENTS.md 19",
+   "where": {
+    "history": "all",
+    "history-older": "all",
+    "history-empty": "all",
+    "admin-users": "all",
+    "admin-users-toast-disabled": "all"
+   },
+   "same_as": [
+    "KIT-53"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-53",
+   "severity": "minor",
+   "category": "state",
+   "owner": "kit",
+   "title": "The sync status opens a sheet over an empty page",
+   "evidence": "Tapping the status leaves the screen for /offline/sync. Behind the sheet there is no page and no title, also when it was tapped during a recording.",
+   "why": "A rider who checks the status loses the figures and has to find the ride again.",
+   "fix": "SyncHost, which already holds the outbox and the store, renders the SyncSheet and hands `open(note?)` out with `sync`. SyncStatus takes an optional `onopen`; a plain click calls it in place of the link to the sync page only. \"Sign in to sync\" stays a link to /login. The href stays for a new tab and a direct visit, where the page shows the same sheet over the app's shell. The sheet closes when the store is left. The starter Layout slot passes the new value on; a tenant that does not change its slot keeps the link. The kit's own test must hold for both slots, so it checks the sheet and no longer the address. In trackstand: lib/slots/Layout.svelte passes the new `open` on to SyncStatus, or nothing changes.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/sync-status/SyncStatus.svelte; go/scaffold/templates/ui-offline/kit/ui/src/lib/offline/SyncHost.svelte.tmpl, client.ts.tmpl (Sync); routes/(offline)/offline/sync/+page.svelte.tmpl; ui-offline/kit/ui/e2e/offline.spec.ts.tmpl:158,196; ui/tenant/ui/src/lib/slots/Layout.svelte.tmpl; ui/design-system/COMPONENTS.md 19",
+   "where": {
+    "sync": "all",
+    "sync-refused": "all",
+    "sync-err-offline": "all",
+    "sync-err-stuck": "all",
+    "sync-update-ready": "all",
+    "sync-err-ride": "all"
+   },
+   "same_as": [
+    "KIT-54"
+   ],
+   "status": "open",
+   "here": "In trackstand: lib/slots/Layout.svelte passes the new `open` on to SyncStatus, or nothing changes."
+  },
+  {
+   "id": "TS-54",
+   "severity": "minor",
+   "category": "content",
+   "owner": "kit",
+   "title": "The sync sheet counts parts of a ride and warns without advice",
+   "evidence": "One refused ride is \"6 not accepted\" in the header and \"Start ride, 6 changes\" in the sheet, because a ride is sent in six parts. \"The browser may remove unsent changes\" stands on top without saying when or what to do.",
+   "why": "A rider with one problem reads six. The warning frightens and leaves it there.",
+   "fix": "One number means one row. The status, the question before signing out and the sheet count the rows that the sheet lists: changes that share a group, a state and a refusal are one. OutboxStatus gets three optional numbers for it (waitingRows, refusedRows, stuckRows, plain numbers so that an unchanged status is not published again), and SyncStatus falls back to the counts it has. The Badge \"N changes\" goes. Discard asks \"Discard Start ride?\" and says below \"6 parts of it are removed from this phone and will not be sent.\", which also holds when other parts were sent already; a row of one keeps the sentence of today. \"The browser may remove unsent changes\" gets \"Open the app with a connection to send them.\" only while something is waiting, since a refused change is not sent by a connection. COMPONENTS 19 (N is the number of rows) and P15 (Group, Storage not persisted, Discard) change; none of the three is an owner decision.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/offline/outbox.ts:16,212,226; components/sync-status/SyncStatus.svelte; patterns/SyncSheet.svelte; go/scaffold/templates/ui-offline/kit/ui/src/lib/offline/sign-out.ts.tmpl; ui/design-system/PATTERNS.md P15",
+   "where": {
+    "sync-refused": "all",
+    "rides-refused": "all",
+    "rides-err-open": "all",
+    "sync-err-offline": "all"
+   },
+   "same_as": [
+    "KIT-59"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-55",
+   "severity": "minor",
+   "category": "visual",
+   "owner": "kit",
+   "title": "Two filled buttons in the sync sheet",
+   "evidence": "Try again and Done are both filled when a change is stuck.",
+   "why": "DESIGN 5: one primary action for a sheet.",
+   "fix": "Try again becomes outline.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/SyncSheet.svelte",
+   "where": {
+    "sync-err-stuck": "all"
+   },
+   "same_as": [
+    "KIT-28"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-56",
+   "severity": "minor",
+   "category": "layout",
+   "owner": "kit",
+   "title": "\"Sign in to sync\" moves the ride down during a recording",
+   "evidence": "When the session ends in the middle of a ride, the status becomes two lines of text (\"Sign in after your ride. It’s saved on this phone.\") and drops to a row of its own under the app name, at the right. The title and the figures move down by 47 px.",
+   "why": "The one message meant not to disturb a ride moves everything the rider looks at.",
+   "fix": "With deferSignIn and `onopen` (KIT-54) the status keeps its size and place: a 48 px button with the icon and \"Sign in to sync\". It opens the sync sheet and hands it the sentence, which the sheet shows as its first line. The sheet has no link to sign in either: when the tenant stops passing deferSignIn, the status is the link to /login again. With deferSignIn and no `onopen` it stays as it is today, so that a tenant that does not change its slot keeps the sentence on the screen. In trackstand: the sentence is this app’s and stays in lib/slots/Layout.svelte, which passes `open` on (TS-53). On a phone during a ride this status is not drawn, and the icon button of TS-02 takes its place.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/sync-status/SyncStatus.svelte:41-49; patterns/SyncSheet.svelte; ui/design-system/COMPONENTS.md 19",
+   "where": {
+    "ride-err-sign-in": [
+     "phone-390-dark",
+     "phone-390-light"
+    ]
+   },
+   "same_as": [
+    "KIT-55"
+   ],
+   "status": "open",
+   "here": "In trackstand: the sentence is this app’s and stays in lib/slots/Layout.svelte, which passes `open` on (TS-53). On a phone during a ride this status is not drawn, and the icon button of TS-02 takes its place."
+  },
+  {
+   "id": "TS-57",
+   "severity": "minor",
+   "category": "visual",
+   "owner": "kit",
+   "title": "The offline pages are bare",
+   "evidence": "\"You are offline\" is a title over three bold words that are links. \"Sign in needs a connection\" has one, and no document title. When the browser gives the app no storage, /ride is one notice with Reload in the top corner, without a document title and without a heading (axe: serious and moderate). Without JavaScript the ride screen is a line of unstyled text against the corner of the window.",
+   "why": "These are the pages people meet when something is wrong, and they look like a fault themselves.",
+   "fix": "The pages with JavaScript use ErrorScreen (KIT-03), which takes a list as well as one action and needs no server load. \"You are offline\": \"These screens work without a connection.\", then the entries as rows of 48 px with their icon and a chevron, in the list that is named \"Available offline\" today. \"Sign in needs a connection\": \"Connect this device once to sign in.\", then Try again. Storage that cannot be opened: \"This screen can't open here\", the sentence of KIT-52 for its reason (the one for blocked storage when there is none), and Reload. DESIGN 8.7 and P15 get this third title. The notice without JavaScript stays what the owner decided, one sentence and nothing else (DESIGN principle 4, P15): hooks.server.ts gives its paragraph the classes of the centred card. The titles stay as DESIGN 8.7 and P15 word them.",
+   "code": "go/scaffold/templates/ui-offline/kit/ui/src/routes/offline/page/+page.svelte.tmpl; routes/(offline)/+layout.svelte.tmpl (no_identity, unavailable); go/scaffold/templates/ui/kit/ui/src/hooks.server.ts.tmpl:64",
+   "where": {
+    "offline-page": "all",
+    "offline-err-signed-out": "all",
+    "ride-nojs": "all",
+    "ride-err-storage": "all"
+   },
+   "same_as": [
+    "KIT-56"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-58",
+   "severity": "minor",
+   "category": "content",
+   "owner": "kit",
+   "title": "Sign in words its refusals unlike the design",
+   "evidence": "\"The username or password is not right\", \"Too many attempts, try again later\", \"The app cannot be reached, try again\".",
+   "why": "DESIGN 8.4 and 8.2 fix \"Incorrect username or password\" and \"Too many attempts, try again in a minute\". \"Later\" does not say when.",
+   "fix": "The kit exports them once and the screens, the generated pages and errors.ts use them, telling offline from a server that fails as savedAs does. Where nothing was being saved (Sign in, Revoke, Disable): \"No connection. Try again when you're back online.\" and \"Something went wrong on our side. Try again in a moment.\" Adds these two to DESIGN 8.2.",
+   "code": "ui/packages/tenant-kit-server/src/errors.ts:13; go/scaffold/templates/ui/kit/ui/src/routes/login/+page.server.ts.tmpl:74; ui/packages/tenant-kit-ui/src/lib/screens/AccountScreen.svelte:52",
+   "where": {
+    "login-refused": "all",
+    "login-err-rate": "all",
+    "login-err-unreachable": "all"
+   },
+   "same_as": [
+    "KIT-11"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-59",
+   "severity": "minor",
+   "category": "state",
+   "owner": "kit",
+   "title": "Blank fields on Sign in are refused by the browser",
+   "evidence": "Pressing Sign in with nothing typed shows the browser’s own bubble, \"Please fill out this field.\"",
+   "why": "DESIGN 4.3 and 8.4: novalidate, and blank fields are refused on the field in the app’s words.",
+   "fix": "novalidate on the three forms, each blank field refused under itself (\"Enter your username\", \"Enter your password\", \"Enter a name\").",
+   "code": "ui/packages/tenant-kit-ui/src/lib/screens/LoginScreen.svelte; ui/packages/tenant-kit-ui/src/lib/screens/AccountScreen.svelte; go/scaffold/templates/ui/kit/ui/src/routes/(app)/account/tokens/new/+page.svelte.tmpl",
+   "where": {
+    "login-err-blank": "all"
+   },
+   "same_as": [
+    "KIT-48"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-60",
+   "severity": "minor",
+   "category": "usability",
+   "owner": "kit",
+   "title": "Sign in clears the password when the connection was the problem",
+   "evidence": "With the app unreachable, or after too many attempts, the username stays and the password is gone.",
+   "why": "DESIGN 8.2 keeps typed values when there is no connection. By the road the password has to be typed again for each try.",
+   "fix": "LoginScreen takes keepPassword, which the generated page sets for every status but a wrong password.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/screens/LoginScreen.svelte; go/scaffold/templates/ui/kit/ui/src/routes/login/+page.svelte.tmpl",
+   "where": {
+    "login-err-unreachable": "all",
+    "login-err-rate": "all"
+   },
+   "same_as": [
+    "KIT-49"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-61",
+   "severity": "minor",
+   "category": "content",
+   "owner": "kit",
+   "title": "Change password does not say which password is wrong",
+   "evidence": "\"The current password is wrong, or the new one is not allowed\" stands above three filled fields. The rule of 16 characters is nowhere on the card.",
+   "why": "The person has to guess which field to correct.",
+   "fix": "Show the hint and check the length first with passwordProblem, as Reset password does. The refusal left is then the current password: \"The current password is wrong\", at that field. The hint goes while the field has the message that says the same (KIT-43).",
+   "code": "ui/packages/tenant-kit-ui/src/lib/screens/AccountScreen.svelte; go/scaffold/templates/ui/kit/ui/src/routes/(app)/account/+page.server.ts.tmpl:76",
+   "where": {
+    "account": "all",
+    "account-err-current": "all"
+   },
+   "same_as": [
+    "KIT-36"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-62",
+   "severity": "minor",
+   "category": "state",
+   "owner": "kit",
+   "title": "Refusals that belong to a field stand at the top of the form",
+   "evidence": "\"That name is already taken\" is above Username, which has no mark. \"Another user already signs in with that subject\" is above the subject in the same way.",
+   "why": "DESIGN 4.3: the message sits under the field, which is marked as refused.",
+   "fix": "The three pages return the field with the message. \"That username is already taken\" under Username; the subject message under New subject; \"Choose at least one scope\" under the boxes of Scopes, in a new Fieldset component (legend, controls, hint and message, aria-describedby on the fieldset). An alert stays for what no field caused. A fieldset cannot take focus, so for Scopes the focus and the link of the summary go to its first checkbox. The package gets a NativeSelect in the same step, with the refused state of Input: COMPONENTS 2 leaves it to its first user, and all four tenants have styled one by hand, one of them without that state (happybabytracker HB-63).",
+   "code": "go/scaffold/templates/ui-local/kit/ui/src/routes/(app)/admin/users/new/+page.server.ts.tmpl:62; tokens/new; relink",
+   "where": {
+    "admin-users-add-err-taken": "all",
+    "admin-users-relink-err": "all"
+   },
+   "same_as": [
+    "KIT-35"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-63",
+   "severity": "major",
+   "category": "layout",
+   "owner": "kit",
+   "title": "Change single sign-on does not fit its button",
+   "evidence": "At 390 px the label touches both edges of the button; at 360 px it is cut.",
+   "why": "The main action of the sheet looks broken.",
+   "fix": "One FormActions component for the footer of every form, in place of the copied grid class, and the same row inside AlertDialog.Footer: a wrapping row; each button flex 1 1 9.375rem, min-width fit-content, white-space normal. Tried in Chromium: two short labels stay side by side from 326 px up, a long one puts the buttons on two lines, and at 200 % text a label that is wider than the sheet wraps inside its button.",
+   "code": "go/scaffold/templates/ui-sso/kit/ui/src/routes/(app)/admin/users/[id]/relink/+page.svelte.tmpl; ui/packages/tenant-kit-ui/src/lib/components/alert-dialog/alert-dialog-footer.svelte",
+   "where": {
+    "admin-users-relink": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "admin-users-relink-err": [
+     "phone-390-dark",
+     "phone-390-light"
+    ]
+   },
+   "same_as": [
+    "KIT-07"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-64",
+   "severity": "minor",
+   "category": "state",
+   "owner": "kit",
+   "title": "A failed save on the Add user page is told in a toast that leaves",
+   "evidence": "In the sheet the reason stays above the fields. On the page it is a toast that is gone after some seconds, with nothing left on the page.",
+   "why": "Who looks away does not know why the user is not there.",
+   "fix": "FormFrame, as a page, registers itself the way FormSheet does and shows the same alert above the form, \"Couldn't save.\" and the reason; the submit button is the retry, and the alert goes at the next submit. That is what PATTERNS P1 has for the page. A failure that has a place on the page is said there (KIT-33 for Disable); only a failed Undo has none, and it moves to toast.failure, whose \"Try again\" posts the Undo again. DESIGN 4.3 gets that wording in place of \"only when no sheet is open\". When a sheet over such a page closes, the page is registered again: registerSheet holds one value today and lets it go with the sheet.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/drawer.ts:182; ui/packages/tenant-kit-ui/src/lib/patterns/drawer.ts (registerSheet)",
+   "where": {
+    "admin-users-add-page-err-failed": "all"
+   },
+   "same_as": [
+    "KIT-38"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-65",
+   "severity": "minor",
+   "category": "content",
+   "owner": "kit",
+   "title": "Account offers to link single sign-on right after linking it",
+   "evidence": "\"Your account is linked to single sign-on.\" stands above a button Link single sign-on and the text that invites to it.",
+   "why": "The two contradict each other.",
+   "fix": "The card has two states. Linked: \"This account is linked to single sign-on.\" and no button. Not linked: the text and the button. The page needs to know which: a new field sso_linked on the session answer (tenantkit.identity.v1.User, additive).",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/SsoSection.svelte; go/scaffold/templates/ui/kit/ui/src/routes/(app)/account/+page.server.ts.tmpl:47",
+   "where": {
+    "account-sso-linked": "all"
+   },
+   "same_as": [
+    "KIT-41"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-66",
+   "severity": "polish",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "Toasts differ in their full stop, their height and what they name",
+   "evidence": "\"jordan disabled.\" and \"Single sign-on unlinked for robin.\" end with a full stop; \"Single sign-on changed for robin\", \"User added\" and \"Password reset for riley\" do not. \"User added\" does not name the user. The toast with Undo is taller than the others.",
+   "why": "Seen one after the other, they look like the work of different apps.",
+   "fix": "A toast of one phrase has no full stop; the fixed failure sentences keep theirs. One minimum height, 48 px. One toast at a time: the package exports a toast that clears the one before, which the kit's own code does by hand and two tenants forget.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/screens/UsersScreen.svelte; ui/packages/tenant-kit-ui/src/lib/components/toaster/toaster.svelte",
+   "where": {
+    "admin-users-toast-disabled": "all",
+    "admin-users-toast-undone": "all",
+    "admin-users-toast-added": "all",
+    "admin-users-toast-unlinked": "all",
+    "admin-users-toast-password": "all",
+    "admin-users-toast-relinked": "all"
+   },
+   "same_as": [
+    "KIT-40"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-67",
+   "severity": "critical",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A page load during a ride stops the recording, and nothing says so",
+   "evidence": "Tried with the test sensors. 150 s into a ride, Save on Auto-pause in Settings loads the page. The phone holds 150 samples then, and still 150 a minute later. The page says \"Saved.\" and the header \"Synced\". Save on Sharing privacy does the same. So does Update ready in the sync sheet: 151 samples, 153 a minute later, and the sync sheet is back without a word about the ride. No question comes before it. Only /ride says \"A ride on this phone was not finished\" and offers Resume. In a second run Resume was pressed five minutes after a save at 0:02:00. The ride time then reads 0:07:16, over 130 recorded seconds and 1.10 km. A gap counts as time, as a pause does, but nothing says that five minutes were not recorded.",
+   "why": "A rider who changes a setting at a light rides on without a recording. The time until they notice is lost, and the page that stopped it says that all is well.",
+   "fix": "Send every form that loads the page today in place: the five of Settings, Set from maximum heart rate (TS-10) and Sharing privacy (TS-30). The kit holds Update ready back (TS-75). Behind that, a beforeunload question while $rideActive covers a reload, a closed tab and a typed address; it is let go when $storageLost is set, or the alert’s own Reload would ask too. Safari on an iPhone is known not to show it (not tried here). The ride time stays as it is. After a gap /ride says \"Not recorded from 10:02 to 10:07. The time counts, the distance does not.\" Owner question: once a second tab can no longer take a ride over (TS-104), may a ride go on by itself after a page load, or does it ask as today?",
+   "code": "ui/src/lib/ride/session.ts:154 (the recorder lives in the page); ui/src/routes/(app)/settings/+page.svelte:55, :74, :95, :124, :141; ui/src/lib/slots/PrivacySection.svelte:17; ui/src/lib/offline/client.ts (applyUpdate)",
+   "where": {
+    "settings-err-ride": "all",
+    "account-err-ride": "all",
+    "sync-err-ride": "all",
+    "ride-recovered": "all"
+   },
+   "same_as": [
+    "KIT-57"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-68",
+   "severity": "critical",
+   "category": "state",
+   "owner": "tenant",
+   "title": "Sign out during a ride ends the ride without a question and deletes it from the phone",
+   "evidence": "After 150 s of a ride with nothing waiting to be sent, Sign out leads to Sign in in 0.1 s. Nothing is asked and nothing is said. The phone’s copy of the ride is deleted, with everything since the last part that was sent. After signing in again /ride knows nothing of it. Tried against the real server as well: of 40 s on the phone the server had 27. History lists that ride for good as \"Not finished or not fully uploaded\", and its share page says \"No signal from the rider\". A ride left over after a page load would go the same way, because the sign-out counts only what waits in the outbox (read in the code).",
+   "why": "One tap in the list where Ride stands too loses the rest of the ride. What is left on the server cannot be finished any more.",
+   "fix": "lib/slots/Layout.svelte asks before sync.signOut, above the More sheet (KIT-51). (1) A ride is open on this page ($rideActive): \"Finish your ride first\", \"This ride is not finished yet. Finish it, then sign out.\", with Go to the ride and Cancel. (2) The store holds an open ride from before a page load: the same, with \"A ride on this phone was not finished. Finish it, then sign out.\" If another tab records it, the sentence of TS-104, with Cancel alone. (3) That ride cannot be read, so that Resume and Finish it now fail: \"This ride can’t be finished. If you sign out, it is deleted from this phone.\", with Delete it and sign out, and Cancel. If the store does not answer, sign out as today; planSignOut then keeps the data.",
+   "code": "ui/src/lib/slots/Layout.svelte (onSignOut); ui/src/lib/ride/recorder.ts:336-364; ui/src/lib/offline/sign-out.ts (planSignOut, generated)",
+   "where": {
+    "sign-out-err-ride": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-69",
+   "severity": "major",
+   "category": "content",
+   "owner": "tenant",
+   "title": "When the rider stops at a light, followers read \"No signal from the rider\"",
+   "evidence": "Tried against the real server with a ride by GPS. The rider stops, the app pauses by itself after 5 s and sends nothing more. In the picture, 37 s after the last figures, the share page says \"No signal from the rider since 11:13\", above a card still called Now with 31.0 km/h. Riding on clears it. A pause by hand does the same (read in the code). The words are the same as for a rider who has lost the connection, so the two cannot be told apart.",
+   "why": "People open this page to know that somebody is all right. Every long light and every coffee looks like an accident.",
+   "fix": "An optional field 11 in Snapshot carries the state, recording or paused. A paused phone goes on sending, without speed, heart rate, cadence and power, so that a share page opened before the change shows no false speed either. shared.ts passes on the state and the time of the last sample (started_at plus t_ms, which stands still in a pause). The page says \"Paused since 10:12\" and calls the card \"Last figures\". A locked phone stops sending: once the last state is paused, the page says \"Paused since 10:12. Last heard from at 10:20.\" and never \"No signal\". That stays for a ride that was recording, and for a phone with an older copy of the app, which sends no state. Owner question: may everybody who has the link learn that the rider stands still? Without an answer this is not built.",
+   "code": "proto/trackstand/v1/shares.proto:12-43 (Snapshot); ui/src/lib/ride/session.ts:138-151 (feed); ui/src/lib/ride/live.ts:12-29 (snapshotOf); ui/src/lib/server/shared.ts:36-46; ui/src/routes/share/+page.svelte:18, :64, :92-100",
+   "where": {
+    "share-err-paused": "all",
+    "share-silent": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-70",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A paused ride looks like one that is running",
+   "evidence": "Paused by hand at 0:10:40, with the sensors still sending. Ten minutes later every tile is the same: 31.1 km/h, 147 bpm, 212 W, 0:10:40. The phone has not kept a single new sample and does not say that the rider is moving. After Resume the ride time jumps to 0:20:46. Only the title and the word Resume differ from a running ride, and in landscape the title is above the screen when the buttons are in view.",
+   "why": "A rider who forgets Resume rides on without a recording, and a frozen 31.1 km/h tells them that all is well.",
+   "fix": "A band above the tiles says which pause it is; the recorder knows it and has to pass it on. By itself: \"Paused. Goes on when you move.\" By hand: \"Paused since 10:42. Nothing is recorded.\" The tiles go on the muted ground, with a dash for speed, heart rate, cadence and power; ride time counts pauses and goes on, distance and moving time stand still. After a pause by hand the band can turn into \"You are moving. Resume?\" with Resume, and one spoken cue says it unless cues are muted. That is armed when the bike has stood still (under 1 km/h for 5 s, as the automatic pause counts it) or 60 s after the pause, whichever comes first, so that a roll to a stop does not set it off. It then fires after 5 s at 8 km/h or more, which is faster than anybody walks a bike and slower than most riding. Owner question (1b in the summary): may a paused ride look different? Without an answer this is built.",
+   "code": "ui/src/lib/ride/recorder.ts:37-38 (1 km/h, 5 samples), :99 (autoPaused), :174 (figures are set only by record), :218 (a pause by hand ignores movement); ui/src/routes/(offline)/ride/+page.svelte:166, :191-193",
+   "where": {
+    "ride-paused": "all",
+    "ride-paused-moving": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-71",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "Without a connection, a tap on History during a ride ends on \"500 Internal Error\"",
+   "evidence": "With no connection during a recording, a tap on History, Settings or Account replaces the ride with two lines of unstyled text, \"500\" and \"Internal Error\", and no link. The recording goes on unseen: 150 samples, 212 a minute later. The browser’s Back returns to the ride. A reload, the usual answer to such a page, stops the recording and shows \"You are offline\".",
+   "why": "Riding without a signal is what this app is built for. The rider reads that it has failed, and does the one thing that stops the ride.",
+   "fix": "The root error page that the kit writes once (KIT-03) belongs to the app. This app’s copy asks $rideActive first. During a ride every status keeps the title that KIT-03 gives it (\"No connection\" when the browser is offline), then says \"Your ride goes on.\", and its one action is Back to the ride. It does not depend on the browser being offline: with a dead signal a phone often still reports a connection, and only the request fails. Without a ride it is the kit’s page.",
+   "code": "ui/src/routes (no +error.svelte)",
+   "where": {
+    "ride-err-offline-nav": "all"
+   },
+   "same_as": [
+    "KIT-03"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-72",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A second tap on Save or Delete gets an answer that is not true",
+   "evidence": "Tried with the answer held back by 1.5 s. Two taps on Save in Settings send two requests. The change is stored, and the page says \"Your settings were changed on another device. Those are shown now.\" Sharing privacy does the same. Two taps on Delete delete the ride and end on a bare page, \"404 That no longer exists\". Start and Share this ride make one ride and one link; the second tap on Finish is in TS-04.",
+   "why": "On a slow line a second tap is normal. The rider looks for a change that nobody made, or fears that something else is gone.",
+   "fix": "The kit’s `once` (KIT-61) around the submit of these forms, which TS-10, TS-12 and TS-30 send in place anyway. A change that was really made on another device is answered as in TS-10. The delete action takes \"not found\" as done and goes to History, with the toast of TS-24.",
+   "code": "ui/src/routes/(app)/settings/+page.svelte:55-141; ui/src/lib/slots/PrivacySection.svelte:17; ui/src/routes/(app)/history/[id]/+page.server.ts:84-95",
+   "where": {
+    "settings-err-twice": "all",
+    "ride-detail-err-delete-twice": "all"
+   },
+   "same_as": [
+    "KIT-61"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-73",
+   "severity": "polish",
+   "category": "layout",
+   "owner": "tenant",
+   "title": "\"Page 1 of 2\" breaks over two lines between its buttons",
+   "evidence": "At 360 px the words are 69 px wide and take two lines, at 320 px three. At 390 px they fit on one.",
+   "why": "The row jumps in height, and the number stands alone under the word.",
+   "fix": "\"1 of 2\", which never wraps, between two icon buttons named Previous page and Next page. It comes with the paging of TS-02.",
+   "code": "ui/src/lib/ride/dashboard/Dashboard.svelte:68-74",
+   "where": {
+    "ride-route": [
+     "phone-360-light"
+    ],
+    "ride-missing": [
+     "phone-360-light"
+    ]
+   },
+   "same_as": [],
+   "status": "open"
+  },
+  {
+   "id": "TS-74",
+   "severity": "polish",
+   "category": "state",
+   "owner": "tenant",
+   "title": "The shared page says \"Try again in a moment.\" and has no button for it",
+   "evidence": "When the server cannot be reached, a share link opens on a title and that sentence. The page does not try again by itself.",
+   "why": "A follower has to know that the browser can reload. The kit gives the same case a Try again (KIT-03).",
+   "fix": "A Try again button that loads the page. \"This link has ended\" gets none, since trying again does not help there.",
+   "code": "ui/src/routes/share/+error.svelte:17",
+   "where": {
+    "share-err-unreachable": "all"
+   },
+   "same_as": [
+    "KIT-03"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-75",
+   "severity": "major",
+   "category": "state",
+   "owner": "kit",
+   "title": "Update ready reloads the page in the middle of a ride",
+   "evidence": "With a newer version waiting, the sync sheet offers Update ready during a recording and says nothing about the ride. Pressed, it loads the page: 151 samples, 153 a minute later. The measurement and what follows from it are in TS-67.",
+   "why": "One tap on a helpful button stops the recording, and the time until the rider notices is lost.",
+   "fix": "The offline library gets `hold(sentence)`, which returns a release: a screen calls it while something runs that a reload would end. While anything holds, the sheet does not offer the button and says the sentence of that hold, as deferSignIn takes one, because only the app can name what is running; without one it says \"An update is ready. You can apply it when you are done here.\" P15 gets the row. A hold covers its own tab: only the tab that asked reloads. A new build that raises the version of the store still closes the store of the other tabs, which KIT-52 explains with its cause. The Reload of a storage failure stays, since nothing can be saved then. In trackstand: lib/ride/session.ts takes the hold when a ride starts or resumes, with \"An update is ready. You can apply it after your ride.\", and releases it when the ride is finished or $storageLost is set.",
+   "code": "go/scaffold/templates/ui-offline/kit/ui/src/lib/offline/client.ts.tmpl:207, SyncHost.svelte.tmpl, routes/(offline)/offline/sync/+page.svelte.tmpl; ui/packages/tenant-kit-ui/src/lib/patterns/SyncSheet.svelte; ui/design-system/PATTERNS.md P15",
+   "where": {
+    "sync-update-ready": "all",
+    "sync-err-ride": "all"
+   },
+   "same_as": [
+    "KIT-57"
+   ],
+   "status": "open",
+   "here": "In trackstand: lib/ride/session.ts takes the hold when a ride starts or resumes, with \"An update is ready. You can apply it after your ride.\", and releases it when the ride is finished or $storageLost is set."
+  },
+  {
+   "id": "TS-76",
+   "severity": "major",
+   "category": "state",
+   "owner": "kit",
+   "title": "A second tap on Create user sends the form again",
+   "evidence": "Tried in this app with the answer held back by 1.5 s: two taps, two requests, and after the first the button is neither disabled nor marked as busy. Reset password and Change single sign-on use the same helper.",
+   "why": "On a slow line nothing shows that the tap was taken. A second request for the same person can only be refused, because the name is taken by then.",
+   "fix": "savedAs cancels a submit while the same form waits for an answer, and marks the button that sent it with aria-busy and aria-disabled, its label unchanged. aria-disabled and not disabled: Button draws both the same, the guard already stops the second request, and the focus stays where it is. COMPONENTS 1 says: aria-busy, with aria-disabled where the submit is guarded (savedAs, once), otherwise disabled, as the sign-in and the password forms do. The guard ends with the answer, and also when the submit is cancelled or aborted, because SvelteKit does not call back then. It is exported as `once(submit)` for a helper that does not use savedAs. A page with a submit of its own around savedAs (New access token, Add user) wraps that submit in `once`, because savedAs sees an answer only if the page passes it on; the inner guard recognises the same submission by its controller and does not stop it. The add-screen skill gives out a savedInSheet without a guard, which glpbuddy copied: it uses `once`. A double tap without JavaScript, a reload that posts again and an answer that never arrives are not solved by it: there the API must know a repeated request. No request message changes for that; the kit has two ways. `replay` with rpc.ReplayTx (v1.5.0) does all of it, and keeps every answer for 90 days. `own_idempotency_key` (v1.5.1) only passes the Idempotency-Key header on to the method: the tenant stores the key and a hash of what was sent with the entry, under a unique index per person, and looks it up (commsgun has this, per app); no second copy of the entry exists. In both ways a repeat with the same content gets the stored entry, and the same key with other content is refused with \"This was already saved, with the values from before your change. You can change it in the list.\", a new row of DESIGN 8.2; answered with the old entry, a correction would be lost under \"Saved\". The add-screen skill says so, and how a form carries the key: a hidden field made with the page. A form with typed values keeps its key until its save is stored, also when the data of the page loads again; a button that adds something at once keeps it only until the page has loaded again and shows what is stored, or a second press that is meant would be dropped. After a stored save there is a new key at once. The key is checked against a pattern and a length, because the kit passes it on unread. One more try with the same key when the API answers Aborted (two presses at the same moment on Postgres). What the person is told when no answer arrives is KIT-67. errors.ts gives idempotency_key_reused the sentence of DESIGN 8.2 (today \"That is not possible for this account\") and tells Aborted apart; the action tries once more.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/drawer.ts:245 (savedAs); go/scaffold/templates/ui*/kit/ui/src/routes/(app)/account/tokens/new, admin/users/new; go/scaffold/templates/base/kit/.agents/skills/add-screen/SKILL.md.tmpl:221; ui/design-system/COMPONENTS.md 1; ui/packages/tenant-kit-server/src/errors.ts",
+   "where": {
+    "admin-users-add": "all",
+    "admin-users-password": "all",
+    "admin-users-relink": "all"
+   },
+   "same_as": [
+    "KIT-61"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-77",
+   "severity": "major",
+   "category": "state",
+   "owner": "kit",
+   "title": "On a phone in landscape a failed Add user is told out of sight",
+   "evidence": "Tried with a failing server, from the Create user button: at 844 by 390 the message \"Couldn’t save.\" ends 105 px above the screen. At 390 by 844 and at 320 by 640 it is in view.",
+   "why": "The person sees a button that does nothing and presses it again, or leaves believing that it was saved.",
+   "fix": "The alert sticks to the top of what scrolls: in the sheet at a negative `top` as large as the sheet's own padding, or the form shows in a gap of 10 px above it; in FormFrame as a page (KIT-38) at 0. Its background is opaque. Save stays under the finger as the retry: FormSheet and FormFrame measure the pressed button before and after the alert appears and scroll by the difference, with the browser's own scroll anchoring off for that moment (Safari has none, Chrome would correct twice). Focus does not move. While the alert stands, the scroller gets a scroll-padding of its height, so that a focused field is never under it. It goes at the next `submit` event of the form, which FormSheet listens to itself. PATTERNS P1 says so. A refusal is not touched: there the focus goes to the first refused field, or to the summary when no field was refused (KIT-50).",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/FormSheet.svelte, FormFrame.svelte; ui/design-system/PATTERNS.md P1",
+   "where": {
+    "admin-users-add-err-failed": [
+     "landscape-844-light"
+    ]
+   },
+   "same_as": [
+    "KIT-64"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-78",
+   "severity": "major",
+   "category": "accessibility",
+   "owner": "kit",
+   "title": "At 200 % text a long name pushes a dialog out of its own box",
+   "evidence": "At 390 px and 200 % text the title, the sentence and both buttons of the Unlink dialog run past its edge and past the screen. In Change single sign-on the title starts level with the drag handle, the name runs out of the panel, and its last line lies on the text below.",
+   "why": "DESIGN 2: the layout MUST survive 200 % text. The person who needs large text cannot read what they are about to confirm.",
+   "fix": "Titles and descriptions of Dialog, AlertDialog and Sheet wrap anywhere, the content grid has a zero minimum width, and the sheet header does not shrink (the panel squeezes it below its own content today).",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/alert-dialog/alert-dialog-content.svelte; ui/packages/tenant-kit-ui/src/lib/components/sheet/sheet-title.svelte; ui/packages/tenant-kit-ui/src/lib/components/sheet/sheet-header.svelte",
+   "where": {
+    "admin-users-unlink": [
+     "phone-390-text200"
+    ],
+    "admin-users-relink": [
+     "phone-390-text200"
+    ]
+   },
+   "same_as": [
+    "KIT-42"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-79",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "The error summary is drawn unlike the design",
+   "evidence": "The words are the design’s, \"Check the fields with a message.\" The look is not: red text in a red border, where DESIGN 8.1 has a 1.5 px border and text in --foreground.",
+   "why": "Two alert styles for one meaning. Red marks destructive actions everywhere else.",
+   "fix": "Default title \"Check the fields with a message.\" and the Alert look; only the field messages stay --destructive.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/form-error-summary/form-error-summary.svelte",
+   "where": {
+    "settings-refused": "all",
+    "settings-err-wheel": "all",
+    "settings-err-cues": "all",
+    "account-privacy-refused": "all"
+   },
+   "same_as": [
+    "KIT-10"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-80",
+   "severity": "minor",
+   "category": "content",
+   "owner": "kit",
+   "title": "Actions change their name between the button and the form",
+   "evidence": "\"Add user\" opens \"Add user\" and submits \"Create user\". \"Reset password\" submits \"Set password\".",
+   "why": "The person checks twice that the button does what they came for.",
+   "fix": "One name each. \"Add user\" opens \"Add user\" and submits \"Add user\". \"Create token\" opens \"Create token\" and submits \"Create token\". \"Reset password\" submits \"Reset password\" (SetPasswordForm takes the label). Listed in the release notes as deliberate renames. The default label of SetPasswordForm stays \"Set password\", which is right under \"Set your password\"; only the Reset password page passes its own.",
+   "code": "go/scaffold/templates/ui-local/kit/ui/src/routes/(app)/admin/users/new/+page.svelte.tmpl; ui/packages/tenant-kit-ui/src/lib/patterns/SetPasswordForm.svelte",
+   "where": {
+    "admin-users-add": "all",
+    "admin-users-add-refused": "all",
+    "admin-users-add-err-taken": "all",
+    "admin-users-add-err-mismatch": "all",
+    "admin-users-add-err-failed": "all",
+    "admin-users-add-page": "all",
+    "admin-users-password": "all",
+    "admin-users-password-err": "all"
+   },
+   "same_as": [
+    "KIT-12"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-81",
+   "severity": "minor",
+   "category": "visual",
+   "owner": "kit",
+   "title": "The sheet title and the Close button are not on one line",
+   "evidence": "The title is centred 53 px from the top edge of the sheet and Close 33 px. On the Roles sheet of a user it is 42 and 33 px.",
+   "why": "It reads as a mistake at the first thing the person looks at.",
+   "fix": "Close is centred on the 48 px header block: level with a one-line title, and between the lines of a title with a second line.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/sheet/sheet-content.svelte",
+   "where": {
+    "more-sheet": "all",
+    "more-sheet-admin": "all",
+    "theme-sheet": "all",
+    "sync": "all",
+    "sync-refused": "all",
+    "sync-err-offline": "all",
+    "sync-err-stuck": "all",
+    "sync-update-ready": "all",
+    "sync-err-ride": "all",
+    "admin-users-add": "all",
+    "admin-users-add-refused": "all",
+    "admin-users-add-err-taken": "all",
+    "admin-users-add-err-mismatch": "all",
+    "admin-users-add-err-failed": "all",
+    "admin-users-roles": "all",
+    "admin-users-err-roles": "all",
+    "admin-users-password": "all",
+    "admin-users-password-err": "all",
+    "admin-users-relink": "all",
+    "admin-users-relink-err": "all"
+   },
+   "same_as": [
+    "KIT-13"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-82",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "Page titles sit at different heights",
+   "evidence": "The titles of Users and History start at 75 px, those of Ride, Settings, On this phone, Roles and Account at 64 px.",
+   "why": "The title jumps as the person moves between pages.",
+   "fix": "Title and action share a row, centred on each other; the description goes under both, over the full width. The action drops below only when the two do not fit on one line (Access tokens at 360 px).",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/page-header/page-header.svelte",
+   "where": {
+    "admin-users": "all",
+    "admin-users-toast-disabled": "all",
+    "admin-users-toast-undone": "all",
+    "admin-users-toast-added": "all",
+    "admin-users-toast-unlinked": "all",
+    "admin-users-toast-relinked": "all",
+    "admin-users-toast-password": "all",
+    "admin-users-err-lockout": "all",
+    "admin-users-err-unreachable": "all",
+    "history": "all",
+    "history-older": "all",
+    "history-empty": "all",
+    "history-deleted": "all"
+   },
+   "same_as": [
+    "KIT-15"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-83",
+   "severity": "minor",
+   "category": "layout",
+   "owner": "kit",
+   "title": "The space under the page header is twice the rhythm",
+   "evidence": "40 px separate the title of Users from its table, where History, Settings and On this phone have 24 px. On Account 40 px lie between the line under the title and the first card.",
+   "why": "A phone loses a row of content on every page.",
+   "fix": "The header gives 18 px to what follows, once: screens add no gap of their own. With a rule: 18 px above it and 18 px below.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/page-header/page-header.svelte",
+   "where": {
+    "admin-users": "all",
+    "admin-users-toast-disabled": "all",
+    "admin-users-toast-undone": "all",
+    "admin-users-toast-added": "all",
+    "admin-users-toast-unlinked": "all",
+    "admin-users-toast-relinked": "all",
+    "admin-users-toast-password": "all",
+    "admin-users-err-lockout": "all",
+    "admin-users-err-unreachable": "all",
+    "account": "all",
+    "account-err-current": "all",
+    "account-err-mismatch": "all",
+    "account-saved": "all"
+   },
+   "same_as": [
+    "KIT-16"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-84",
+   "severity": "minor",
+   "category": "content",
+   "owner": "kit",
+   "title": "A user with no role shows an empty cell",
+   "evidence": "Four of nine people have nothing under Roles, and \"Active\" is repeated down the list.",
+   "why": "Blank can mean \"none\" or \"not loaded\". The badge that matters, Disabled, is the odd one out among identical pills.",
+   "fix": "Say \"No roles\", and show a badge only for Disabled.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/screens/UsersScreen.svelte",
+   "where": {
+    "admin-users": "all",
+    "admin-users-toast-disabled": "all",
+    "admin-users-toast-undone": "all",
+    "admin-users-toast-added": "all",
+    "admin-users-toast-unlinked": "all",
+    "admin-users-toast-relinked": "all",
+    "admin-users-toast-password": "all",
+    "admin-users-err-lockout": "all",
+    "admin-users-err-unreachable": "all"
+   },
+   "same_as": [
+    "KIT-17"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-85",
+   "severity": "minor",
+   "category": "visual",
+   "owner": "kit",
+   "title": "Roles nests cards inside a table, and the names do not line up",
+   "evidence": "\"admin\" and \"rider\" stand against the hairline above them, and the card with their permissions starts below it, a border inside the table.",
+   "why": "The pairing of name and permissions takes a second look.",
+   "fix": "One card with a row per role, as on Users (KIT-01): each row is a native disclosure whose summary is the name (15/600) with the count as a muted note, and the permissions are inside.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/screens/RolesScreen.svelte",
+   "where": {
+    "admin-roles": "all"
+   },
+   "same_as": [
+    "KIT-19"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-86",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "Two styles of label for one kind of group",
+   "evidence": "\"Roles\" in Add user is 600 and dark. \"Theme\" in Change theme, \"Kind of ride\" and \"Distances and speeds in\" are 400 and muted, the last one beside the bold labels of its neighbours.",
+   "why": "The weaker label reads as a note, not as the question.",
+   "fix": "The Fieldset of KIT-35 draws every group's legend in the label style; RadioGroup uses it. ThemeSheet hides its legend, which repeats the title. Changes COMPONENTS section 3.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/radio-group/radio-group.svelte",
+   "where": {
+    "theme-sheet": "all",
+    "ride-ready": "all",
+    "settings": "all"
+   },
+   "same_as": [
+    "KIT-20"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-87",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "Reset password lays its buttons out unlike other sheets",
+   "evidence": "\"Set password\" is 358 by 52 px over a Cancel of 358 by 56 px. Add user has two buttons of 175 by 56 px side by side.",
+   "why": "Muscle memory for \"primary left, Cancel right\" fails here.",
+   "fix": "SetPasswordForm takes the footer (submit label, cancel) and uses the shared FormActions.",
+   "code": "go/scaffold/templates/ui-local/kit/ui/src/routes/(app)/admin/users/[id]/password/+page.svelte.tmpl",
+   "where": {
+    "admin-users-password": "all",
+    "admin-users-password-err": "all"
+   },
+   "same_as": [
+    "KIT-21"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-88",
+   "severity": "minor",
+   "category": "state",
+   "owner": "kit",
+   "title": "Add user checks one field at a time",
+   "evidence": "An empty form sent marks only the password. The blank username is refused after the next try.",
+   "why": "Two rounds to learn what one could have said.",
+   "fix": "Check every field before sending, on the client and on the server; show every message and focus the first refused field, as PATTERNS P1 has it.",
+   "code": "go/scaffold/templates/ui-local/kit/ui/src/routes/(app)/admin/users/new/+page.svelte.tmpl",
+   "where": {
+    "admin-users-add-refused": "all"
+   },
+   "same_as": [
+    "KIT-22"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-89",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "The pages of the app come after the ones of the kit",
+   "evidence": "Ride, History, On this phone and Settings stand under Account, and for an administrator under Users and Roles too.",
+   "why": "The pages used daily are under the ones used once a year.",
+   "fix": "Order: the tenant's entries, then Account, Access tokens, Users, Roles, then Change theme and Sign out. DESIGN 3.1 describes the present order without marking it as an owner decision, so the text changes with it. NavEntry gets an optional permission. The two generated layouts leave out an entry whose permission the person does not have, before they hand the entries to the slot, as DESIGN 3.1 asks: (app) takes the permissions from its server load, (offline) from the identity on the device. In trackstand: Ride, History and Settings become tabs (TS-07), so on a phone only On this phone is left to order.",
+   "code": "go/scaffold/templates/ui/kit/ui/src/routes/(app)/+layout.svelte.tmpl; go/scaffold/templates/ui/kit/ui/src/routes/(app)/+layout.server.ts.tmpl, ui-offline/kit/ui/src/routes/(offline)/+layout.svelte.tmpl",
+   "where": {
+    "more-sheet": "all",
+    "more-sheet-admin": "all",
+    "home": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ],
+    "home-admin": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ],
+    "admin-users": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ]
+   },
+   "same_as": [
+    "KIT-25"
+   ],
+   "status": "open",
+   "here": "In trackstand: Ride, History and Settings become tabs (TS-07), so on a phone only On this phone is left to order."
+  },
+  {
+   "id": "TS-90",
+   "severity": "minor",
+   "category": "accessibility",
+   "owner": "kit",
+   "title": "On a phone no tab is marked as the current one",
+   "evidence": "More is the only tab, and it is drawn muted on every page, also on the pages of its own sheet: Ride, History, Settings, Account.",
+   "why": "The bar never says where the person is. Once there are tabs, colour alone would mark them (principle 2).",
+   "fix": "The icon of the current tab sits in a pill with the selected look of KIT-04 (56 by 28 px, --accent, 1 px --primary). More is marked in the same way when the current entry is in its sheet, and gets aria-current=\"true\"; its name stays \"More\". Changes the current item of DESIGN 3.1 and the Tab bar row of COMPONENTS 10.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/app-shell/app-shell.svelte:187",
+   "where": {
+    "ride-ready": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "history": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light",
+     "reflow-320-light"
+    ],
+    "rides": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "settings": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light",
+     "reflow-320-light"
+    ],
+    "account": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ],
+    "admin-users": [
+     "phone-360-light",
+     "phone-390-dark",
+     "phone-390-light"
+    ]
+   },
+   "same_as": [
+    "KIT-31"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-91",
+   "severity": "polish",
+   "category": "content",
+   "owner": "kit",
+   "title": "Nothing says what a role allows where it is given",
+   "evidence": "The Roles sheet and Add user offer \"admin\" and \"rider\" without a word about them, and the Roles page lists only codes such as \"ride:write\".",
+   "why": "The person grants access from memory.",
+   "fix": "A role gets a description of one line in api/acl/roles.yaml, an additive field on tenantkit.identity.v1.Role, and it is shown under the name in the Roles sheet, in Add user and on the Roles page.",
+   "code": "go/acl/roles.go; proto/tenantkit/identity/v1/admin.proto; ui/packages/tenant-kit-ui/src/lib/screens/UsersScreen.svelte",
+   "where": {
+    "admin-users-roles": "all",
+    "admin-users-err-roles": "all",
+    "admin-roles": "all",
+    "admin-users-add": "all",
+    "admin-users-add-page": "all"
+   },
+   "same_as": [
+    "KIT-32"
+   ],
+   "status": "deferred",
+   "resolution": "A new input that every tenant has to write, and a new contract field, for a refinement. Put to the owner; not built."
+  },
+  {
+   "id": "TS-92",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "Several outcomes are not told, or not like the rest",
+   "evidence": "A changed password is told in the card and not in a toast. Add user, opened as a page, goes back to the list without a word (read in the code).",
+   "why": "The person learns one place for \"it worked\" and has to look in another.",
+   "fix": "Toasts \"{name} revoked\" and \"Password changed\". savedAs toasts after the redirect when it runs on a page. Without JavaScript (a post without the header x-sveltekit-action, which every enhanced post carries) the redirect says which save it was (?saved=added, a fixed list, never text from the address) and Users shows that sentence as it does for Unlink; a post with JavaScript gets the plain redirect, so nothing is said twice. Change password keeps its line in the page without JavaScript, and Access tokens gets one for Revoke, whose answer it ignores today. A sheet that cannot open because the request failed or the server answered 500 or more, keeps the page and says so in a toast with Try again, in the sentences of KIT-11: DrawerHost serves every link of the page and has no place beside one. Today it goes to the address, which shows an error page (glpbuddy GB-04). A redirect, a 403 and a 404 are still followed.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/drawer.ts (savedAs); ui/packages/tenant-kit-ui/src/lib/screens/UsersScreen.svelte, AccessTokensScreen.svelte, AccountScreen.svelte; go/scaffold/templates/ui*/kit/ui/src/routes/(app)/admin/users (page, new, [id]/password, [id]/relink), account/tokens; ui/packages/tenant-kit-ui/src/lib/patterns/DrawerHost.svelte:31",
+   "where": {
+    "account-saved": "all",
+    "admin-users-add-page": "all"
+   },
+   "same_as": [
+    "KIT-34"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-93",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "One thing has several names",
+   "evidence": "The button on Sign in reads \"Sign in with SSO\". Account and Users say \"single sign-on\".",
+   "why": "A person learns a word on one screen and does not find it on the next.",
+   "fix": "\"Repeat the password\" where there is one password, \"Repeat the new password\" where there is a current one. \"Sign in with single sign-on\" on the sign-in button.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/SetPasswordForm.svelte; ui/packages/tenant-kit-ui/src/lib/screens/LoginScreen.svelte:75",
+   "where": {
+    "login": "all",
+    "login-refused": "all",
+    "login-err-unreachable": "all",
+    "login-err-sso": "all",
+    "login-err-rate": "all",
+    "login-err-blank": "all",
+    "sign-out-err-ride": "all"
+   },
+   "same_as": [
+    "KIT-37"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-94",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "A field says its rule twice when it is broken",
+   "evidence": "\"At least 16 characters\" and, right under it, \"Use at least 16 characters\".",
+   "why": "The eye has to compare two lines to learn that they are one.",
+   "fix": "The kit's password fields leave their hint out while the field has the message that says the same rule: in SetPasswordForm, in Add user, and in Change password once it has the hint of KIT-36. Field itself stays as it is, with both lines: elsewhere the hint says something that the message does not, such as a unit or a time zone (glpbuddy), and must stay while a person corrects the value. The date of the sample loses its hint with KIT-44.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/SetPasswordForm.svelte:63; go/scaffold/templates/ui-local/kit/ui/src/routes/(app)/admin/users/new/+page.svelte.tmpl:72",
+   "where": {
+    "admin-users-password-err": "all",
+    "admin-users-add-refused": "all"
+   },
+   "same_as": [
+    "KIT-43"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-95",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "Buttons change sides between dialogs and sheets",
+   "evidence": "From 640 px a dialog has Cancel left and its action right: Unlink, Delete, Delete from this phone. In every sheet the action is on the left, and in a dialog on a phone it comes first.",
+   "why": "The place learned for \"do it\" is \"leave it\" in the next box.",
+   "fix": "The action first and Cancel second everywhere, in the source order too, as PATTERNS P2 lists them. The component puts the focus on Cancel when a destructive dialog opens; today it is on the dialog's box. In trackstand: its own two dialogs have Cancel first in the source, history/[id]/+page.svelte:150 and (offline)/rides/+page.svelte:264. They change with the upgrade, or Cancel would come first at every width.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/alert-dialog/alert-dialog-footer.svelte:16; ui/packages/tenant-kit-ui/src/lib/components/dialog/dialog-footer.svelte:16",
+   "where": {
+    "admin-users-unlink": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ],
+    "rides-delete": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ],
+    "ride-detail-delete": [
+     "desktop-1280-dark",
+     "desktop-1280-light",
+     "desktop-1920-light",
+     "tablet-768-light"
+    ]
+   },
+   "same_as": [
+    "KIT-45"
+   ],
+   "status": "open",
+   "here": "In trackstand: its own two dialogs have Cancel first in the source, history/[id]/+page.svelte:150 and (offline)/rides/+page.svelte:264. They change with the upgrade, or Cancel would come first at every width."
+  },
+  {
+   "id": "TS-96",
+   "severity": "minor",
+   "category": "content",
+   "owner": "kit",
+   "title": "Words from the code on people’s screens",
+   "evidence": "\"The provider’s subject for the person: their sso-sub\" under New subject, and \"Roles are defined in code; this list is read-only.\" on Roles.",
+   "why": "The administrator has to know how the kit is built to fill in a field.",
+   "fix": "\"The id your sign-in provider gives this person (its sso-sub claim)\" keeps the term an administrator needs to look up. Roles: \"Roles come with the app and cannot be changed here.\" Scopes keep their code, because a script needs it; a sentence beside it waits for KIT-32.",
+   "code": "go/scaffold/templates/ui-sso/kit/ui/src/routes/(app)/admin/users/[id]/relink/+page.svelte.tmpl; ui/packages/tenant-kit-ui/src/lib/screens/RolesScreen.svelte",
+   "where": {
+    "admin-users-relink": "all",
+    "admin-users-relink-err": "all",
+    "admin-roles": "all"
+   },
+   "same_as": [
+    "KIT-46"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-97",
+   "severity": "minor",
+   "category": "content",
+   "owner": "kit",
+   "title": "A refusal kept in the sync sheet is shown as a code",
+   "evidence": "\"This couldn’t be saved to your account: invalid_argument (settings.wheel_mm).\"",
+   "why": "The rider has to decide whether to discard a ride from a string they cannot read.",
+   "fix": "Let a tenant give a sentence for each refusal, as it gives display names for methods, and fall back to the code.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/SyncSheet.svelte",
+   "where": {
+    "sync-refused": "all"
+   },
+   "same_as": [
+    "KIT-47"
+   ],
+   "status": "deferred",
+   "resolution": "DESIGN 8.2 fixes this text as an owner decision (\"<refusal> is the name the API gave, and the field when it named one\"). Put to the owner; not changed."
+  },
+  {
+   "id": "TS-98",
+   "severity": "minor",
+   "category": "usability",
+   "owner": "kit",
+   "title": "The installed app, opened without a connection, starts one tap away from the ride",
+   "evidence": "The manifest starts at \"/\", which needs the server. Without a connection it becomes \"You are offline\" with links to the screens that work, Ride among them. Read in the code; the picture is of the page it ends on.",
+   "why": "The ride screen exists for exactly this moment, and it starts with a detour.",
+   "fix": "lib/offline/app.ts, the tenant's file with the name on the device, may export `startUrl`; the manifest uses it and falls back to \"/\". The manifest also gets `id: \"/\"` in the same change: without one the start address is the identity of the app, and a new start address would make the browser see another app beside the installed one. The generated route imports the file as a namespace and reads it through a type with an optional startUrl, so that a tenant without the export still builds. The starter file has the export, commented. Whether an app that is installed already takes the new address up is up to the browser; nothing is promised for it. In trackstand: startUrl is \"/ride\". A person who only administers lands there too and finds the link to Users of TS-09.",
+   "code": "go/scaffold/templates/ui-offline/kit/ui/src/routes/manifest.webmanifest/+server.ts.tmpl:12; ui-offline/tenant/ui/src/lib/offline/app.ts.tmpl; ui-offline/kit/ui/src/service-worker/kit.ts.tmpl:62",
+   "where": {
+    "offline-page": "all"
+   },
+   "same_as": [
+    "KIT-60"
+   ],
+   "status": "open",
+   "here": "In trackstand: startUrl is \"/ride\". A person who only administers lands there too and finds the link to Users of TS-09."
+  },
+  {
+   "id": "TS-99",
+   "severity": "minor",
+   "category": "consistency",
+   "owner": "kit",
+   "title": "Refused forms have no summary",
+   "evidence": "Add user, Reset password and Change password show a message under one field and nothing above the form.",
+   "why": "Without JavaScript the page comes back at its top, and nothing there says that the form was refused.",
+   "fix": "FormErrorSummary above the fields of the kit's form pages and of Change password, with the wording and look of KIT-10. Focus goes to the first refused field (PATTERNS P1): the summary takes it only when none of its errors names a field, and role=\"alert\" announces it either way. COMPONENTS 2 (\"that takes focus\") changes with it. The fields of these forms get an id, which the summary links to. A new refusal clears an older \"Couldn't save\" alert, in FormSheet and FormFrame. The summary itself moves the focus, to the first field that its errors name, so a form that uses it gets this without code of its own.",
+   "code": "go/scaffold/templates/ui-local/kit/ui/src/routes/(app)/admin/users/new/+page.svelte.tmpl; ui/packages/tenant-kit-ui/src/lib/patterns/SetPasswordForm.svelte; ui/packages/tenant-kit-ui/src/lib/screens/AccountScreen.svelte; ui/packages/tenant-kit-ui/src/lib/components/form-error-summary/form-error-summary.svelte",
+   "where": {
+    "admin-users-add-refused": "all",
+    "admin-users-add-err-mismatch": "all",
+    "admin-users-password-err": "all",
+    "account-err-mismatch": "all"
+   },
+   "same_as": [
+    "KIT-50"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-100",
+   "severity": "polish",
+   "category": "layout",
+   "owner": "kit",
+   "title": "From 768 px a toast is centred on the window, not on the page",
+   "evidence": "At 768 px the toast runs from 206 to 562 px and lies across the border of the side navigation at 225 px. At 1280 px it runs from 462 to 818 px, and the middle of the page is at 752 px.",
+   "why": "It looks misplaced, and on a tablet it covers the navigation.",
+   "fix": "From 768 px the toaster is moved by half the width of the side navigation, to the middle of the main column. svelte-sonner fixes `left: 50%` above 600 px and ignores the offset there, so the shell sets it in CSS on the container. While a sheet or a dialog is open, with `bare` (KIT-58) and on a phone it stays in the middle of the window, where the sheet is. COMPONENTS 8 says so.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/components/toaster; app-shell/app-shell.svelte; ui/design-system/COMPONENTS.md 8",
+   "where": {
+    "admin-users-toast-disabled": [
+     "desktop-1280-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-undone": [
+     "desktop-1280-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-added": [
+     "desktop-1280-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-unlinked": [
+     "desktop-1280-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-relinked": [
+     "desktop-1280-light",
+     "tablet-768-light"
+    ],
+    "admin-users-toast-password": [
+     "desktop-1280-light",
+     "tablet-768-light"
+    ]
+   },
+   "same_as": [
+    "KIT-62"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-101",
+   "severity": "minor",
+   "category": "redundancy",
+   "owner": "kit",
+   "title": "Account does not show where the person is signed in",
+   "evidence": "The API lists a person’s sessions and ends one, and Account has no such section. Here a session lasts 30 days from its last use.",
+   "why": "A rider who loses the phone cannot see that it is still signed in, or end that alone; only a new password does.",
+   "fix": "A `DevicesSection` in the package, taken from happybabytracker, whose page spec fixes its words: the title \"Signed-in devices\"; \"Each row is a device or browser where you’re signed in. Signing one out ends that session only.\"; a row per session with the device, the Badge \"This device\" with \"Active now\", or \"Last active 3 hours ago\" and Sign out; \"Sign out all other devices\", which opens a second step that names the number, says that this device stays signed in, and works without JavaScript; \"No other devices are signed in.\"; the toasts \"Signed out {device}\" and \"Signed out of all other devices\". One line is added: the API moves last_seen_at only for a sliding session, so when it equals created_at the row says \"Signed in 3 hours ago\". When the list cannot be read the section says so and the rest of Account stays. A generated file exports it as an account section with its load and its two actions; the starter slots/account.ts lists it. An app adds one line; the two that have a list of their own replace it with that line, and for the others it stays their choice. In trackstand: slots/account.ts lists the section. Owner question: does this app take the kit’s list of signed-in devices?",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/ (new); go/scaffold/templates/ui/kit/ui/src/lib/devices-section.ts.tmpl (new); ui/tenant/ui/src/lib/slots/account.ts.tmpl; proto/tenantkit/identity/v1/session.proto:39,45",
+   "where": {
+    "account": "all"
+   },
+   "same_as": [
+    "KIT-63"
+   ],
+   "status": "open",
+   "here": "In trackstand: slots/account.ts lists the section. Owner question: does this app take the kit’s list of signed-in devices?"
+  },
+  {
+   "id": "TS-102",
+   "severity": "critical",
+   "category": "state",
+   "owner": "kit",
+   "title": "After the session has ended, a user who was not added is announced as added",
+   "evidence": "Tried by dropping the cookie while Add user was open: Create user leads to Sign in, and after signing in Users says \"User added\". No user was stored. The picture is the same toast after a real save; nothing tells the two apart.",
+   "why": "The person has it in writing that the account exists.",
+   "fix": "A redirect to the path /login, or an error 401, means that nothing was saved. The sheet and every value stay, and the alert says \"You've been signed out, so this wasn't saved. Sign in, then save again.\" with a link Sign in that opens in a new tab. The next Save first asks who is signed in now: a small generated route, GET /api/session, answers with the username (the hooks already answer 401 under /api/ without a session). Nobody: the same alert. The same person: the save goes on. Somebody else: nothing is sent, and the alert says \"Someone else is signed in on this device.\" with Reload, the words that the offline screens have; if the question itself gets no answer, nothing was sent, and the sentence for no connection or a failing server applies; without this check the fix would send one person's entry into another person's account. The package exports saveFailure(result, online): it returns the title, the sentence and whether to offer Sign in, and nothing for a save or a refusal. savedAs, Undo, FormFrame as a page (KIT-38), the helper in the add-screen skill, and the page actions use it, each where it shows its other failures; a failed Undo offers Sign in instead of Try again. happybabytracker and glpbuddy use it in their own helpers in place of their copies of the sentences. DESIGN 8.2 gets the row. Tests: drop the cookie, save, find the sheet open and no toast; sign in as somebody else, save, find nothing sent. Not known: whether a new tab shares the cookie with an installed app on an iPhone. The sentence stays true if it does not; it needs a try on a device.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/drawer.ts:176 (failedSave takes only a string), 192, 263 to 276; go/scaffold/templates/ui/kit/ui/src/routes/(app)/admin/users/+page.svelte.tmpl (send), account/tokens/+page.svelte.tmpl (revoke), account/+page.svelte.tmpl (changePassword); go/scaffold/templates/base/kit/.agents/skills/add-screen/SKILL.md.tmpl:221; ui/design-system/DESIGN.md 8.2; new: go/scaffold/templates/ui/kit/ui/src/routes/api/session/+server.ts.tmpl",
+   "where": {
+    "admin-users-toast-added": "all"
+   },
+   "same_as": [
+    "KIT-66"
+   ],
+   "status": "open"
+  },
+  {
+   "id": "TS-103",
+   "severity": "major",
+   "category": "state",
+   "owner": "kit",
+   "title": "A save whose answer was lost is told as not saved",
+   "evidence": "Add user uses the kit's savedAs (read in the code). Tried on the kit's own app: the change was stored, the answer was dropped, and the sheet said \"Couldn't save. Something went wrong on our side and this wasn't saved.\" Share this ride was tried against the real server: the link was made and its answer dropped. The page says \"Couldn’t make a link. Try again.\" and lists nothing. After four more links the server refuses the next one, \"it has 5 live links\", over a list of four.",
+   "why": "The person saves again. For a new user the second try is then refused as a name that is taken, and nothing says why.",
+   "fix": "One more outcome, in the words \"No answer. We can't tell whether it worked. Check before you try again.\", for a save and for Disable or Revoke alike. saveFailure also returns which outcome it is, so that a form whose second try does no harm (a setting, a delete) can say so instead: there is nothing to check. saveFailure (KIT-66) uses it only where it is true. It reads `result.status`, or else the status that the error carries: a request of the browser that failed (500 without a status of its own) is \"no answer\", or \"no connection\" when the device was offline as the button was pressed, a value that every caller reads at that moment; 502 and 504 are \"no answer\"; 503 keeps \"this wasn't saved\". On the server only DeadlineExceeded changes: errors.ts answers 504 with this sentence, which a form that returns fail(status, message) then shows by itself, with or without JavaScript. The session check keeps 503 for its own time limit, because the action has not run. The error page and the add-screen skill treat 504 like 503, and Sign in says for both what KIT-11 has where nothing was being saved. Accepted: a call that breaks because the API was stopped keeps 503, although it may have been stored in the milliseconds between the commit and the answer. After every \"No answer\", a refusal with status 504 included, the list must show what is stored. One principle: a lost answer loads what a stored one would have loaded, and never replaces a typed value. The caller decides whether to load, and the package has one function for it, loadAgain(). That one knows two things by itself, both by registration: it waits for an open FormSheet, and does nothing on a page in FormFrame. It is called for the page under a FormSheet when that sheet closes and a save in it got no answer, whatever its alert says by then; and by an action whose success refreshes the page it stands on (Disable, Enable, roles, Revoke, Sign out of a device). It is not called by a form that is open as a page, because its success would have left the page; nor by a form whose fields are drawn from the page's data, because a second Save sets the same values, unless that Save would be refused without the load, as with a version (trackstand TS-12). loadAgain calls refreshAll (invalidateAll, which the generated pages and the skill use today, resets page.state and so closes an open sheet), waits while a FormSheet is open, as registerSheet knows it (Roles, More and dialogs do not count), and is dropped when the person goes to another page. It does nothing on a page in FormFrame, which registers itself (KIT-38), so that an Undo tapped there does not replace what is typed. A sheet or a form page that holds a list of its own gives its own load, loadAgain(load): that one neither waits for the sheet nor is skipped, keeps what is typed itself, and still starts only after the question below. A load of a sheet's own is dropped when that sheet closes, or it would open the sheet again over the next one; the page under it loads then, as after any save without an answer. The caller does not await it: busy ends with the answer. Undo and savedAs with after: \"stay\" load through it too, also after an answer: today they load at once, and what was typed in an open sheet can be lost (happybabytracker HB-86). An action that loads shows its \"no answer\" itself, a refusal with status 504 included, and does not put it into page.form, because the load clears that. (A page's form prop stays.) A toast never waits for a load: UsersScreen takes the outcome from its callbacks (onDisable and onEnable may return a promise of it) and not from the changed list. An Undo without an answer offers no \"Try again\" (KIT-38): the Undo of a delete adds the entry anew, and a second one would add it twice. Any of these loads starts only when GET /api/session (KIT-66) has answered 200, because a load without a connection would put an error page in its place; without that the question is asked again after 5 s, at the `online` event and when the page becomes visible. A 401 ends the asking. A failure with status 500 or more is drawn without the summary's title \"Check the fields with a message.\" (KIT-50). New access token adds: \"If the token is in the list, revoke it and create another.\", since its text was in the lost answer. Change password has nothing to check, so it adds: \"If your current password is refused next time, the new one is already set.\" DESIGN 8.2 gets the row. A second Save that stores twice is KIT-61. Tests: drop the answer after the server stored it; refuse the connection; hold the API past its limit. UsersScreen's part is in ui/packages/tenant-kit-ui/src/lib/screens/UsersScreen.svelte:204. In trackstand: Settings, Sharing privacy and Delete have their own words for it (TS-12). Share this ride keeps \"Couldn’t make a link. Try again.\", which is true for the rider: the link was only in the lost answer, and the server keeps no more than its hash, so nobody can open it. What is left is that it counts towards the five and cannot be revoked on the phone; TS-35 gives the refusal a sentence that says so. The contract has no call that lists the links of a ride, and a second try cannot name the first one, so clearing it is left to a later change: an optional share_id in MintShareRequest, chosen by the phone, with which a second try renews the same link and Revoke finds it.",
+   "code": "ui/packages/tenant-kit-ui/src/lib/patterns/drawer.ts:259 to 262; ui/packages/tenant-kit-server/src/errors.ts:15, README.md:57, tests/errors.test.ts:13, auth.ts (currentUser); go/scaffold/templates/ui/kit/ui/src/routes/login/+page.server.ts.tmpl:47, :75; go/scaffold/templates/base/kit/.agents/skills/add-screen/SKILL.md.tmpl:101; ui/design-system/DESIGN.md 8.2, 8.3; PATTERNS P6; the reload: go/scaffold/templates/ui/kit/ui/src/routes/(app)/admin/users/+page.svelte.tmpl (send), account/tokens/+page.svelte.tmpl, account/tokens/new/+page.svelte.tmpl",
+   "where": {
+    "admin-users-add-err-taken": "all",
+    "ride-share-err-failed": "all"
+   },
+   "same_as": [
+    "KIT-67"
+   ],
+   "status": "open",
+   "here": "In trackstand: Settings, Sharing privacy and Delete have their own words for it (TS-12). Share this ride keeps \"Couldn’t make a link. Try again.\", which is true for the rider: the link was only in the lost answer, and the server keeps no more than its hash, so nobody can open it. What is left is that it counts towards the five and cannot be revoked on the phone; TS-35 gives the refusal a sentence that says so. The contract has no call that lists the links of a ride, and a second try cannot name the first one, so clearing it is left to a later change: an optional share_id in MintShareRequest, chosen by the phone, with which a second try renews the same link and Revoke finds it."
+  },
+  {
+   "id": "TS-104",
+   "severity": "critical",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A second tab offers to finish a ride that the first one still records, and the server then refuses the rest",
+   "evidence": "Tried against the real server with two tabs of one browser. 41 s into a ride, /ride in the second tab says \"A ride on this phone was not finished\" and offers Resume and Finish it now. Finish it now ends the ride on the server, with 0.34 km. The first tab goes on under \"Recording\" to 2:13 and 1.14 km. The server refuses every part of that (ride_finished), also after Finish in the first tab, and the only sign is \"2 not accepted\" in the header. History keeps 0:00:40. Resume, tried in a second run, starts a second recorder on the same ride: the two write over each other’s seconds, the server refuses a part (chunk_conflict), and the ride ends as 0.94 km on the server and 0.25 km on the phone. The installed app beside a browser tab was not tried. On this phone, too, knows only the recorder of its own tab: for a ride with a refused part a second tab offers Send again and Delete from this phone while the first one records it (read in the code).",
+   "why": "The card calls the ride left behind, so pressing a button looks right. What is ridden after that never reaches the server.",
+   "fix": "The page that records or pauses a ride holds a Web Lock for it, as the kit’s outbox does. It lets go when the ride is finished or $storageLost is set, and the browser frees the lock when the page is closed, reloaded or crashes. Start, Resume and Finish it now take the lock first. While another page holds it, /ride says \"This ride is being recorded in another tab.\" and shows none of the three; when the lock is free, the card for an unfinished ride comes back. On this phone asks the same lock, and shows that sentence in place of Send again and Delete from this phone.",
+   "code": "ui/src/lib/ride/recorder.ts:336-364 (recoverable, resumeFrom, finishNow); ui/src/lib/ride/session.ts:91, :102, :124 (follow); ui/src/routes/(offline)/ride/+page.svelte:62, :209-224; ui/src/routes/(offline)/rides/+page.svelte:74, :88, :210-226; the pattern: @hom3lab/tenant-kit-ui dist/offline/lock.js:38",
+   "where": {
+    "ride-err-second-tab": "all"
+   },
+   "same_as": [],
+   "status": "open"
+  }
+ ]
+}

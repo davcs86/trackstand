@@ -1,0 +1,41 @@
+# Settings, changed on another device first
+
+`/settings` · rider, imperial units
+
+[All findings of trackstand](../../README.md)
+
+**What works:** It says that another device changed the settings and shows the new ones.
+
+**Verdict:** Right message for another device; what was typed in the other cards is gone.
+
+## Findings on this screen
+
+| Severity | Finding | Status |
+|---|---|---|
+| major | [TS-10](../../README.md#ts-10) Saving one part of Settings throws away what was typed in the others | open |
+
+## Screenshots
+
+### phone-390-light
+
+- **major:** [TS-10](../../README.md#ts-10) Saving one part of Settings throws away what was typed in the others
+
+<img src="before/phone-390-light.webp" width="260" alt="Settings, changed on another device first, phone-390-light">
+
+### phone-390-dark
+
+- **major:** [TS-10](../../README.md#ts-10) Saving one part of Settings throws away what was typed in the others
+
+<img src="before/phone-390-dark.webp" width="260" alt="Settings, changed on another device first, phone-390-dark">
+
+### tablet-768-light
+
+- **major:** [TS-10](../../README.md#ts-10) Saving one part of Settings throws away what was typed in the others
+
+<img src="before/tablet-768-light.webp" width="720" alt="Settings, changed on another device first, tablet-768-light">
+
+### desktop-1280-light
+
+- **major:** [TS-10](../../README.md#ts-10) Saving one part of Settings throws away what was typed in the others
+
+<img src="before/desktop-1280-light.webp" width="720" alt="Settings, changed on another device first, desktop-1280-light">

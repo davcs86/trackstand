@@ -1,0 +1,26 @@
+trackstand records well and loses rides in ways nobody would expect.
+
+What matters most:
+
+- A ride can be lost without a word. Saving a setting or applying an update stops the recording (TS-67), Sign out deletes the ride from the phone (TS-68), and a second tab can end it (TS-104).
+- A pause misleads. The rider sees a live speed over a ride that is not recording (TS-70), and followers read "No signal" when the rider waits at a light (TS-69).
+- The map never appears, on a ride or on a shared one (TS-01).
+- The ride screen does not suit a handlebar: small figures, controls out of view, a Finish that never asks (TS-02, TS-03, TS-04).
+- Saves are lost or told out of sight (TS-10, TS-11, TS-12).
+- From the kit: a user who was not added is announced as added once the session has ended (TS-102), and on a phone the actions of a user are off screen (TS-45).
+
+Keep: the card for an unfinished ride, the source named in an empty tile, the privacy sentence before a link is made, the track drawn without a map, and every chart summed up in words.
+
+Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
+
+**Questions for the owner** (each says what happens without an answer)
+
+- **1a.** The code cites a design document (§ 1 to 9) that is not in this repository. May it be added under docs/? Recommended: yes. Without an answer it stays unknown what it fixes.
+- **1b.** May Finish ask, may Pause be the filled button, may the figures grow, and may a paused ride look different (TS-03, TS-04, TS-70)? Recommended: yes. Without an answer they are built: the task is to improve the app, and the document that could forbid it cannot be read here.
+- **2.** May a ride go on recording by itself after the page was loaded again (TS-67)? Recommended: yes, when the last second is under five minutes old, and say so; only once a second tab can no longer take a ride over (TS-104). Without an answer /ride asks, as today.
+- **3.** May everybody who has the link learn that the rider stands still (TS-69)? Recommended: yes. Without an answer it is not built, and followers read "No signal from the rider", as today.
+- **4.** May a Route ride start without a confirmed wheel, and may the ride screen take the confirmation (TS-28)? Recommended: yes to both. Without an answer Start stays refused until Settings has it.
+- **5.** May Sharing privacy move from Account to Settings (TS-30)? Recommended: yes. Without an answer it stays on Account and is saved in place.
+- **6.** May History show dates in the rider’s own time zone while totals stay in UTC (TS-18)? Recommended: yes. Without an answer they stay in UTC and say so.
+- **7.** May the dashboard show two columns on a wide window (TS-14)? Recommended: yes, beside sharing and sensors. Without an answer it keeps four and takes the full width of the block.
+- **8.** Does this app take the kit’s list of signed-in devices on Account (TS-101)? Recommended: yes, because a session lasts 30 days. Without an answer only a new password ends a session elsewhere.
