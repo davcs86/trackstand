@@ -12,8 +12,8 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished | open |
-| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | open |
+| minor | [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished | fixed |
+| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | fixed |
 
 ## Screenshots
 

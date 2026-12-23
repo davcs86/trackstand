@@ -13,7 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | major | [TS-09](../../README.md#ts-09) An administrator is offered four screens they cannot use | open |
-| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | open |
+| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | fixed |
 
 ## Screenshots
 

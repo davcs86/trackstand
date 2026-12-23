@@ -12,9 +12,9 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | open |
-| minor | [TS-34](../../README.md#ts-34) A finished shared ride still reads as live | open |
-| polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | open |
+| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | fixed |
+| minor | [TS-34](../../README.md#ts-34) A finished shared ride still reads as live | fixed |
+| polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
 
 ## Screenshots
 

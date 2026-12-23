@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished | open |
+| minor | [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished | fixed |
 
 ## Screenshots
 

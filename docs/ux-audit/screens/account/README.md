@@ -15,7 +15,7 @@
 | major | [TS-07](../../README.md#ts-07) On a phone the ride screen is two taps away, behind the only tab | open |
 | major | [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation | open |
 | major | [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design | open |
-| minor | [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen | open |
+| minor | [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen | fixed |
 | minor | [TS-61](../../README.md#ts-61) Change password does not say which password is wrong | open |
 | minor | [TS-83](../../README.md#ts-83) The space under the page header is twice the rhythm | open |
 | minor | [TS-90](../../README.md#ts-90) On a phone no tab is marked as the current one | open |

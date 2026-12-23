@@ -12,10 +12,10 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | open |
-| minor | [TS-19](../../README.md#ts-19) On this phone repeats History, without names and without links | open |
+| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | fixed |
+| minor | [TS-19](../../README.md#ts-19) On this phone repeats History, without names and without links | fixed |
 | minor | [TS-54](../../README.md#ts-54) The sync sheet counts parts of a ride and warns without advice | open |
-| polish | [TS-41](../../README.md#ts-41) "Finish the ride first." does not lead to the ride | open |
+| polish | [TS-41](../../README.md#ts-41) "Finish the ride first." does not lead to the ride | fixed |
 
 ## Screenshots
 

@@ -1,8 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { AppShell, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
-	import type { Sync } from '../offline/client.js';
+	import { AlertDialog, AppShell, Button, drawerRoutes, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
+	import { removeIdentity } from '@hom3lab/tenant-kit-ui/offline';
+	import { offline, postSignOut, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
+	import { ELSEWHERE, rideLock } from '../ride/lock.js';
+	import { deleteRide } from '../ride/shares.js';
+	import { unfinishedRide, within, type Unfinished } from '../ride/sign-out.js';
 
 	// The shell around every signed-in page (routes/(app)), drawn by the kit's layout. It is handed the app's name, the
 	// navigation (the kit's entries, then lib/nav.ts), the kit's pages a data-drawer link opens in a sheet, and the
@@ -23,9 +27,66 @@
 		sync?: Sync;
 		children: Snippet;
 	} = $props();
+
+	// The app's own pages that open in a sheet, after the kit's.
+	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
+	const sheets = $derived(drawer && { match: (path: string) => drawer.match(path) ?? own.match(path) });
+
+	const HIDE_MS = 1_000;
+
+	/** The ride a sign-out would delete: open on this page, or as unfinishedRide finds it. */
+	let ride = $state<{ why: 'here' } | Unfinished>({ why: 'here' });
+	let asking = $state(false);
+	let deleting = $state(false);
+
+	const sentences = {
+		here: 'This ride is not finished yet. Finish it, then sign out.',
+		left: 'A ride on this phone was not finished. Finish it, then sign out.',
+		elsewhere: ELSEWHERE,
+		unreadable: 'If you sign out, it is deleted from this phone.',
+		unsent: 'A ride on this phone was not uploaded. Send it again or delete it, then sign out.'
+	};
+	const titles = { unreadable: 'This ride can’t be finished.', unsent: 'Send your ride first' };
+	const title = $derived(ride.why === 'unreadable' || ride.why === 'unsent' ? titles[ride.why] : 'Finish your ride first');
+
+	/** The signed-in person's store, or none: a store that cannot be opened asks nothing. */
+	async function opened() {
+		const o = await offline().catch(() => undefined);
+		return o === undefined || 'reason' in o ? undefined : o;
+	}
+
+	async function signOut() {
+		const o = $rideActive ? undefined : await opened();
+		const found = $rideActive ? { why: 'here' as const } : o && (await unfinishedRide(o.store, rideLock(o.identity.userId)));
+		if (found === 'silent') {
+			// The kit's sign-out waits for the store and then deletes it. A silent one is left as it is, and without its
+			// identity it opens only once its rider signs in again.
+			if (o) await within(removeIdentity(appName, o.identity.userId), HIDE_MS, undefined);
+			return postSignOut();
+		}
+		if (!found) return sync?.signOut();
+		ride = found;
+		asking = true;
+	}
+
+	async function deleteAndSignOut() {
+		if (ride.why !== 'unreadable' || deleting) return;
+		const { id } = ride;
+		deleting = true;
+		try {
+			const o = await opened();
+			if (o) await deleteRide(o.store, id);
+		} catch {
+			// A store that refuses the delete keeps everything, as the kit's sign-out does.
+			asking = deleting = false;
+			return sync?.signOut();
+		}
+		asking = deleting = false;
+		await signOut();
+	}
 </script>
 
-<AppShell {appName} {entries} {drawer} onSignOut={sync?.signOut}>
+<AppShell {appName} {entries} drawer={sheets} onSignOut={sync ? signOut : undefined}>
 	{#snippet actions()}
 		<!-- A sign-in would leave the ride screen (design § 3 "Session"): while a ride is open it waits. -->
 		{#if sync}
@@ -38,3 +99,20 @@
 	{/snippet}
 	{@render children()}
 </AppShell>
+
+<AlertDialog.Root bind:open={asking}>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>{title}</AlertDialog.Title>
+			<AlertDialog.Description>{sentences[ride.why]}</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+			{#if ride.why === 'unreadable'}
+				<Button variant="destructive" disabled={deleting} onclick={deleteAndSignOut}>Delete it and sign out</Button>
+			{:else if ride.why !== 'elsewhere'}
+				<Button href={ride.why === 'unsent' ? '/rides' : '/ride'} onclick={() => (asking = false)}>Go to the ride</Button>
+			{/if}
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>

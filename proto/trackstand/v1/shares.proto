@@ -100,4 +100,6 @@ message GetSharedRideResponse {
   bool with_location = 7;
   // The visible stretch only: the hidden start and end never leave the server. Empty without location.
   repeated TrackPoint track = 8;
+  // Unset while the ride is ridden: its end once FinishRide has told it, before that when the server learned of it.
+  google.protobuf.Timestamp finished_at = 9;
 }

@@ -3,13 +3,14 @@
 import { get, writable, type Readable } from 'svelte/store';
 import type { CueRules } from '../gen/trackstand/v1/profile_pb';
 import { createCueEngine, type CueContext, type CueEngine } from './cues';
-import type { LiveFigures, RecorderState } from './recorder';
+import type { LiveFigures, Pause, RecorderState } from './recorder';
 import type { Sensor } from './sensors/sensor';
 
 export type CueRunnerDeps = {
 	now: () => number;
 	state: Readable<RecorderState>;
 	figures: Readable<LiveFigures>;
+	paused: Readable<Pause | undefined>;
 	sensors: Readable<Sensor[]>;
 	/** The rules of the profile kept on this phone; none yet, no cues. */
 	rules: () => CueRules | undefined;
@@ -27,6 +28,9 @@ export function sensorLabel(kind: Sensor['kind'], sent: { wheel: boolean; crank:
 }
 
 type Watched = { previous: string | undefined; lost: boolean; wheel: boolean; crank: boolean };
+
+/** What a ride paused by hand says, on the screen and once aloud, when its rider rides on. */
+export const MOVING_ON = 'You are moving. Resume?';
 
 export function createCueRunner(d: CueRunnerDeps) {
 	const muted = writable(false);
@@ -70,6 +74,15 @@ export function createCueRunner(d: CueRunnerDeps) {
 			})
 		);
 
+		let told: number | undefined;
+		stops.push(
+			d.paused.subscribe((p) => {
+				if (!p?.moving || told === p.since) return;
+				told = p.since;
+				mine.announce(MOVING_ON);
+			})
+		);
+
 		const watched = new Map<string, Watched>();
 		let sensorStops: (() => void)[] = [];
 		const watch = (sensor: Sensor) => {
@@ -105,8 +118,16 @@ export function createCueRunner(d: CueRunnerDeps) {
 		);
 	}
 
+	/** The ride `begin` announced did not begin: `announcement` is spoken after that one, and nothing is followed. */
+	function fail(announcement: string): void {
+		for (const stop of stops) stop();
+		stops = [];
+		engine?.announce(announcement);
+	}
+
 	return {
 		begin,
+		fail,
 		/** The mute switch's pressed state. */
 		muted: { subscribe: muted.subscribe } as Readable<boolean>,
 		setMuted(on: boolean): void {

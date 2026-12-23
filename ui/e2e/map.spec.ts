@@ -62,10 +62,51 @@ test('the map replaces the drawn line, with the track, both marks and the attrib
 	await expect(link).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
 	await expect(map(page).getByText('©', { exact: false }).first()).toBeVisible();
 	// the track as one segment (this ride has no break; segmentsOf is in map-unit.spec.ts) and the two marks
-	await expect(map(page).locator('.leaflet-overlay-pane path')).toHaveCount(3);
+	await expect(map(page).locator('.leaflet-overlay-pane path')).toHaveCount(2);
+	await expect(map(page).locator('.leaflet-marker-pane .track-end')).toHaveCount(1);
+	await expect(page.getByText('Start: circle. End: square.')).toBeVisible();
 	await expect(page.getByText("The map couldn't load.")).toHaveCount(0);
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+for (const theme of ['light', 'dark'] as const)
+	test(`the tiles show inside the map's box, with its controls, in ${theme}`, async ({ page, context }) => {
+		await context.addCookies([{ name: 'tenantkit_theme', value: theme, url: origin }]);
+		await stubTiles(page);
+		await signIn(page, rider);
+		for (const width of [320, 390, 768, 1280]) {
+			await page.setViewportSize({ width, height: 844 });
+			await page.goto(`/history/${routeId}`);
+			await expect(map(page)).toBeVisible();
+			const box = (await map(page).boundingBox())!;
+			expect(box.width / box.height, `${width}`).toBeCloseTo(360 / 280, 1);
+			for (const tile of await map(page).locator('img.leaflet-tile').all()) expect((await tile.boundingBox())!.width).toBeGreaterThan(200);
+			for (const name of ['Zoom in', 'Zoom out']) {
+				const zoom = (await map(page).getByRole('button', { name }).boundingBox())!;
+				expect(Math.min(zoom.width, zoom.height), name).toBeGreaterThanOrEqual(44);
+			}
+			const credit = (await map(page).locator('.leaflet-control-attribution').boundingBox())!;
+			expect(credit.y + credit.height).toBeLessThanOrEqual(box.y + box.height + 1);
+			expect(credit.x + credit.width).toBeLessThanOrEqual(box.x + box.width + 1);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBe(0);
+		}
+		// Still Leaflet's own after the map was moved, and the same line on light tiles in both themes.
+		await map(page).getByRole('button', { name: 'Zoom in' }).click();
+		await expect(map(page)).toHaveClass(/leaflet-container/);
+		const token = (name: string) => page.evaluate((n) => {
+			const probe = document.body.appendChild(document.createElement('i'));
+			probe.style.color = `var(${n})`;
+			const colour = getComputedStyle(probe).color;
+			probe.remove();
+			return colour;
+		}, name);
+		const css = (selector: string, property: string) => map(page).locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);
+		expect(await css('.track-line', 'stroke')).toBe(await token('--map-line'));
+		expect(await token('--map-line')).toBe('oklch(0.488 0.243 264.376)');
+		expect(await css('.leaflet-control-attribution', 'color')).toBe(await token('--card-foreground'));
+		expect(await css('.leaflet-control-attribution', 'background-color')).toBe(await token('--card'));
+		expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	});
 
 test('the tile request carries only the origin as its Referer, and no cache-busting query', async ({ page }) => {
 	const seen = await stubTiles(page);

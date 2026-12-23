@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| major | [TS-11](../../README.md#ts-11) After Save in the dashboard editor nothing on the screen says what happened | open |
+| major | [TS-11](../../README.md#ts-11) After Save in the dashboard editor nothing on the screen says what happened | fixed |
 | major | [TS-47](../../README.md#ts-47) When storage fails, two alerts give two different causes | open |
 
 ## Screenshots

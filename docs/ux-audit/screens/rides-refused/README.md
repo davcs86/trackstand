@@ -14,8 +14,8 @@
 |---|---|---|
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | open |
 | major | [TS-20](../../README.md#ts-20) Delete from this phone does not fit its button | open |
-| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | open |
-| minor | [TS-19](../../README.md#ts-19) On this phone repeats History, without names and without links | open |
+| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | fixed |
+| minor | [TS-19](../../README.md#ts-19) On this phone repeats History, without names and without links | fixed |
 | minor | [TS-54](../../README.md#ts-54) The sync sheet counts parts of a ride and warns without advice | open |
 
 ## Screenshots

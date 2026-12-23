@@ -12,8 +12,8 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-27](../../README.md#ts-27) Start and end are marked in two ways | open |
-| polish | [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps | open |
+| minor | [TS-27](../../README.md#ts-27) Start and end are marked in two ways | fixed |
+| polish | [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps | fixed |
 | polish | [TS-42](../../README.md#ts-42) Apostrophes are straight | open |
 
 ## Screenshots

@@ -13,7 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | major | [TS-47](../../README.md#ts-47) When storage fails, two alerts give two different causes | open |
-| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | open |
+| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | fixed |
 
 ## Screenshots
 

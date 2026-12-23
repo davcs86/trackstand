@@ -13,7 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | major | [TS-02](../../README.md#ts-02) During a ride Pause and Finish are often below the screen: always in landscape, and in portrait on a route | open |
-| major | [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause | open |
+| major | [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause | fixed |
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | open |
 | minor | [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to | open |
 

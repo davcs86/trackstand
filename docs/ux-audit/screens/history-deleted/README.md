@@ -12,8 +12,8 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| major | [TS-06](../../README.md#ts-06) History is wider than a phone | open |
-| minor | [TS-21](../../README.md#ts-21) History has two titles of one size, and its totals come after twenty rides | open |
+| major | [TS-06](../../README.md#ts-06) History is wider than a phone | fixed |
+| minor | [TS-21](../../README.md#ts-21) History has two titles of one size, and its totals come after twenty rides | fixed |
 | minor | [TS-24](../../README.md#ts-24) Nothing says that a ride was deleted | open |
 | minor | [TS-82](../../README.md#ts-82) Page titles sit at different heights | open |
 

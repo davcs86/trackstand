@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | open |
+| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | fixed |
 
 ## Screenshots
 

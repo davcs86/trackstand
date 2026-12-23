@@ -10,6 +10,7 @@ import {
 	SampleSchema,
 	type AppendRideChunkRequest,
 	type RideKind,
+	type RideSettings,
 	type Sample
 } from '../gen/trackstand/v1/rides_pb';
 import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb';
@@ -80,6 +81,25 @@ export async function loadRide(store: Store, rideId: string): Promise<{ row: Rid
 	return { row, samples: await store.list<SampleRow>('samples', { range: sampleRange(rideId) }) };
 }
 
+export type OpenRide = { row: RideRow; settings: RideSettings; samples: { i: number; seq?: number; sample: Sample }[] };
+
+/** The ride as the recorder takes it up again; rejects when what is stored of it cannot be read. */
+export async function parseRide(store: Store, rideId: string): Promise<OpenRide> {
+	const found = await loadRide(store, rideId);
+	if (!found) throw new Error(`no ride ${rideId} on this phone`);
+	return {
+		row: found.row,
+		settings: fromJson(RideSettingsSchema, found.row.settings),
+		samples: found.samples.map((r) => ({ i: r.i, seq: r.seq, sample: fromJson(SampleSchema, r.sample) }))
+	};
+}
+
+/** The ride left recording or paused on this phone, if any (the newest). */
+export async function openRide(store: Store): Promise<RideRow | undefined> {
+	const open = (await store.list<RideRow>('rides')).filter((r) => r.state === 'recording' || r.state === 'paused');
+	return open.sort((a, b) => b.startedAt - a.startedAt)[0];
+}
+
 /** The sealed samples' chunks, by their stored seq: the same messages the recorder sealed. */
 function chunksOf(rideId: string, rows: SampleRow[]): AppendRideChunkRequest[] {
 	const bySeq = new Map<number, Sample[]>();
@@ -93,8 +113,9 @@ function chunksOf(rideId: string, rows: SampleRow[]): AppendRideChunkRequest[] {
 }
 
 /**
- * "Send again": discards the ride's entries and queues CreateRide, every sealed chunk and, once the ride is finished,
- * FinishRide afresh. The content is what was sent before, so the server answers success for what it already has.
+ * "Send again": queues CreateRide, every sealed chunk and, once the ride is finished, FinishRide afresh, then discards
+ * the ride's earlier entries. In that order a tab closed in between leaves a ride queued twice, and never one that
+ * nothing sends: the content is what was sent before, so the server answers success for what it already has.
  */
 export async function resend(store: Store, rideId: string): Promise<void> {
 	const ride = await loadRide(store, rideId);
@@ -104,12 +125,13 @@ export async function resend(store: Store, rideId: string): Promise<void> {
 	const chunks = chunksOf(rideId, ride.samples);
 	const finished =
 		row.state === 'finished' ? finishRideMessage(rideId, row.chunkCount ?? chunks.length, row.endedAt ?? row.startedAt) : undefined;
-	await store.discard({ group: rideId });
+	const earlier = (await store.entries({ group: rideId })).map((e) => e.id);
 	await store.write((tx) => {
 		tx.enqueue(createRide, created, { group: rideId });
 		for (const c of chunks) tx.enqueue(appendRideChunk, c, { group: rideId });
 		if (finished) tx.enqueue(finishRide, finished, { group: rideId });
 	});
+	await store.discard({ ids: earlier });
 }
 
 /**
@@ -126,6 +148,15 @@ export async function isUploaded(store: Store, row: RideRow): Promise<boolean> {
 	if (row.state !== 'finished') return false;
 	if ((await store.list('samples', { range: sampleRange(row.id), limit: 1 })).length > 0) return false;
 	return (await store.entries({ group: row.id })).length === 0;
+}
+
+/**
+ * Finished, and nothing in the outbox would send it: a tab closed in the middle of a "Send again" or a Delete left it.
+ * The entries are read first: the write that takes the last one away takes the samples too.
+ */
+export async function isStranded(store: Store, row: RideRow): Promise<boolean> {
+	if (row.state !== 'finished' || (await store.entries({ group: row.id })).length > 0) return false;
+	return (await store.list('samples', { range: sampleRange(row.id), limit: 1 })).length > 0;
 }
 
 /** Keeps the `keep` newest uploaded rides' summaries; a ride not uploaded is never pruned. */

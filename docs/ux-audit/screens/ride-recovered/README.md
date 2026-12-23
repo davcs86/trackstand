@@ -14,8 +14,8 @@
 |---|---|---|
 | critical | [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so | open |
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | open |
-| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | open |
-| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | open |
+| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | fixed |
+| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | fixed |
 
 ## Screenshots
 

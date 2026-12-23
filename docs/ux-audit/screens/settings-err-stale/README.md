@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| major | [TS-10](../../README.md#ts-10) Saving one part of Settings throws away what was typed in the others | open |
+| major | [TS-10](../../README.md#ts-10) Saving one part of Settings throws away what was typed in the others | fixed |
 
 ## Screenshots
 

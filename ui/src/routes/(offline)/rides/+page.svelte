@@ -11,22 +11,30 @@
 		type RideSummary
 	} from '../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { offline, type Offline } from '../../../lib/offline/client.js';
-	import { isUploaded, pruneFinished, resend, sampleRange, type RideRow, type SampleRow } from '../../../lib/ride/chunks.js';
+	import { isStranded, isUploaded, pruneFinished, resend, type RideRow } from '../../../lib/ride/chunks.js';
+	import { kindWord } from '../../../lib/ride/history.js';
+	import { ELSEWHERE, rideLock, type RideLock } from '../../../lib/ride/lock.js';
 	import { keptProfile } from '../../../lib/ride/profile-sync.js';
 	import { rideSession } from '../../../lib/ride/session.js';
-	import { sharesOf } from '../../../lib/ride/shares.js';
+	import { deleteRide } from '../../../lib/ride/shares.js';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
+	import { when } from '../../../lib/ride/when.js';
 
 	// What this phone holds (design § 6): rides not uploaded yet, with "Send again" and "Delete from this phone" once
-	// the server refused or keeps failing one, and the last 20 finished summaries, refreshed from the server online.
+	// the server refused or keeps failing one or nothing would send it, and the last 20 finished summaries, refreshed
+	// from the server online.
 	const SHOWN = 20;
 	const STORAGE = "Couldn't save. This device's storage is not available to this app.";
 
-	/** open: the ride this page's recorder is recording or paused, which is finished before it is resent or deleted. */
-	type Pending = { row: RideRow; failed: boolean; open: boolean };
-	type Done = { id: string; kind: RideKind; startedAt: number; summary?: RideSummary };
+	/**
+	 * failed: only "Send again" uploads it; open: the ride this page's recorder is recording or paused, which is finished
+	 * before it is resent or deleted; elsewhere: the ride another tab records or pauses.
+	 */
+	type Pending = { row: RideRow; failed: boolean; open: boolean; elsewhere: boolean };
+	type Done = { id: string; name: string; kind: RideKind; startedAt: number; summary?: RideSummary };
 
-	let o = $state<Offline>();
+	// Raw: rideSession tells stores apart by identity, and a proxy of this one would begin another session.
+	let o = $state.raw<Offline>();
 	let ready = $state(false);
 	let pending = $state<Pending[]>([]);
 	let done = $state<Done[]>([]);
@@ -35,6 +43,14 @@
 	let failure = $state<string>();
 	let deleting = $state<RideRow>();
 	let askDelete = $state(false);
+	/** Whether another tab held the ride lock at the last load. */
+	let held = false;
+	/** This page's own hold on the lock while it changes a ride left open. The session's hold is its ride's alone. */
+	let mine: RideLock | undefined;
+
+	/** A hold of this page's own is not another tab's. */
+	const heldElsewhere = async (opened: Offline) =>
+		(await rideSession(opened).lock.elsewhere()) && ((await mine?.elsewhere()) ?? true);
 
 	/** Finished rides from the server not held here are kept as summaries: the newest 20 stay (chunks.ts pruneFinished). */
 	async function refreshFromServer(opened: Offline): Promise<void> {
@@ -51,7 +67,10 @@
 		} catch {
 			return;
 		}
-		const held = new Set((await opened.store.list<RideRow>('rides')).map((r) => r.id));
+		const kept = await opened.store.list<RideRow>('rides');
+		const held = new Set(kept.map((r) => r.id));
+		const names = new Map(rides.map((r) => [r.id, r.name]));
+		const renamed = kept.filter((r) => r.state === 'finished' && names.has(r.id) && names.get(r.id) !== r.name);
 		const rows: RideRow[] = rides
 			.filter((r) => !held.has(r.id))
 			.map((r) => ({
@@ -64,28 +83,37 @@
 				state: 'finished',
 				summary: toJson(RideSummarySchema, r.summary ?? create(RideSummarySchema))
 			}));
-		if (rows.length === 0) return;
-		await opened.store.write((tx) => rows.forEach((r) => tx.put('rides', r)));
+		if (rows.length === 0 && renamed.length === 0) return;
+		await opened.store.write((tx) => {
+			rows.forEach((r) => tx.put('rides', r));
+			renamed.forEach((r) => tx.put('rides', { ...r, name: names.get(r.id) }));
+		});
 		await pruneFinished(opened.store, SHOWN);
 	}
 
 	async function load(opened: Offline): Promise<void> {
 		const rows = (await opened.store.list<RideRow>('rides')).sort((a, b) => b.startedAt - a.startedAt);
-		const open = rideSession(opened.store).openRide();
+		const session = rideSession(opened);
+		const open = session.openRide();
+		// A ride being recorded is always the newest one left open.
+		held = await heldElsewhere(opened);
+		const elsewhere = held ? rows.find((r) => r.state !== 'finished')?.id : undefined;
 		const nextPending: Pending[] = [];
 		const nextDone: Done[] = [];
 		for (const row of rows) {
 			if (await isUploaded(opened.store, row)) {
 				nextDone.push({
 					id: row.id,
+					name: row.name,
 					kind: row.kind,
 					startedAt: row.startedAt,
 					summary: row.summary === undefined ? undefined : fromJson(RideSummarySchema, row.summary, { ignoreUnknownFields: true })
 				});
 				continue;
 			}
-			const failed = (await opened.store.entries({ group: row.id, states: ['refused', 'stuck'] })).length > 0;
-			nextPending.push({ row, failed, open: row.id === open });
+			const refused = (await opened.store.entries({ group: row.id, states: ['refused', 'stuck'] })).length > 0;
+			const failed = refused || (await isStranded(opened.store, row));
+			nextPending.push({ row, failed, open: row.id === open, elsewhere: row.id === elsewhere });
 		}
 		pending = nextPending;
 		done = nextDone.slice(0, SHOWN);
@@ -112,8 +140,15 @@
 				if (gone) return;
 				// Each upload, refusal or discard changes what is pending.
 				const reload = () => void load(opened).catch(() => undefined);
-				const stops = [opened.outbox.status.subscribe(reload), rideSession(opened.store).recorder.state.subscribe(reload)];
-				unsubscribe = () => stops.forEach((stop) => stop());
+				const stops = [opened.outbox.status.subscribe(reload), rideSession(opened).recorder.state.subscribe(reload)];
+				// Nothing tells this tab that another one began or ended a ride: it asks.
+				const watch = setInterval(async () => {
+					if ((await heldElsewhere(opened)) !== held) reload();
+				}, 1000);
+				unsubscribe = () => {
+					clearInterval(watch);
+					stops.forEach((stop) => stop());
+				};
 			},
 			() => undefined
 		);
@@ -123,14 +158,27 @@
 		};
 	});
 
+	/** Runs `fn` on a ride no tab records: one left open is locked meanwhile, so that no tab, this one too, resumes it. */
+	async function change(opened: Offline, row: RideRow, fn: () => Promise<void>) {
+		const guard = row.state !== 'finished' && rideSession(opened).openRide() === undefined;
+		mine = guard ? rideLock(opened.identity.userId) : undefined;
+		if (mine && !(await mine.take())) return load(opened);
+		try {
+			await fn();
+		} finally {
+			mine?.release();
+		}
+		await load(opened);
+	}
+
 	async function sendAgain(row: RideRow) {
 		if (!o || busy) return;
+		const { store, outbox } = o;
 		busy = true;
 		failure = undefined;
 		try {
-			await resend(o.store, row.id);
-			await load(o);
-			void o.outbox.kick();
+			await change(o, row, () => resend(store, row.id));
+			void outbox.kick();
 		} catch {
 			failure = STORAGE;
 		} finally {
@@ -138,21 +186,14 @@
 		}
 	}
 
-	async function deleteRide() {
+	async function deleteChosen() {
 		const row = deleting;
 		if (!o || !row || busy) return;
+		const { store } = o;
 		busy = true;
 		failure = undefined;
 		try {
-			const samples = await o.store.list<SampleRow>('samples', { range: sampleRange(row.id) });
-			const shares = await sharesOf(o.store, row.id);
-			await o.store.discard({ group: row.id });
-			await o.store.write((tx) => {
-				for (const s of samples) tx.delete('samples', [s.rideId, s.i]);
-				for (const s of shares) tx.delete('shares', s.id);
-				tx.delete('rides', row.id);
-			});
-			await load(o);
+			await change(o, row, () => deleteRide(store, row.id));
 		} catch {
 			failure = STORAGE;
 		} finally {
@@ -162,8 +203,8 @@
 		}
 	}
 
-	const kindWord = (k: RideKind) => (k === RideKind.ROUTE ? 'Route ride' : 'Static ride');
-	const when = (ms: number) => new Date(ms).toLocaleString();
+	const title = (ride: { name: string; kind: RideKind; startedAt: number }) =>
+		`${ride.name || kindWord(ride.kind)}, ${when(ride.startedAt)}`;
 	function figures(summary: RideSummary | undefined): string {
 		if (!summary) return '';
 		const parts = [formatDuration(summary.elapsedS)];
@@ -188,6 +229,13 @@
 	{/if}
 	{#if !ready}
 		<Spinner />
+	{:else if pending.length === 0 && done.length === 0}
+		<Card.Root class="border-dashed">
+			<Card.Content class="grid justify-items-start gap-3">
+				<p>No rides on this phone yet.</p>
+				<Button href="/ride">Start a ride</Button>
+			</Card.Content>
+		</Card.Root>
 	{:else}
 		<section aria-labelledby="pending" class="grid gap-3">
 			<h2 id="pending" class="text-(length:--font-size-section) font-(--heading-weight)">Waiting to upload</h2>
@@ -195,11 +243,11 @@
 				<p class="text-muted-foreground">Every ride on this phone is uploaded.</p>
 			{:else}
 				<ul class="grid gap-2">
-					{#each pending as { row, failed, open } (row.id)}
+					{#each pending as { row, failed, open, elsewhere } (row.id)}
 						<li>
 							<Card.Root tier="summary">
 								<Card.Header>
-									<Card.Title level={3}>{kindWord(row.kind)}, {when(row.startedAt)}</Card.Title>
+									<Card.Title level={3}>{title(row)}</Card.Title>
 									<Card.Description>
 										{failed ? 'Not uploaded' : 'On this phone only'} · {stateWord(row)}
 										{#if row.summary !== undefined}
@@ -208,7 +256,11 @@
 									</Card.Description>
 								</Card.Header>
 								{#if failed && open}
-									<Card.Content>Finish the ride first.</Card.Content>
+									<Card.Content>
+										<a href="/ride" class="inline-flex min-h-11 items-center font-semibold underline">Finish this ride first</a>
+									</Card.Content>
+								{:else if failed && elsewhere}
+									<Card.Content>{ELSEWHERE}</Card.Content>
 								{:else if failed}
 									<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
 										<Button variant="outline" disabled={busy} onclick={() => sendAgain(row)}>Send again</Button>
@@ -239,12 +291,13 @@
 				<ul class="grid gap-2">
 					{#each done as ride (ride.id)}
 						<li>
-							<Card.Root tier="item">
-								<Card.Header>
-									<Card.Title level={3}>{kindWord(ride.kind)}, {when(ride.startedAt)}</Card.Title>
-									<Card.Description>{figures(ride.summary)}</Card.Description>
-								</Card.Header>
-							</Card.Root>
+							<a
+								href="/history/{ride.id}"
+								class="block min-h-14 rounded-(--radius-card-summary) border bg-card px-3.5 py-2.5 text-card-foreground hover:bg-accent"
+							>
+								<h3 class="font-(--control-weight)">{title(ride)}</h3>
+								<p class="text-muted-foreground text-sm">{figures(ride.summary)}</p>
+							</a>
 						</li>
 					{/each}
 				</ul>
@@ -263,7 +316,7 @@
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
-			<Button variant="destructive" disabled={busy} onclick={deleteRide}>Delete from this phone</Button>
+			<Button variant="destructive" disabled={busy} onclick={deleteChosen}>Delete from this phone</Button>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

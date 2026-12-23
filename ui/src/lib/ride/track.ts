@@ -10,6 +10,16 @@ export type FittedTrack = {
 	scaleBar: { px: number; label: string };
 };
 
+/** ride: the rider's own track. rider: a shared ride under way, whose start is hidden. finished: one that is over. */
+export type TrackOf = 'ride' | 'rider' | 'finished';
+
+/** The sentence under a track, drawn or on a map: what its circle and its square stand for. */
+export const LEGENDS: Record<TrackOf, string> = {
+	ride: 'Start: circle. End: square.',
+	rider: 'Square: the rider, shown behind where they are.',
+	finished: 'Square: the last point shown. The rider may hide the start and the end.'
+};
+
 const EARTH_RADIUS_M = 6_378_137;
 const PAD = 14;
 const SCALE_BAR_MAX_SHARE = 0.3;

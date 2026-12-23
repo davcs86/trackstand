@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, SAVED, seconds, status, upload, workerActive } from './ride';
+import { fakeSensors, makeRider, newRider, SAVED, seconds, status, upload, workerActive, finishRide } from './ride';
 import { viewport, WIDTHS } from './views';
 
 // The ride dashboard and "Edit dashboard" (design § 8): the defaults per ride kind, every edit by a button, a save
@@ -13,6 +13,7 @@ test.use({ extraHTTPHeaders: ownAddress('dashboard') });
 const REPLACED = 'Your settings were changed on another device. Those are shown now.';
 const rider = newRider();
 const newcomer = newRider();
+const unedited = newRider();
 // No power meter: its tiles show the dash and its name.
 const FAKES = { wheelRevsPerS: 4, cadence: 90, hr: 140 };
 
@@ -20,6 +21,7 @@ test.beforeAll(async ({ browser }) => {
 	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('dashboard') });
 	await makeRider(context, rider, true);
 	await makeRider(context, newcomer, false);
+	await makeRider(context, unedited, true);
 	await context.close();
 });
 
@@ -34,10 +36,18 @@ const serverProfile = async (request: APIRequestContext) => (await (await reques
 const tilesOf = (layout: ServerProfile['static_layout']) =>
 	layout.pages.map((p) => (p.tiles ?? []).map((t) => `${t.kind.replace('TILE_KIND_', '')} ${t.size.replace('TILE_SIZE_', '')}`));
 
-/** The tile names the editor lists on page n (from 1), in order. */
+const TILE = /^Tile \d+ of page \d+: /;
+/** The tile names of the editor's preview of page n (from 1), in order. */
 const editorTiles = (page: Page, n: number) =>
-	page.getByRole('heading', { level: 2, name: `Page ${n}`, exact: true }).locator('xpath=ancestor::*[@data-slot="card"][1]').getByRole('group', { name: /^Tile \d+ of page \d+: / }).evaluateAll((groups) => groups.map((g) => g.getAttribute('aria-label')!.replace(/^Tile \d+ of page \d+: /, '')));
-const tileGroup = (page: Page, n: number, t: number) => page.getByRole('group', { name: new RegExp(`^Tile ${t} of page ${n}: `) });
+	page.getByRole('button', { name: new RegExp(`^Tile \\d+ of page ${n}: `) }).evaluateAll((tiles) => tiles.map((t) => t.getAttribute('aria-label')!.replace(/^Tile \d+ of page \d+: /, '')));
+const tileButton = (page: Page, n: number, t: number) => page.getByRole('button', { name: new RegExp(`^Tile ${t} of page ${n}: `) });
+/** Selects tile t of page n and returns the row of buttons that changes it. */
+async function tileGroup(page: Page, n: number, t: number) {
+	const tile = tileButton(page, n, t);
+	if ((await tile.getAttribute('aria-pressed')) !== 'true') await tile.click();
+	await expect(page.getByRole('button', { name: TILE, pressed: true })).toHaveCount(1);
+	return page.getByRole('group', { name: /^Change / });
+}
 const button = (scope: Page | Locator, name: string) => scope.getByRole('button', { name, exact: true });
 
 async function openEditor(page: Page, kind: 'static' | 'route' = 'static') {
@@ -50,8 +60,17 @@ test('a new rider sees the default dashboard of each ride kind', async ({ page }
 	await signIn(page, newcomer);
 	await openEditor(page, 'static');
 	expect(await editorTiles(page, 1)).toEqual(['Ride time', 'Speed', 'Distance', 'Cadence', 'Heart rate', 'Power']);
+	const kinds = page.getByRole('navigation', { name: 'Ride kind' });
+	const look = (name: string) =>
+		kinds.getByRole('link', { name }).evaluate((el) => {
+			const { backgroundColor, borderTopColor } = getComputedStyle(el);
+			return { height: el.getBoundingClientRect().height, filled: backgroundColor !== 'rgba(0, 0, 0, 0)', bordered: borderTopColor !== 'rgba(0, 0, 0, 0)' };
+		});
+	expect(await look('Static rides')).toEqual({ height: 44, filled: true, bordered: true });
+	expect(await look('Route rides')).toEqual({ height: 44, filled: false, bordered: false });
 	await page.getByRole('link', { name: 'Route rides' }).click();
-	await expect(page.getByText('Route rides').first()).toBeVisible();
+	await expect(kinds.getByRole('link', { name: 'Route rides' })).toHaveAttribute('aria-current', 'page');
+	expect(await look('Route rides')).toEqual({ height: 44, filled: true, bordered: true });
 	await expect.poll(() => editorTiles(page, 1)).toEqual(['Speed', 'Distance', 'Ride time', 'Heart rate', 'Ascent', 'Track']);
 });
 
@@ -59,21 +78,28 @@ test('every edit is a button: add, resize, move, remove tiles and pages, then on
 	await signIn(page, rider);
 	await workerActive(page);
 	await openEditor(page);
-	// Add a clock to page 1, make it 2×2, move it one place earlier.
+	// Add a clock to page 1, make it large, move it one place earlier.
 	await page.getByLabel('Tile to add to page 1').selectOption({ label: 'Clock' });
 	await button(page, 'Add to page 1').click();
-	const clock = tileGroup(page, 1, 7);
-	await expect(clock).toHaveAccessibleName('Tile 7 of page 1: Clock');
-	await clock.getByRole('group', { name: 'Size of Clock' }).getByText('2×2').click();
+	await expect(tileButton(page, 1, 7)).toHaveAccessibleName('Tile 7 of page 1: Clock');
+	await expect(page.getByRole('group', { name: /^Change / })).toHaveCount(0);
+	const clock = await tileGroup(page, 1, 7);
+	const small = (await tileButton(page, 1, 7).boundingBox())!;
+	await clock.getByRole('group', { name: 'Size of Clock' }).getByText('Large').click();
+	expect((await tileButton(page, 1, 7).boundingBox())!.width).toBeGreaterThan(1.9 * small.width);
 	await button(clock, 'Earlier').click();
+	// The tile stays selected where it went.
+	await expect(tileButton(page, 1, 6)).toHaveAttribute('aria-pressed', 'true');
 	expect(await editorTiles(page, 1)).toEqual(['Ride time', 'Speed', 'Distance', 'Cadence', 'Heart rate', 'Clock', 'Power']);
 	// A second page; Power moves on to it from the end of page 1.
 	await button(page, 'Add page').click();
 	await expect(page.getByRole('heading', { level: 2, name: 'Page 2', exact: true })).toBeVisible();
-	await button(tileGroup(page, 1, 7), 'Later').click();
+	await button(await tileGroup(page, 1, 7), 'Later').click();
 	expect(await editorTiles(page, 2)).toEqual(['Power']);
+	await expect(tileButton(page, 2, 1)).toBeFocused();
 	// Ride time is removed; then page 2 moves before page 1.
-	await button(tileGroup(page, 1, 1), 'Remove').click();
+	await button(await tileGroup(page, 1, 1), 'Remove').click();
+	await expect(tileButton(page, 1, 1)).toBeFocused();
 	await button(page, 'Move page 2 earlier').click();
 	expect(await editorTiles(page, 1)).toEqual(['Power']);
 	expect(await editorTiles(page, 2)).toEqual(['Speed', 'Distance', 'Cadence', 'Heart rate', 'Clock']);
@@ -86,7 +112,8 @@ test('every edit is a button: add, resize, move, remove tiles and pages, then on
 		['RIDE_TIME 1X1', 'SPEED 1X1', 'DISTANCE 1X1', 'CADENCE 1X1', 'HEART_RATE 1X1', 'POWER 1X1']
 	]);
 	await button(page, 'Save').click();
-	await expect(page.getByText(SAVED)).toBeVisible();
+	// Told in a toast, on the screen wherever the page is scrolled to.
+	await expect(page.locator('[data-sonner-toast]').getByText(SAVED)).toBeInViewport();
 	await expect(status(page, 'Synced')).toBeVisible({ timeout: 15_000 });
 	await expect
 		.poll(async () => tilesOf((await serverProfile(page.request)).static_layout))
@@ -121,11 +148,65 @@ test('a dashboard edited offline is kept on this phone and saved once back onlin
 	expect(tilesOf(saved.route_layout)[0]).toContain('POWER_3S 1X1');
 	// The phone keeps the server's new version: the next save starts from it and is accepted.
 	await page.reload();
-	await button(tileGroup(page, 1, 7), 'Remove').click();
+	await button(await tileGroup(page, 1, 7), 'Remove').click();
 	await button(page, 'Save').click();
 	await expect(status(page, 'Synced')).toBeVisible({ timeout: 15_000 });
 	await expect.poll(async () => tilesOf((await serverProfile(page.request)).route_layout)[0]).not.toContain('POWER_3S 1X1');
 	await expect(page.getByText(REPLACED)).toHaveCount(0);
+});
+
+test('the preview draws the page as the ride screen does, with example figures', async ({ page }) => {
+	await signIn(page, newcomer);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openEditor(page, 'route');
+	const card = page.locator('[data-slot="card"]').first();
+	await expect(card.getByText('6 tiles, with example figures')).toBeVisible();
+	await expect(card.getByRole('definition').first()).toContainText('28.1 km/h');
+	await expect(card.getByRole('img', { name: 'Track so far, north up' })).toBeVisible();
+	await expect(card.getByText('Select a tile to size, move or remove it.')).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('every figure stands on one line, in the preview and on the ride, on a phone of 360 and of 390 px', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await signIn(page, unedited);
+	const wrapped = () =>
+		page.locator('dd > span.tabular-nums').evaluateAll((all) => all.filter((f) => f.getClientRects().length > 1).map((f) => f.textContent));
+	const onOneLine = async (figure: string) => {
+		await expect(page.getByText(figure, { exact: true })).toBeVisible();
+		for (const width of [360, 390]) {
+			await page.setViewportSize({ width, height: 844 });
+			expect(await wrapped(), `at ${width} px`).toEqual([]);
+		}
+	};
+	await openEditor(page);
+	await onOneLine('28.1 km/h');
+	await page.goto('/ride');
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await onOneLine('28.8 km/h');
+	await finishRide(page);
+});
+
+test('a save that fails says so directly above Save', async ({ page, context }) => {
+	await context.addInitScript(() => {
+		const put = IDBObjectStore.prototype.put;
+		IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+			if ((window as { __full?: boolean }).__full) throw new DOMException('no room', 'QuotaExceededError');
+			return put.apply(this, args);
+		};
+	});
+	await signIn(page, newcomer);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openEditor(page);
+	await page.evaluate(() => void ((window as { __full?: boolean }).__full = true));
+	const save = button(page, 'Save');
+	await save.click();
+	const alert = page.getByRole('alert').filter({ hasText: "Couldn't save." });
+	await expect(alert).toBeInViewport();
+	const [above, below] = [(await alert.boundingBox())!, (await save.boundingBox())!];
+	expect(below.y - (above.y + above.height)).toBeLessThanOrEqual(16);
+	expect(below.y).toBeGreaterThan(above.y);
+	await expect(page.getByText(SAVED)).toHaveCount(0);
 });
 
 test("a save from an older version is refused, and the phone shows the other device's settings", async ({ browser }) => {
@@ -146,7 +227,7 @@ test("a save from an older version is refused, and the phone shows the other dev
 		await expect(status(first, 'Synced')).toBeVisible({ timeout: 15_000 });
 		await expect.poll(async () => tilesOf((await serverProfile(first.request)).static_layout)[0]).toContain('MOVING_TIME 1X1');
 
-		await button(tileGroup(second, 1, 1), 'Remove').click();
+		await button(await tileGroup(second, 1, 1), 'Remove').click();
 		expect(await editorTiles(second, 1)).toEqual(before.slice(1));
 		await button(second, 'Save').click();
 		await expect(second.getByText(REPLACED)).toBeVisible({ timeout: 15_000 });
@@ -200,11 +281,11 @@ test('the ride screen shows the dashboard: missing sources named, pages by butto
 	await expect(tile('3 s power')).toHaveText(/^—\s*Power meter$/);
 	const mute = page.getByRole('button', { name: 'Mute cues' });
 	await expect(mute).toBeVisible();
-	await expect(dashboard.getByText('Page 1 of 2')).toBeVisible();
+	await expect(dashboard.getByText('1 of 2')).toBeVisible();
 	await expect(button(dashboard, 'Previous page')).toBeDisabled();
 
 	await button(dashboard, 'Next page').click();
-	await expect(dashboard.getByText('Page 2 of 2')).toBeVisible();
+	await expect(dashboard.getByText('2 of 2')).toBeVisible();
 	await expect(tile('Sensors')).toContainText('Fake heart rate: Connected');
 	// A static ride has no fixes: the track tile names GPS.
 	await expect(tile('Track')).toHaveText(/^—\s*GPS$/);
@@ -216,10 +297,9 @@ test('the ride screen shows the dashboard: missing sources named, pages by butto
 	await page.mouse.down();
 	await page.mouse.move(box.x + 200, box.y + box.height / 2, { steps: 5 });
 	await page.mouse.up();
-	await expect(dashboard.getByText('Page 1 of 2')).toBeVisible();
+	await expect(dashboard.getByText('1 of 2')).toBeVisible();
 	await expect(mute).toBeVisible();
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
-	await expect(page.getByText(SAVED)).toBeVisible();
+	await finishRide(page);
 });
 
 for (const theme of ['light', 'dark'] as const) {

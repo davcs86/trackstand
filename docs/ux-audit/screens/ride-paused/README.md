@@ -14,9 +14,9 @@
 |---|---|---|
 | major | [TS-02](../../README.md#ts-02) During a ride Pause and Finish are often below the screen: always in landscape, and in portrait on a route | open |
 | major | [TS-03](../../README.md#ts-03) The figures are too small to read at arm’s length, and a larger tile is not larger | open |
-| major | [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause | open |
+| major | [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause | fixed |
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | open |
-| major | [TS-70](../../README.md#ts-70) A paused ride looks like one that is running | open |
+| major | [TS-70](../../README.md#ts-70) A paused ride looks like one that is running | fixed |
 
 ## Screenshots
 

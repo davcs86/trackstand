@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| major | [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider" | open |
+| major | [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider" | deferred |
 
 ## Screenshots
 

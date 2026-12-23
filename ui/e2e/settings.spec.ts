@@ -4,7 +4,7 @@ import { makeRider, newRider, openForm } from './ride';
 import { sharedRouteRide } from './share';
 
 // The settings screens (design § 3, § 9): units, wheel, heart rate and auto-pause under /settings, and the privacy
-// section of the account page. Plain form posts, so each also works with JavaScript off.
+// section of the account page. Sent in place (settings-in-place.spec.ts), and plain form posts with JavaScript off.
 test.describe.configure({ mode: 'serial' });
 const HEADERS = ownAddress('settings');
 test.use({ extraHTTPHeaders: HEADERS });
@@ -112,11 +112,11 @@ test('changing units converts the distance cue interval and keeps its meaning', 
 	await page.getByRole('checkbox', { name: 'Distance', exact: true }).check();
 	await page.getByLabel('Distance: every (kilometres)').fill('10');
 	await saveIn(page, 'cues');
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByText('Spoken cues saved')).toBeVisible();
 
 	await page.getByRole('radio', { name: 'Imperial' }).check();
 	await saveIn(page, 'units');
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByText('Units saved')).toBeVisible();
 	await expect(page.getByLabel('Distance: every (miles)')).toHaveValue('6');
 
 	await page.getByRole('radio', { name: 'Metric' }).check();
@@ -133,7 +133,7 @@ test('saving the wheel size lets Start through on the ride screen', async ({ pag
 	await page.getByRole('link', { name: 'Set your wheel size first' }).click();
 	await page.getByLabel('Wheel size (mm)').fill('2105');
 	await saveIn(page, 'wheel');
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByText('Wheel saved')).toBeVisible();
 
 	await page.goto('/ride');
 	await expect(page.getByRole('link', { name: 'Set your wheel size first' })).toHaveCount(0);
@@ -150,27 +150,31 @@ test('a privacy change shows on a live share at its next refresh', async ({ brow
 		expect(res.status()).toBe(200);
 		return ((await res.json()) as { track: unknown[] }).track.length;
 	};
+	// A second save's toast replaces the first one's: the answer says which save is done.
+	const savePrivacy = async () => {
+		const answer = page.waitForResponse((r) => r.url().endsWith('?/privacy.save'));
+		await saveIn(page, 'privacy.save');
+		expect(((await (await answer).json()) as { type: string }).type).toBe('success');
+		await expect(page.getByText('Sharing privacy saved').last()).toBeVisible();
+	};
 	const nothingHidden = await (async () => {
 		await openForm(page, '/account');
 		await page.getByLabel('Hide from the start (m)').fill('0');
 		await page.getByLabel('Hide before the end (m)').fill('0');
-		await saveIn(page, 'privacy.save');
-		await expect(page.getByText('Saved.')).toBeVisible();
+		await savePrivacy();
 		return points();
 	})();
 	expect(nothingHidden).toBeGreaterThan(50);
 
 	await page.getByLabel('Hide from the start (m)').fill('1000');
 	await page.getByLabel('Hide before the end (m)').fill('500');
-	await saveIn(page, 'privacy.save');
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await savePrivacy();
 	const tightened = await points();
 	expect(tightened).toBeLessThan(nothingHidden - 30);
 	expect(tightened).toBeGreaterThan(0);
 
 	await page.getByLabel('Hide from the start (m)').fill('5000');
-	await saveIn(page, 'privacy.save');
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await savePrivacy();
 	expect(await points()).toBe(0);
 	await viewer.close();
 });
@@ -184,7 +188,7 @@ test('the privacy section is for people who can share: an administrator does not
 	expect(res.status()).toBe(404);
 });
 
-const STALE = 'Your settings were changed on another device. Those are shown now.';
+const STALE = 'Your settings were changed on another device. Check this card and save again.';
 
 test('a wheel save from an older copy is refused and the settings changed elsewhere are shown', async ({ page, context }) => {
 	await signIn(page, rider);
@@ -193,7 +197,7 @@ test('a wheel save from an older copy is refused and the settings changed elsewh
 	await openForm(other, '/settings');
 	await other.getByLabel('Wheel size (mm)').fill('2111');
 	await saveIn(other, 'wheel');
-	await expect(other.getByText('Saved.')).toBeVisible();
+	await expect(other.getByText('Wheel saved')).toBeVisible();
 	// This page still holds the copy from before.
 	await page.getByLabel('Wheel size (mm)').fill('2222');
 	await saveIn(page, 'wheel');
@@ -209,7 +213,7 @@ test('a privacy save from an older copy is refused and the settings changed else
 	await openForm(other, '/account');
 	await other.getByLabel('A new link lasts (hours)').fill('3');
 	await saveIn(other, 'privacy.save');
-	await expect(other.getByText('Saved.')).toBeVisible();
+	await expect(other.getByText('Sharing privacy saved')).toBeVisible();
 	await page.getByLabel('A new link lasts (hours)').fill('9');
 	await saveIn(page, 'privacy.save');
 	await expect(page.getByText(STALE)).toBeVisible();

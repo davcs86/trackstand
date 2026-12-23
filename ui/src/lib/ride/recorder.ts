@@ -1,6 +1,6 @@
 // The ride recorder (design § 3): one sample a second from the sensors and GPS, kept in the local store, sealed into
 // 60-sample chunks queued in the outbox, recoverable after a crash. Every write is one store.write built beforehand.
-import { create, fromJson, toJson } from '@bufbuild/protobuf';
+import { create, toJson } from '@bufbuild/protobuf';
 import { OfflineError, type Store, type WriteTx } from '@hom3lab/tenant-kit-ui/offline';
 import { get, writable, type Readable } from 'svelte/store';
 import {
@@ -19,12 +19,14 @@ import {
 	createRideMessage,
 	finishRide,
 	finishRideMessage,
-	loadRide,
+	openRide,
+	parseRide,
 	pruneFinished,
 	sealChunk,
 	type RideRow,
 	type SampleRow
 } from './chunks';
+import type { RideLock } from './lock';
 import type { Sensor } from './sensors/sensor';
 import { Sources, type GpsSource, type Measured } from './sources';
 import { computeSummary } from './summary';
@@ -36,6 +38,11 @@ const TICK_MS = 1000;
 const GAP_MS = 2000;
 const MOVING_MS = 1 / 3.6;
 const AUTO_PAUSE_SAMPLES = 5;
+/** Faster than anybody walks a bike, slower than most riding: held this many samples in a pause by hand, it is a ride. */
+const RIDING_MS = 8 / 3.6;
+const RIDING_SAMPLES = 5;
+/** A pause by hand is watched for riding from the first standstill, or this long after it. */
+const WATCH_AFTER_MS = 60_000;
 
 /** A repeating timer; the returned function cancels it. */
 export type Timers = { every(ms: number, fn: () => void): () => void };
@@ -44,8 +51,22 @@ export type RecorderState = 'idle' | 'recording' | 'paused' | 'finished' | 'stor
 /** samples: the open ride's samples so far, oldest first (the dashboard's 3 s power and track); never mutated by a reader. */
 export type LiveFigures = { elapsedMs: number; sample?: Sample; summary: RideSummary; samples: readonly Sample[] };
 
+/** The open ride's pause, begun at `since` (epoch ms). auto: it ends when the bike moves; by hand, moving says that it does. */
+export type Pause = { auto: boolean; since: number; moving: boolean };
+
+/** Epoch ms from the last sample before a page load to the Resume after it: time that counts, distance that does not. */
+export type Missed = { from: number; to: number };
+
+/** When recording stopped because the store refused (epoch ms), and whether this device had no room left. */
+export type Lost = { at: number; full: boolean };
+
+/** Another tab records a ride, or finished this one: the page shows an older state of this phone than the store holds. */
+export class RideTaken extends Error {}
+
 export type RecorderDeps = {
 	store: Store;
+	/** Held from before the first write of a ride until it is finished or the store is lost. */
+	lock: Pick<RideLock, 'take' | 'release'>;
 	/** Epoch milliseconds from a monotonic clock (performance.timeOrigin + performance.now()); tMs never decreases. */
 	now: () => number;
 	setTimer: Timers;
@@ -56,7 +77,7 @@ export type RecorderDeps = {
 };
 
 export interface Recorder {
-	/** Queues CreateRide and starts ticking; rejects, with nothing kept, when the store refuses the write. */
+	/** Queues CreateRide and starts ticking; rejects, with nothing kept, when the store refuses the write or with RideTaken. */
 	start(kind: RideKind, name: string): Promise<string>;
 	pause(): Promise<void>;
 	resume(): Promise<void>;
@@ -64,14 +85,22 @@ export interface Recorder {
 	/** The ride left recording or paused on this phone, if any (the newest). */
 	recoverable(): Promise<RideRow | undefined>;
 	/**
-	 * "Resume": recording again from the stored samples; the first new sample is a gap. Rejects when not idle or the ride
-	 * cannot be read; a refused write afterwards resolves and leaves `state` at 'store_lost'.
+	 * "Resume": recording again from the stored samples; the first new sample is a gap. Rejects while a ride is open here,
+	 * when the ride cannot be read, or with RideTaken; a refused write afterwards resolves and leaves `state` at 'store_lost'.
 	 */
 	resumeFrom(id: string): Promise<void>;
 	/** "Finish it now": seals what is stored and finishes the ride at its last sample. */
 	finishNow(id: string): Promise<void>;
+	/** Writes the open ride again: a paused one writes nothing else, so only this tells it that its store is gone. */
+	check(): Promise<void>;
 	state: Readable<RecorderState>;
 	figures: Readable<LiveFigures>;
+	/** Set while the state is 'store_lost'. */
+	lost: Readable<Lost | undefined>;
+	/** Set while the state is 'paused'. */
+	paused: Readable<Pause | undefined>;
+	/** The open ride's newest stretch without a page to record it. */
+	missed: Readable<Missed | undefined>;
 }
 
 function newId(): string {
@@ -85,6 +114,9 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	const { store } = deps;
 	const state = writable<RecorderState>('idle');
 	const figures = writable<LiveFigures>(emptyFigures());
+	const missed = writable<Missed | undefined>(undefined);
+	const paused = writable<Pause | undefined>(undefined);
+	const lost = writable<Lost | undefined>(undefined);
 
 	let ride: RideRow | undefined;
 	let settings: RideSettings = deps.settings;
@@ -96,7 +128,9 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	let gapNext = false;
 	let lastTickMs = 0;
 	let slow = 0;
-	let autoPaused = false;
+	/** Samples in a row at riding speed, in a pause by hand. */
+	let fast = 0;
+	let watching = false;
 	let stopTimer: (() => void) | undefined;
 	let chain: Promise<void> = Promise.resolve();
 	let sources: Sources | undefined;
@@ -122,7 +156,10 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	function lose(e: unknown): void {
 		if (current() === 'store_lost') return;
 		stopAll();
+		const cause = e instanceof OfflineError ? e.cause : undefined;
+		lost.set({ at: deps.now(), full: cause instanceof DOMException && cause.name === 'QuotaExceededError' });
 		state.set('store_lost');
+		deps.lock.release();
 		if (!(e instanceof OfflineError)) console.error('ride recorder: write failed', e);
 	}
 
@@ -181,9 +218,10 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 
 	function pauseNow(auto: boolean): Promise<void> {
 		const r = ride!;
+		paused.set({ auto, since: deps.now(), moving: false });
 		state.set('paused');
-		autoPaused = auto;
-		slow = 0;
+		slow = fast = 0;
+		watching = false;
 		gapNext = true;
 		const sealed = sealOps();
 		const row = setRide({ ...r, state: 'paused' });
@@ -195,11 +233,20 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 
 	function resumeNow(): Promise<void> {
 		state.set('recording');
-		autoPaused = false;
+		paused.set(undefined);
 		slow = 0;
 		gapNext = true;
 		const row = setRide({ ...ride!, state: 'recording' });
 		return persist((tx) => tx.put('rides', row));
+	}
+
+	/** Whether the rider rides on in a pause made by hand: a roll to a stop is not that, so it waits for one first. */
+	function watchPause(p: Pause, speed: number | undefined, now: number): void {
+		slow = speed !== undefined && speed < MOVING_MS ? slow + 1 : 0;
+		fast = speed !== undefined && speed >= RIDING_MS ? fast + 1 : 0;
+		watching ||= slow >= AUTO_PAUSE_SAMPLES || now - p.since >= WATCH_AFTER_MS;
+		const moving = p.moving ? slow < AUTO_PAUSE_SAMPLES : watching && fast >= RIDING_SAMPLES;
+		if (moving !== p.moving) paused.set({ ...p, moving });
 	}
 
 	function tick(): void {
@@ -210,12 +257,15 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			if (now - lastTickMs >= GAP_MS) {
 				// Suspended: the missing seconds are neither samples nor slow, and the slow run starts again.
 				gapNext = true;
-				slow = 0;
+				slow = fast = 0;
 			}
 			lastTickMs = now;
 			const m: Measured = sources.measure(now);
-			if (s === 'paused') {
-				if (!autoPaused || m.speed === undefined || m.speed < MOVING_MS) return;
+			const p = get(paused);
+			if (s === 'paused' && p) {
+				figures.update((f) => ({ ...f, elapsedMs: now - ride!.startedAt }));
+				if (!p.auto) return watchPause(p, m.speed, now);
+				if (m.speed === undefined || m.speed < MOVING_MS) return;
 				void resumeNow().catch(() => undefined);
 			}
 			record(m, now);
@@ -239,8 +289,9 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		nextI = nextSeq = 0;
 		distance = 0;
 		slow = 0;
-		autoPaused = false;
 		gapNext = false;
+		missed.set(undefined);
+		paused.set(undefined);
 	}
 
 	/** Seals what is left, queues FinishRide and stores the row with its summary, in one write. */
@@ -259,34 +310,51 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		}).catch(() => undefined);
 		busy = undefined;
 		if (current() === 'store_lost') return;
+		missed.set(undefined);
+		paused.set(undefined);
 		state.set('finished');
+		deps.lock.release();
 		// Housekeeping only: the next finish tries again.
-		await pruneFinished(store).catch(() => undefined);
+		void pruneFinished(store).catch(() => undefined);
+	}
+
+	const closed = () => current() === 'idle' || current() === 'finished';
+
+	/** Runs `fn` with the ride lock held; what it rejects with lets the lock go. */
+	async function locked<T>(fn: () => Promise<T>): Promise<T> {
+		if (!(await deps.lock.take())) throw new RideTaken('another tab holds the ride lock');
+		try {
+			return await fn();
+		} catch (e) {
+			deps.lock.release();
+			throw e;
+		}
 	}
 
 	async function load(id: string): Promise<void> {
-		const found = await loadRide(store, id);
-		if (!found) throw new Error(`no ride ${id} on this phone`);
+		const found = await parseRide(store, id);
+		if (found.row.state === 'finished') throw new RideTaken(`ride ${id} is finished`);
 		reset();
 		ride = found.row;
-		settings = fromJson(RideSettingsSchema, found.row.settings);
-		for (const r of found.samples) {
-			const sample = fromJson(SampleSchema, r.sample);
+		settings = found.settings;
+		for (const { i, seq, sample } of found.samples) {
 			samples.push(sample);
-			if (r.seq === undefined) unsealed.push({ i: r.i, sample });
-			else nextSeq = Math.max(nextSeq, r.seq + 1);
+			if (seq === undefined) unsealed.push({ i, sample });
+			else nextSeq = Math.max(nextSeq, seq + 1);
 			if (sample.distance !== undefined) distance = sample.distance;
-			nextI = r.i + 1;
+			nextI = i + 1;
 		}
 	}
 
 	return {
 		state: { subscribe: state.subscribe },
 		figures: { subscribe: figures.subscribe },
+		missed: { subscribe: missed.subscribe },
+		paused: { subscribe: paused.subscribe },
+		lost: { subscribe: lost.subscribe },
 
 		async start(kind, name) {
-			if (busy || (current() !== 'idle' && current() !== 'finished'))
-				throw new Error(`cannot start while ${busy ?? current()}`);
+			if (busy || !closed()) throw new Error(`cannot start while ${busy ?? current()}`);
 			busy = 'starting';
 			const now = deps.now();
 			reset();
@@ -301,10 +369,12 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			};
 			const msg = createRideMessage(row);
 			try {
-				await store.write((tx) => {
-					tx.put('rides', row);
-					tx.enqueue(createRide, msg, { group: row.id });
-				});
+				await locked(() =>
+					store.write((tx) => {
+						tx.put('rides', row);
+						tx.enqueue(createRide, msg, { group: row.id });
+					})
+				);
 			} finally {
 				busy = undefined;
 			}
@@ -317,7 +387,8 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 
 		async pause() {
 			if (busy) return;
-			if (current() === 'paused') autoPaused = false; // a tap makes an automatic pause a manual one
+			// A tap makes an automatic pause a manual one.
+			if (current() === 'paused') paused.update((p) => p && { ...p, auto: false });
 			if (current() !== 'recording') return;
 			await pauseNow(false).catch(() => undefined);
 		},
@@ -333,31 +404,35 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			await finishAt(deps.now());
 		},
 
-		async recoverable() {
-			const open = (await store.list<RideRow>('rides')).filter((r) => r.state === 'recording' || r.state === 'paused');
-			return open.sort((a, b) => b.startedAt - a.startedAt)[0];
+		recoverable: () => openRide(store),
+
+		async check() {
+			if (busy || !ride || closed() || current() === 'store_lost') return;
+			const row = ride;
+			await persist((tx) => tx.put('rides', row)).catch(() => undefined);
 		},
 
 		async resumeFrom(id) {
-			if (busy || current() !== 'idle') throw new Error(`cannot resume while ${busy ?? current()}`);
+			if (busy || !closed()) throw new Error(`cannot resume while ${busy ?? current()}`);
 			busy = 'resuming';
 			try {
-				await load(id);
+				await locked(() => load(id));
 			} finally {
 				busy = undefined;
 			}
 			const now = deps.now();
 			gapNext = true;
+			missed.set({ from: ride!.startedAt + (samples.at(-1)?.tMs ?? 0), to: now });
 			state.set('recording');
 			if (ride!.state !== 'recording') void resumeNow().catch(() => undefined);
 			run(now);
 		},
 
 		async finishNow(id) {
-			if (busy || current() !== 'idle') throw new Error(`cannot finish while ${busy ?? current()}`);
+			if (busy || !closed()) throw new Error(`cannot finish while ${busy ?? current()}`);
 			busy = 'finishing';
 			try {
-				await load(id);
+				await locked(() => load(id));
 			} catch (e) {
 				busy = undefined;
 				throw e;

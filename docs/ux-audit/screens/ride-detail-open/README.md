@@ -12,8 +12,8 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | open |
-| minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | open |
+| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | fixed |
+| minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | fixed |
 
 ## Screenshots
 

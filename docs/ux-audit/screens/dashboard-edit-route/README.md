@@ -12,8 +12,8 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it | open |
-| minor | [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited | open |
+| minor | [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it | fixed |
+| minor | [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited | fixed |
 
 ## Screenshots
 

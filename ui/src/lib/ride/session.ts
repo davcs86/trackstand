@@ -5,7 +5,7 @@ import { create } from '@bufbuild/protobuf';
 import type { Store } from '@hom3lab/tenant-kit-ui/offline';
 import { get, writable } from 'svelte/store';
 import { Units, type Profile } from '../gen/trackstand/v1/profile_pb';
-import { left } from '../offline/client';
+import { left, storageLost, type Offline } from '../offline/client';
 import { RideKind, RideSettingsSchema } from '../gen/trackstand/v1/rides_pb';
 import { rideActive } from './active';
 import type { RideRow } from './chunks';
@@ -13,12 +13,16 @@ import { browserAudio } from './cue-audio';
 import { createCueRunner } from './cue-runner';
 import { GpsSource } from './gps';
 import { endLive, startLive } from './live';
+import { rideLock, type RideLock } from './lock';
 import { createRecorder, type Recorder, type RecorderState } from './recorder';
 import { sensors } from './sensors/registry';
 import { liveLinks, sharesOf, type ShareRow } from './shares';
 import { holdWakeLock } from './wake';
 
 const now = () => performance.timeOrigin + performance.now();
+
+/** The recorder lives in the page: a reload, a closed tab or a typed address ends it, so the browser asks first. */
+const askBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault();
 
 export class RideSession {
 	/** The profile new rides take their settings from; the page sets it once read. */
@@ -29,6 +33,8 @@ export class RideSession {
 	rideId: string | undefined;
 	readonly gps = new GpsSource();
 	readonly recorder: Recorder;
+	/** Held while this page's ride is recording or paused, so that no other tab takes the ride over. */
+	readonly lock: RideLock;
 	/** The spoken cues (design § 5): follow the recorder from `announceStart` or `resumeFrom` (which speak inside the tap) until the ride ends. */
 	readonly cues;
 	/** The open ride's links as this phone keeps them; reloadShares reads them again. */
@@ -36,10 +42,15 @@ export class RideSession {
 	private releaseWake: (() => void) | undefined;
 	private stopLive: (() => void) | undefined;
 
-	constructor(readonly store: Store) {
+	constructor(
+		readonly store: Store,
+		userId: string
+	) {
 		const session = this;
+		this.lock = rideLock(userId);
 		this.recorder = createRecorder({
 			store,
+			lock: this.lock,
 			now,
 			setTimer: {
 				every(ms, fn) {
@@ -62,6 +73,7 @@ export class RideSession {
 			now,
 			state: this.recorder.state,
 			figures: this.recorder.figures,
+			paused: this.recorder.paused,
 			sensors,
 			rules: () => session.profile?.cues,
 			context: () => ({
@@ -75,8 +87,18 @@ export class RideSession {
 		// never reaches store_lost: let go of what it holds as if it had.
 		let seen: number | undefined;
 		left.subscribe((n) => {
-			if (seen !== undefined && n !== seen && get(this.recorder.state) === 'paused') this.follow('store_lost');
+			if (seen !== undefined && n !== seen && get(this.recorder.state) === 'paused') {
+				this.follow('store_lost');
+				this.lock.release();
+				unwatch();
+			}
 			seen = n;
+		});
+		const unwatch = storageLost.subscribe((lost) => {
+			if (!lost) return;
+			// The storage alert's own Reload is the way on.
+			removeEventListener('beforeunload', askBeforeLeaving);
+			void this.recorder.check();
 		});
 	}
 
@@ -93,7 +115,7 @@ export class RideSession {
 		// The recorder reports 'recording' before it hands back the id: the feed starts once the id is known.
 		this.rideId = undefined;
 		this.shares.set([]);
-		const id = await this.recorder.start(kind, '');
+		const id = await this.recorder.start(kind, '').catch((e) => this.refused('Ride not started', e));
 		this.rideId = id;
 		this.feed(get(this.recorder.state));
 		return id;
@@ -104,7 +126,16 @@ export class RideSession {
 		this.rideId = row.id;
 		this.cues.begin('Ride resumed');
 		this.shares.set([]);
-		return this.recorder.resumeFrom(row.id).then(() => this.reloadShares());
+		return this.recorder
+			.resumeFrom(row.id)
+			.catch((e) => this.refused('Ride not resumed', e))
+			.then(() => this.reloadShares());
+	}
+
+	/** The tap had to speak before the answer was known: what it said is taken back. */
+	private refused(announcement: string, e: unknown): never {
+		this.cues.fail(announcement);
+		throw e;
 	}
 
 	/** Reads the open ride's links from the store again (after a mint, a revoke, or a revoke the server applied). */
@@ -126,9 +157,11 @@ export class RideSession {
 		rideActive.set(open);
 		this.feed(s);
 		if (open) {
+			if (!get(storageLost)) addEventListener('beforeunload', askBeforeLeaving);
 			this.releaseWake ??= holdWakeLock();
 			if (this.kind === RideKind.ROUTE) this.gps.start();
 		} else {
+			removeEventListener('beforeunload', askBeforeLeaving);
 			this.releaseWake?.();
 			this.releaseWake = undefined;
 			this.gps.stop();
@@ -154,7 +187,7 @@ export class RideSession {
 let current: RideSession | undefined;
 
 /** The session for this store: a new one when the store is new (another person, or the store opened again). */
-export function rideSession(store: Store): RideSession {
-	if (current?.store !== store) current = new RideSession(store);
+export function rideSession({ store, identity }: Pick<Offline, 'store' | 'identity'>): RideSession {
+	if (current?.store !== store) current = new RideSession(store, identity.userId);
 	return current;
 }

@@ -15,6 +15,8 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
+**Progress.** First round of fixes, on kit 1.5.4: what the app can fix without the next kit. The pictures after the fixes are taken once, after the kit upgrade, because that changes every screen again; until then each finding says what was built. No question below is answered, so each one was handled as it says there.
+
 **Questions for the owner** (each says what happens without an answer)
 
 - **1a.** The code cites a design document (§ 1 to 9) that is not in this repository. May it be added under docs/? Recommended: yes. Without an answer it stays unknown what it fixes.
@@ -31,10 +33,10 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 | Severity | open | fixed | kit | deferred | rejected | total |
 |---|---|---|---|---|---|---|
-| critical | 8 | 0 | 0 | 0 | 0 | 8 |
-| major | 30 | 0 | 0 | 0 | 0 | 30 |
-| minor | 56 | 0 | 0 | 1 | 0 | 57 |
-| polish | 8 | 0 | 0 | 1 | 0 | 9 |
+| critical | 5 | 3 | 0 | 0 | 0 | 8 |
+| major | 23 | 8 | 0 | 1 | 0 | 32 |
+| minor | 36 | 19 | 0 | 2 | 0 | 57 |
+| polish | 3 | 5 | 0 | 1 | 0 | 9 |
 
 ## Consolidated: one cause, several screens
 
@@ -130,12 +132,13 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 ### TS-01
 
-**The map never shows: every route ride is a line on an empty box** · state · this repository · **open**
+**The map never shows: every route ride is a line on an empty box** · state · this repository · **fixed**
 
 - **Seen:** The tiles load (6 of 6, 256 px, HTTP 200) and are drawn 0 px wide. Checked once with real OpenStreetMap tiles; the captures use a plain stand-in tile and show the same. The box has lost the class and the position that Leaflet gave it, so the tile credit prints over the legend (in dark it is #333 on near black), the zoom buttons measure 26 by 26 px, and the drawing sticks out of its box. The page then scrolls sideways: a ride by 2 px at 390 px, 17 px at 768 px and 128,024 px at 320 px, the 163 km ride by 31,722 px at 390 px, the share page by 20 px.
 - **Why it matters:** A follower who opens a shared ride cannot tell where the rider is, and a rider cannot see which roads were ridden. When the tiles fail, the drawn fallback is a better page than this one.
 - **Fix:** Leave the Leaflet element its own constant class. Put the frame, the ratio and the hiding on a wrapper with "relative overflow-hidden", and set max-width: none on its images. Zoom buttons 44 px. Give the credit a card background with --card-foreground, inside the box. The line gets a token of its own, --map-line, with the same value in both themes: the tiles are light in both, and --primary turns light in dark and would vanish on them.
 - **Code:** ui/src/lib/components/TrackMap.svelte:107 (class={phase === ...} rewrites the attribute Leaflet added its classes to), :24 (raw #1d4ed8)
+- **Resolution:** Built as written.
 - **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: 163 km and a 90-character name](screens/ride-detail-long/README.md), [A ride, imperial units](screens/ride-detail-imperial/README.md), [A ride: not finished](screens/ride-detail-open/README.md), [A shared ride, live with the map](screens/share/README.md), [A shared ride, no signal from the rider](screens/share-silent/README.md), [A shared ride, finished](screens/share-finished/README.md), [A shared ride, the viewer’s own connection drops](screens/share-err-viewer-offline/README.md)
 
 ### TS-43
@@ -180,16 +183,18 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 - **Fix:** Send every form that loads the page today in place: the five of Settings, Set from maximum heart rate (TS-10) and Sharing privacy (TS-30). The kit holds Update ready back (TS-75). Behind that, a beforeunload question while $rideActive covers a reload, a closed tab and a typed address; it is let go when $storageLost is set, or the alert’s own Reload would ask too. Safari on an iPhone is known not to show it (not tried here). The ride time stays as it is. After a gap /ride says "Not recorded from 10:02 to 10:07. The time counts, the distance does not." Owner question: once a second tab can no longer take a ride over (TS-104), may a ride go on by itself after a page load, or does it ask as today?
 - **Code:** ui/src/lib/ride/session.ts:154 (the recorder lives in the page); ui/src/routes/(app)/settings/+page.svelte:55, :74, :95, :124, :141; ui/src/lib/slots/PrivacySection.svelte:17; ui/src/lib/offline/client.ts (applyUpdate)
 - **Same cause as:** KIT-57
+- **Resolution:** Built: the browser asks before the page is left, and the ride says from when to when nothing was recorded. Open: "Update ready" during a ride (KIT-57, KIT-75). /ride still asks after a page load, because question 2 has no answer.
 - **Screens:** [Settings, a card saved during a ride: the recording has stopped](screens/settings-err-ride/README.md), [Account, sharing privacy saved during a ride: the recording has stopped](screens/account-err-ride/README.md), [Sync sheet, after Update ready was pressed during a ride: the recording has stopped](screens/sync-err-ride/README.md), [Ride, one left unfinished](screens/ride-recovered/README.md)
 
 ### TS-68
 
-**Sign out during a ride ends the ride without a question and deletes it from the phone** · state · this repository · **open**
+**Sign out during a ride ends the ride without a question and deletes it from the phone** · state · this repository · **fixed**
 
 - **Seen:** After 150 s of a ride with nothing waiting to be sent, Sign out leads to Sign in in 0.1 s. Nothing is asked and nothing is said. The phone’s copy of the ride is deleted, with everything since the last part that was sent. After signing in again /ride knows nothing of it. Tried against the real server as well: of 40 s on the phone the server had 27. History lists that ride for good as "Not finished or not fully uploaded", and its share page says "No signal from the rider". A ride left over after a page load would go the same way, because the sign-out counts only what waits in the outbox (read in the code).
 - **Why it matters:** One tap in the list where Ride stands too loses the rest of the ride. What is left on the server cannot be finished any more.
 - **Fix:** lib/slots/Layout.svelte asks before sync.signOut, above the More sheet (KIT-51). (1) A ride is open on this page ($rideActive): "Finish your ride first", "This ride is not finished yet. Finish it, then sign out.", with Go to the ride and Cancel. (2) The store holds an open ride from before a page load: the same, with "A ride on this phone was not finished. Finish it, then sign out." If another tab records it, the sentence of TS-104, with Cancel alone. (3) That ride cannot be read, so that Resume and Finish it now fail: "This ride can’t be finished. If you sign out, it is deleted from this phone.", with Delete it and sign out, and Cancel. If the store does not answer, sign out as today; planSignOut then keeps the data.
 - **Code:** ui/src/lib/slots/Layout.svelte (onSignOut); ui/src/lib/ride/recorder.ts:336-364; ui/src/lib/offline/sign-out.ts (planSignOut, generated)
+- **Resolution:** Built. The question also covers a finished ride that nothing would send. If the phone’s storage does not say within 3 s whether a ride is open, Sign out ends the session, deletes nothing, and what stays opens only after the rider has signed in again. For a ride that cannot be read, the sentence is split into title and description.
 - **Screens:** [Sign out during a ride, with nothing waiting to be sent: what the rider sees](screens/sign-out-err-ride/README.md)
 
 ### TS-102
@@ -205,12 +210,13 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 ### TS-104
 
-**A second tab offers to finish a ride that the first one still records, and the server then refuses the rest** · state · this repository · **open**
+**A second tab offers to finish a ride that the first one still records, and the server then refuses the rest** · state · this repository · **fixed**
 
 - **Seen:** Tried against the real server with two tabs of one browser. 41 s into a ride, /ride in the second tab says "A ride on this phone was not finished" and offers Resume and Finish it now. Finish it now ends the ride on the server, with 0.34 km. The first tab goes on under "Recording" to 2:13 and 1.14 km. The server refuses every part of that (ride_finished), also after Finish in the first tab, and the only sign is "2 not accepted" in the header. History keeps 0:00:40. Resume, tried in a second run, starts a second recorder on the same ride: the two write over each other’s seconds, the server refuses a part (chunk_conflict), and the ride ends as 0.94 km on the server and 0.25 km on the phone. The installed app beside a browser tab was not tried. On this phone, too, knows only the recorder of its own tab: for a ride with a refused part a second tab offers Send again and Delete from this phone while the first one records it (read in the code).
 - **Why it matters:** The card calls the ride left behind, so pressing a button looks right. What is ridden after that never reaches the server.
 - **Fix:** The page that records or pauses a ride holds a Web Lock for it, as the kit’s outbox does. It lets go when the ride is finished or $storageLost is set, and the browser frees the lock when the page is closed, reloaded or crashes. Start, Resume and Finish it now take the lock first. While another page holds it, /ride says "This ride is being recorded in another tab." and shows none of the three; when the lock is free, the card for an unfinished ride comes back. On this phone asks the same lock, and shows that sentence in place of Send again and Delete from this phone.
 - **Code:** ui/src/lib/ride/recorder.ts:336-364 (recoverable, resumeFrom, finishNow); ui/src/lib/ride/session.ts:91, :102, :124 (follow); ui/src/routes/(offline)/ride/+page.svelte:62, :209-224; ui/src/routes/(offline)/rides/+page.svelte:74, :88, :210-226; the pattern: @hom3lab/tenant-kit-ui dist/offline/lock.js:38
+- **Resolution:** Built as written, but the lock is the rider’s, not one ride’s: a phone records one ride at a time. A browser without Web Locks has no guard. Send again and Delete on On this phone take the same lock.
 - **Screens:** [Ride, opened in a second tab while the first one records](screens/ride-err-second-tab/README.md)
 
 ## Major
@@ -238,12 +244,13 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 ### TS-04
 
-**One tap on Finish ends the ride for good, and it is the loudest button beside Pause** · usability · this repository · **open**
+**One tap on Finish ends the ride for good, and it is the loudest button beside Pause** · usability · this repository · **fixed**
 
 - **Seen:** Finish is the filled button, 8 px from Pause and of the same size. It ends the ride at once: no question, no Undo, and the screen goes back to "Kind of ride". A finished ride cannot be resumed. A second tap, 250 ms after the first, lands on Edit dashboard at 390 and 360 px and opens it. A second tap on Pause lands on Resume, and the ride goes on.
 - **Why it matters:** Stopping at a light means aiming for Pause with a thumb or a glove. A miss ends the recording, and the rest of the ride is not recorded unless the rider looks. DESIGN 4.5: an irreversible action reveals a confirm.
 - **Fix:** Pause and Finish keep fixed places, 16 px apart; Resume takes the place of Pause. Pause is the filled button and Finish the outline one. Finish always asks: "Finish this ride?" with the distance and the ride time, Finish and Keep riding. The recording goes on while it asks, and it needs no connection. For 0.7 s after a change of state the buttons take no tap. Finish does not wait for a pause to appear: a route pauses by itself at a light, and the button would turn up under the thumb. Owner question (1b in the summary): may Finish ask, and may Pause be the filled button? Without an answer this is built.
 - **Code:** ui/src/routes/(offline)/ride/+page.svelte:197-204; ui/src/lib/ride/recorder.ts:330
+- **Resolution:** Built as written.
 - **Screens:** [Ride, recording on a trainer: first screen](screens/ride-static/README.md), [Ride, recording on a trainer: scrolled to the end](screens/ride-static-end/README.md), [Ride, recording on a trainer: whole page](screens/ride-static-full/README.md), [Ride, recording a route: page 1](screens/ride-route/README.md), [Ride, recording a route: page 2, the track](screens/ride-route-track/README.md), [Ride, paused](screens/ride-paused/README.md), [Ride, recording a route with no sensor and location refused](screens/ride-missing/README.md), [Ride, recording with no connection](screens/ride-offline/README.md), [Ride, sharing: what the link shows](screens/ride-share/README.md), [Ride, sharing: the link, shown once](screens/ride-share-link/README.md), [Ride, sharing: a live link](screens/ride-share-live/README.md), [Ride, recording on a trainer with no sensor](screens/ride-static-bare/README.md), [Ride, the session ended during a recording](screens/ride-err-sign-in/README.md), [Ride, paused by hand, ten minutes later with the sensors still sending](screens/ride-paused-moving/README.md)
 
 ### TS-05
@@ -254,16 +261,18 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 - **Why it matters:** A new rider does what the screen proposes and gets an hour without a speed, a distance or a heart rate.
 - **Fix:** Until a sensor can be connected, select Route by default and say on Static, before Start: "No sensor connected: this ride records its time only." When sensors arrive, "No sensors yet" needs its Add a sensor button.
 - **Code:** ui/src/lib/ride/sensors/registry.ts:1-3 (empty until Task 11); ui/src/routes/(offline)/ride/+page.svelte:255-277
+- **Resolution:** Built: the finished ride is shown. Open: "Add a sensor", which waits for sensor support in the app.
 - **Screens:** [Ride, before the start](screens/ride-ready/README.md), [Ride, a new rider (no wheel size)](screens/ride-ready-new/README.md), [Ride, the session ends within four hours](screens/ride-err-session-short/README.md), [Ride, recording on a trainer with no sensor](screens/ride-static-bare/README.md)
 
 ### TS-06
 
-**History is wider than a phone** · layout · this repository · **open**
+**History is wider than a phone** · layout · this repository · **fixed**
 
 - **Seen:** The ride cards and both tables end 8 px past the right edge at 390, 38 px at 360 and 78 px at 320, and the whole page scrolls sideways. The totals tables set the width: their cells do not shrink, and the column takes their width.
 - **Why it matters:** The right border and the end of long lines are cut off on the page people open most after a ride. DESIGN 2: no horizontal scroll.
 - **Fix:** minmax(0, 1fr) for the one-column grid, and a table that fits a phone: "Week 52", "1", "42.2 km", "1:38:58", without the word "rides" in cells under a Rides heading.
 - **Code:** ui/src/routes/(app)/history/+page.svelte:28, :67-86
+- **Resolution:** Built as written.
 - **Screens:** [History](screens/history/README.md) (phone-360-light, phone-390-dark, phone-390-light, reflow-320-light), [History, older rides](screens/history-older/README.md) (phone-360-light, phone-390-dark, phone-390-light), [History, just after a ride is deleted](screens/history-deleted/README.md) (phone-390-dark, phone-390-light)
 
 ### TS-07
@@ -286,6 +295,7 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 - **Fix:** "/" is no page of its own: it sends a rider to /ride, somebody who only administers to /admin/users, and anybody else to /account. The ride screen already shows a ride that is still open. This needs the server, so it does not help an app opened without a connection: that is TS-98.
 - **Code:** ui/src/routes/(app)/+page.svelte:10
 - **Same cause as:** KIT-23
+- **Resolution:** Tried and taken back: the kit’s own generated tests ask for the present first page (KIT-23).
 - **Screens:** [Home](screens/home/README.md), [Home, administrator](screens/home-admin/README.md)
 
 ### TS-09
@@ -300,22 +310,24 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 ### TS-10
 
-**Saving one part of Settings throws away what was typed in the others** · usability · this repository · **open**
+**Saving one part of Settings throws away what was typed in the others** · usability · this repository · **fixed**
 
 - **Seen:** Settings is five forms with five filled Save buttons. Each Save loads the page again, and that also stops a ride that is being recorded (TS-67). Typing 2200 as wheel size and then saving Auto-pause leaves 2105 in the field, without a word. Saving Spoken cues, 1,850 px down, returns the person to the top of the page, where one line says "Saved." without saying what.
 - **Why it matters:** It looks like one form. A rider who fills it from top to bottom and presses the last Save keeps only the last part.
 - **Fix:** The cards stay separate. Each is submitted in place (use:enhance), also Set from maximum heart rate, with a small outline Save, and keeps its own answer; {#key data.version} goes. A save is told in a toast that names the card ("Spoken cues saved"), a refusal in the card (TS-29), a failure as TS-12 has it. After a success update({ reset: false }), so that the other cards keep what was typed. After a stale answer update({ reset: false, refreshAll: true }): SvelteKit loads the data again only after a success, and with the old version every further Save is refused until a reload (tried in a scratch build). The card then says "Your settings were changed on another device. Check this card and save again." A field that was changed there shows the new value, the others what was typed. Only the Wheel card confirms the wheel. After a change of units the distance cue is shown converted, unless its field holds something that was not saved.
 - **Code:** ui/src/routes/(app)/settings/+page.svelte:54-55, :74, :95, :124, :140-141; ui/src/routes/(app)/settings/+page.server.ts:114-129
+- **Resolution:** Built. An answer that comes late moves nobody to another page and overwrites nothing typed since. A failure that is not a refusal still uses the kit’s present words (TS-12).
 - **Screens:** [Settings](screens/settings/README.md), [Settings, a section saved](screens/settings-saved/README.md), [Settings, values refused](screens/settings-refused/README.md), [Settings, wheel size out of range](screens/settings-err-wheel/README.md), [Settings, cues refused](screens/settings-err-cues/README.md), [Settings, changed on another device first](screens/settings-err-stale/README.md), [Settings, a card saved during a ride: the recording has stopped](screens/settings-err-ride/README.md)
 
 ### TS-11
 
-**After Save in the dashboard editor nothing on the screen says what happened** · state · this repository · **open**
+**After Save in the dashboard editor nothing on the screen says what happened** · state · this repository · **fixed**
 
 - **Seen:** The answer is drawn above the editor and Save is at its end. On a phone "Saved on this phone..." is 1,036 px above the screen, at 1280 px 935 px above. The alert that the save failed is in the same place.
 - **Why it matters:** Success and failure look the same: nothing. A rider leaves with a layout that was not kept, or presses Save again.
 - **Fix:** Show the result where the eye is: a toast for a save (DESIGN 8.1), and the failure as an alert directly above the Save button.
 - **Code:** ui/src/routes/(offline)/dashboard/edit/+page.svelte:102-107, :112
+- **Resolution:** Built. A figure also shrinks until it stands on one line, in the editor and on the ride screen.
 - **Screens:** [Edit dashboard, just saved](screens/dashboard-edit-saved/README.md), [Edit dashboard, Save refused by the phone’s storage: what the person sees](screens/dashboard-edit-err-storage/README.md)
 
 ### TS-12
@@ -330,12 +342,13 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 ### TS-13
 
-**When the viewer loses the connection, the shared page says that the rider is silent** · state · this repository · **open**
+**When the viewer loses the connection, the shared page says that the rider is silent** · state · this repository · **fixed**
 
 - **Seen:** With the viewer’s own connection off, the page reads "No signal from the rider since 10:18" after half a minute. It is word for word what it says when the rider has no signal. The refresh that fails is not told apart.
 - **Why it matters:** People open this page to know that somebody is all right. It tells them that the rider went quiet when their own phone did.
 - **Fix:** Count failed refreshes apart from old figures. The browser is offline: "You are offline. These figures are from 10:18." The viewer is online and the server does not answer: "These figures are from 10:18. The page could not be refreshed and tries again." Keep "No signal from the rider" for an answer whose figures are old.
 - **Code:** ui/src/routes/share/+page.svelte:92-96 (silent is computed from the age of the snapshot alone)
+- **Resolution:** Built. The sentence for a server that cannot be reached comes after two failed refreshes in a row; a phone without a connection is told at once.
 - **Screens:** [A shared ride, the viewer’s own connection drops](screens/share-err-viewer-offline/README.md)
 
 ### TS-14
@@ -450,22 +463,24 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 ### TS-69
 
-**When the rider stops at a light, followers read "No signal from the rider"** · content · this repository · **open**
+**When the rider stops at a light, followers read "No signal from the rider"** · content · this repository · **deferred**
 
 - **Seen:** Tried against the real server with a ride by GPS. The rider stops, the app pauses by itself after 5 s and sends nothing more. In the picture, 37 s after the last figures, the share page says "No signal from the rider since 11:13", above a card still called Now with 31.0 km/h. Riding on clears it. A pause by hand does the same (read in the code). The words are the same as for a rider who has lost the connection, so the two cannot be told apart.
 - **Why it matters:** People open this page to know that somebody is all right. Every long light and every coffee looks like an accident.
 - **Fix:** An optional field 11 in Snapshot carries the state, recording or paused. A paused phone goes on sending, without speed, heart rate, cadence and power, so that a share page opened before the change shows no false speed either. shared.ts passes on the state and the time of the last sample (started_at plus t_ms, which stands still in a pause). The page says "Paused since 10:12" and calls the card "Last figures". A locked phone stops sending: once the last state is paused, the page says "Paused since 10:12. Last heard from at 10:20." and never "No signal". That stays for a ride that was recording, and for a phone with an older copy of the app, which sends no state. Owner question: may everybody who has the link learn that the rider stands still? Without an answer this is not built.
 - **Code:** proto/trackstand/v1/shares.proto:12-43 (Snapshot); ui/src/lib/ride/session.ts:138-151 (feed); ui/src/lib/ride/live.ts:12-29 (snapshotOf); ui/src/lib/server/shared.ts:36-46; ui/src/routes/share/+page.svelte:18, :64, :92-100
+- **Resolution:** Waits for the answer to question 3: followers read "No signal from the rider", as before.
 - **Screens:** [A shared ride whose rider stopped at a light: the app paused by itself](screens/share-err-paused/README.md), [A shared ride, no signal from the rider](screens/share-silent/README.md)
 
 ### TS-70
 
-**A paused ride looks like one that is running** · state · this repository · **open**
+**A paused ride looks like one that is running** · state · this repository · **fixed**
 
 - **Seen:** Paused by hand at 0:10:40, with the sensors still sending. Ten minutes later every tile is the same: 31.1 km/h, 147 bpm, 212 W, 0:10:40. The phone has not kept a single new sample and does not say that the rider is moving. After Resume the ride time jumps to 0:20:46. Only the title and the word Resume differ from a running ride, and in landscape the title is above the screen when the buttons are in view.
 - **Why it matters:** A rider who forgets Resume rides on without a recording, and a frozen 31.1 km/h tells them that all is well.
 - **Fix:** A band above the tiles says which pause it is; the recorder knows it and has to pass it on. By itself: "Paused. Goes on when you move." By hand: "Paused since 10:42. Nothing is recorded." The tiles go on the muted ground, with a dash for speed, heart rate, cadence and power; ride time counts pauses and goes on, distance and moving time stand still. After a pause by hand the band can turn into "You are moving. Resume?" with Resume, and one spoken cue says it unless cues are muted. That is armed when the bike has stood still (under 1 km/h for 5 s, as the automatic pause counts it) or 60 s after the pause, whichever comes first, so that a roll to a stop does not set it off. It then fires after 5 s at 8 km/h or more, which is faster than anybody walks a bike and slower than most riding. Owner question (1b in the summary): may a paused ride look different? Without an answer this is built.
 - **Code:** ui/src/lib/ride/recorder.ts:37-38 (1 km/h, 5 samples), :99 (autoPaused), :174 (figures are set only by record), :218 (a pause by hand ignores movement); ui/src/routes/(offline)/ride/+page.svelte:166, :191-193
+- **Resolution:** Built, with the cue spoken once per pause. The band moves the buttons down until the ride screen has its fixed bar (TS-02).
 - **Screens:** [Ride, paused](screens/ride-paused/README.md), [Ride, paused by hand, ten minutes later with the sensors still sending](screens/ride-paused-moving/README.md)
 
 ### TS-71
@@ -534,6 +549,28 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 - **Same cause as:** KIT-67
 - **Screens:** [Add user sheet, the username is taken](screens/admin-users-add-err-taken/README.md), [Ride, a share link that got no answer](screens/ride-share-err-failed/README.md)
 
+### TS-105
+
+**Enter in a heart-rate field overwrites the zones that were typed** · usability · this repository · **fixed**
+
+- **Seen:** Found in the review of the first fixes, not in a picture. "Set from maximum heart rate" is the first submit button of its form, so Enter in any field presses it. With 141 typed for zone 3, Enter put 133 back, and nothing was saved.
+- **Why it matters:** Enter is how a keyboard and many phone keyboards send a form. Here it throws the typing away.
+- **Fix:** Enter saves the card, with and without JavaScript.
+- **Code:** ui/src/routes/(app)/settings/+page.svelte
+- **Resolution:** Built as written.
+- **Screens:** [Settings](screens/settings/README.md)
+
+### TS-106
+
+**A finished ride can stay on the phone with no way to send or delete it** · state · this repository · **fixed**
+
+- **Seen:** Found in the review of the first fixes; the state was made by hand. Send again discards the waiting parts and queues them again in two writes. A tab that closes in between leaves "On this phone only · Finished" with no button, the header says "Synced", and Sign out deletes the ride without a question.
+- **Why it matters:** The ride is lost although the phone still has it.
+- **Fix:** Send again queues first and discards after. A finished ride that nothing would send gets Send again and Delete from this phone, and Sign out asks about it.
+- **Code:** ui/src/lib/ride/chunks.ts (resend, isStranded); ui/src/lib/ride/sign-out.ts
+- **Resolution:** Built as written.
+- **Screens:** [On this phone](screens/rides/README.md)
+
 ## Minor
 
 ### TS-15
@@ -544,76 +581,84 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 - **Why it matters:** Two filled buttons compete on a screen read at speed (DESIGN 1.3: one primary action per screen), and the text is read once and scrolled past for the whole ride.
 - **Fix:** One outline button "Share this ride" opens a sheet with the choice, the privacy sentence and Create link; on a phone during a ride it is in Menu (TS-02). The page keeps a new link until Done is pressed, so that Escape or a tap beside the sheet does not lose it: it cannot be shown again and counts towards the five. Live links stay on the page as one line with their number. Mute cues moves up beside the controls.
 - **Code:** ui/src/lib/ride/ShareSheet.svelte:93-143; ui/src/routes/(offline)/ride/+page.svelte:206, :267-272
+- **Resolution:** Built: sharing in a sheet, and the link stays there until Done. Open: the place in the menu, which waits for TS-02.
 - **Screens:** [Ride, recording on a trainer: first screen](screens/ride-static/README.md), [Ride, recording on a trainer: scrolled to the end](screens/ride-static-end/README.md), [Ride, recording on a trainer: whole page](screens/ride-static-full/README.md), [Ride, recording a route: page 1](screens/ride-route/README.md), [Ride, sharing: what the link shows](screens/ride-share/README.md), [Ride, sharing: the link, shown once](screens/ride-share-link/README.md), [Ride, sharing: a live link](screens/ride-share-live/README.md), [Ride, the link just copied](screens/ride-share-copied/README.md)
 
 ### TS-16
 
-**The ride disappears from the screen the moment it is finished** · state · this repository · **open**
+**The ride disappears from the screen the moment it is finished** · state · this repository · **fixed**
 
 - **Seen:** After Finish the page shows one line ("Saved on this phone. It will be sent when you’re back online.") and the choice for the next ride. Distance, time and speed are gone. The link leads to a list where the ride is a date.
 - **Why it matters:** The end of a ride is when a rider wants its figures.
 - **Fix:** Show the finished ride as a card with its figures, its sync state and See this ride (its page once sent), and Start a new ride under it.
 - **Code:** ui/src/routes/(offline)/ride/+page.svelte:223-230
+- **Resolution:** Built as written.
 - **Screens:** [Ride, just finished](screens/ride-finished/README.md), [Sync, the session ended with changes waiting](screens/sync-err-sign-in/README.md)
 
 ### TS-17
 
-**After "Recording stopped." the only button belongs to another cause** · state · this repository · **open**
+**After "Recording stopped." the only button belongs to another cause** · state · this repository · **fixed**
 
 - **Seen:** When the phone’s storage fails in the middle of a ride, the page says "Recording stopped." and that the data is kept. The figures, Pause and Finish are gone. One button is left, Reload, in the alert at the top, and that alert speaks of an update that did not happen (TS-47). On a full phone a reload leads back to the same failure.
 - **Why it matters:** The rider is on the road, reads two reasons, and presses the one button there is in vain.
 - **Fix:** The kit corrects the cause (TS-47). Here the ride screen says what follows from it, in one alert: "Recording stopped at 10:42. What was recorded is kept on this phone." For a full phone also "Free some space, then reload to go on with this ride.", with Reload in the same box. After the reload the card for an unfinished ride takes over, as today. This finding is the way on, TS-47 the wrong cause.
 - **Code:** ui/src/routes/(offline)/ride/+page.svelte:185-189
+- **Resolution:** Built as written.
 - **Screens:** [Ride, the phone’s storage fails during a recording](screens/ride-err-store-lost/README.md)
 
 ### TS-18
 
-**The same ride has three date formats and two names** · consistency · this repository · **open**
+**The same ride has three date formats and two names** · consistency · this repository · **fixed**
 
 - **Seen:** "Route ride, 12/22/2026, 8:08:06 AM" in On this phone is "Casa de Campo and El Pardo, 22 Dec 2026, 07:08 UTC" in History. A share link ends at "09:57". The unfinished ride started at "12/23/2026, 10:00:45 AM". So one ride starts at 8:08 or at 7:08, depending on the page.
 - **Why it matters:** The rider was on the bike at 8:08. UTC is right for a server and wrong for a memory. DESIGN 1.5: dates have one definition.
 - **Fix:** One function for dates and times, "22 Dec 2026, 08:08", without seconds, used by the ride, phone, history and share pages. The server does not know the time zone, so History draws its dates again in the browser, as the share page does; without JavaScript they stay in UTC and say so. The totals stay in UTC weeks and months, so a ride near midnight can count in the week beside the one its date shows; the table says "Weeks and months in UTC". The name is stored with the ride on the phone and used in the title. Owner question: may History show dates in the rider’s own time zone while its totals stay in UTC?
 - **Code:** ui/src/lib/ride/history.ts:1, :10 (whenUtc); ui/src/routes/(offline)/rides/+page.svelte:166, :244; ride/+page.svelte:213
+- **Resolution:** Built as question 6 says without an answer: History stays in UTC and says so.
 - **Screens:** [On this phone](screens/rides/README.md), [On this phone, a ride the server refused](screens/rides-refused/README.md), [On this phone, a ride the server keeps failing on](screens/rides-err-stuck/README.md), [On this phone, a refused ride still being recorded](screens/rides-err-open/README.md), [Ride, one left unfinished](screens/ride-recovered/README.md), [History](screens/history/README.md), [History, older rides](screens/history-older/README.md), [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: on a trainer](screens/ride-detail-static/README.md)
 
 ### TS-19
 
-**On this phone repeats History, without names and without links** · redundancy · this repository · **open**
+**On this phone repeats History, without names and without links** · redundancy · this repository · **fixed**
 
 - **Seen:** Below the rides that wait to be sent stand up to 20 recent rides that are all in History, as cards that lead nowhere. The page has its own entry in the navigation and a button in the header of History that is always there.
 - **Why it matters:** Two lists of the same rides, and the one with less in it is a dead end. What the page is for, the unsent rides, is one or two cards at its top.
 - **Fix:** Link each recent ride to its page. None leaves the list: the code has it from § 6 of the design document. Without a connection such a link ends on the page of TS-71. History gets a line above its list while something waits ("1 ride is only on this phone"), in place of the button that is always in its header. The page is not a tab (TS-07).
 - **Code:** ui/src/routes/(offline)/rides/+page.svelte:234-252; ui/src/routes/(app)/history/+page.svelte:23-25
+- **Resolution:** Built as written.
 - **Screens:** [On this phone](screens/rides/README.md), [On this phone, a ride the server refused](screens/rides-refused/README.md), [On this phone, a ride the server keeps failing on](screens/rides-err-stuck/README.md), [On this phone, a refused ride still being recorded](screens/rides-err-open/README.md), [History](screens/history/README.md)
 
 ### TS-21
 
-**History has two titles of one size, and its totals come after twenty rides** · hierarchy · this repository · **open**
+**History has two titles of one size, and its totals come after twenty rides** · hierarchy · this repository · **fixed**
 
 - **Seen:** "History" and "Rides" are both 30 px. On a phone the totals by week and by month start under the twentieth ride, about 1,800 px down, and stand again under the older rides, where they are the same. In the tables the column Rides reads "1 ride", "4 rides".
 - **Why it matters:** The second title says nothing the first does not. Who wants the week’s distance has to know that it is there.
 - **Fix:** Make the h2 a section title (18 px) or drop it. On a phone put this week and this month as one line of figures above the list, with the tables behind "All totals". Leave them out of the older pages.
 - **Code:** ui/src/routes/(app)/history/+page.svelte:38, :61-91
+- **Resolution:** Built as written.
 - **Screens:** [History](screens/history/README.md), [History, older rides](screens/history-older/README.md), [History, just after a ride is deleted](screens/history-deleted/README.md)
 
 ### TS-22
 
-**Renaming a ride is a form that is always open, in the middle of the page** · consistency · this repository · **open**
+**Renaming a ride is a form that is always open, in the middle of the page** · consistency · this repository · **fixed**
 
 - **Seen:** Between the track and the charts stands a card titled Name with a field labelled Name and a button Rename, then a lone Delete button. On a phone all of it is between the map and the first chart.
 - **Why it matters:** DESIGN 4.1: editing a record is a sheet behind a link. Here a job done once per ride takes the best place on the page, and its label is said twice.
 - **Fix:** Rename becomes a link in the title line that opens a sheet "Rename ride", with the route /history/[id]/rename behind it: FormFrame and savedAs, and lib/slots/Layout.svelte adds it to `drawer`. Delete goes to the end of the page as an outline button.
 - **Code:** ui/src/routes/(app)/history/[id]/+page.svelte:87-132; ui/src/lib/slots/Layout.svelte (drawer)
+- **Resolution:** Built as written.
 - **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: 163 km and a 90-character name](screens/ride-detail-long/README.md), [A ride: on a trainer](screens/ride-detail-static/README.md), [A ride: not finished](screens/ride-detail-open/README.md), [A ride: rename refused](screens/ride-detail-rename-refused/README.md), [A ride: renamed](screens/ride-detail-renamed/README.md)
 
 ### TS-23
 
-**After a rename the name field is empty** · state · this repository · **open**
+**After a rename the name field is empty** · state · this repository · **fixed**
 
 - **Seen:** The title changes to the new name and "Renamed." appears, but the field below is blank. Pressing Rename again answers "Enter a name".
 - **Why it matters:** It reads as if the name had been lost.
 - **Fix:** use:enhance resets the form after a success: pass update({ reset: false }). The sheet of TS-22 removes the case.
 - **Code:** ui/src/routes/(app)/history/[id]/+page.svelte:93-96
+- **Resolution:** Built as written.
 - **Screens:** [A ride: renamed](screens/ride-detail-renamed/README.md)
 
 ### TS-24
@@ -628,132 +673,145 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 ### TS-25
 
-**The buttons of the delete dialog do not belong together on a phone** · visual · this repository · **open**
+**The buttons of the delete dialog do not belong together on a phone** · visual · this repository · **fixed**
 
 - **Seen:** Delete is 62 px wide at the left; Cancel under it has the full width.
 - **Why it matters:** The action that was asked for looks like the lesser one, and the pair looks unfinished.
 - **Fix:** Give the form inside the footer class="contents", so that both buttons are laid out by the footer.
 - **Code:** ui/src/routes/(app)/history/[id]/+page.svelte:150-156
+- **Resolution:** Built as written.
 - **Screens:** [A ride: delete dialog](screens/ride-detail-delete/README.md) (phone-360-light, phone-390-dark, phone-390-light)
 
 ### TS-26
 
-**The summary and the charts give different figures for one ride** · content · this repository · **open**
+**The summary and the charts give different figures for one ride** · content · this repository · **fixed**
 
 - **Seen:** Average speed 25.6 km/h in the summary and 25.0 under the chart. Cadence 84 average and 94 at most against 82 and 93. Power 155 and 267 W against 151 and 264. In imperial 15.1 against 14.7 mph.
 - **Why it matters:** Riders compare these numbers, and nothing says that one leaves out the stops. A ride without stops agrees. DESIGN 11: one store defines a figure and screens never work it out again.
 - **Fix:** Take the averages and maxima in the chart’s sentence from the summary of the API. Keep the lowest value, which only the chart has. Label the speed "Average, moving".
 - **Code:** ui/src/lib/components/Chart.svelte:88-92 (summary computed from the drawn points)
+- **Resolution:** Built as written.
 - **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: 163 km and a 90-character name](screens/ride-detail-long/README.md), [A ride, imperial units](screens/ride-detail-imperial/README.md)
 
 ### TS-27
 
-**Start and end are marked in two ways** · consistency · this repository · **open**
+**Start and end are marked in two ways** · consistency · this repository · **fixed**
 
 - **Seen:** The drawn track says "Start: circle. End: square." and the map says "Start: filled dot. End: open dot." A rider meets the first during the ride and the second after it. The same page changes from one to the other when the tiles fail.
 - **Why it matters:** Two legends for one idea have to be read each time.
 - **Fix:** Use the circle and the square on the map as well, with one legend sentence.
 - **Code:** ui/src/lib/components/TrackMap.svelte:111; ui/src/lib/components/TrackLine.svelte:30-39
+- **Resolution:** Built as written.
 - **Screens:** [Ride, recording a route: page 2, the track](screens/ride-route-track/README.md), [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: the map tiles failed](screens/ride-detail-map-failed/README.md)
 
 ### TS-28
 
-**A new rider cannot start until they confirm a wheel size, even for a ride by GPS** · usability · this repository · **open**
+**A new rider cannot start until they confirm a wheel size, even for a ride by GPS** · usability · this repository · **deferred**
 
 - **Seen:** Start is grey and a link says "Set your wheel size first". Settings already has 2105 in the field, in millimetres, and the rider has to press Save to confirm it. Nothing says where to find the number. A Route ride without a wheel sensor takes its speed from GPS and never uses it.
 - **Why it matters:** The first ride needs a trip through Settings, for a value that the app has filled in.
 - **Fix:** Ask on the ride screen, only for Static: "Wheel 2105 mm (700×25C). Use this / Change", with a short list of common tyre sizes. Route starts at once. The contract says the opposite: "Start is refused until then" (profile.proto, above wheel_confirmed). Owner question: may a Route ride start without a confirmed wheel, and may the ride screen take the confirmation?
 - **Code:** ui/src/routes/(offline)/ride/+page.svelte:47, :235-240; ui/src/routes/(app)/settings/+page.svelte:74-92; proto/trackstand/v1/profile.proto:133
+- **Resolution:** Waits for the answer to question 4: Start stays refused until Settings has the wheel size.
 - **Screens:** [Ride, a new rider (no wheel size)](screens/ride-ready-new/README.md), [Settings](screens/settings/README.md)
 
 ### TS-29
 
-**Refused settings do not say which field is meant** · content · this repository · **open**
+**Refused settings do not say which field is meant** · content · this repository · **fixed**
 
 - **Seen:** The box above the card lists "Enter a whole number from 100 to 230" and "Each zone must start above the one before", without the name of a field. It stands outside the card it belongs to, between two sections.
 - **Why it matters:** There are ten number fields in a row. The person has to press the sentence to learn which one is meant.
 - **Fix:** Start each line with the field: "Maximum heart rate: a whole number from 100 to 230". Draw the summary inside its card, under the heading, one for each card (TS-10).
 - **Code:** ui/src/routes/(app)/settings/+page.svelte:76, :97, :143; ui/src/lib/slots/PrivacySection.svelte:28
+- **Resolution:** Built as written.
 - **Screens:** [Settings, values refused](screens/settings-refused/README.md), [Settings, wheel size out of range](screens/settings-err-wheel/README.md), [Settings, cues refused](screens/settings-err-cues/README.md), [Account, sharing privacy refused](screens/account-privacy-refused/README.md)
 
 ### TS-30
 
-**Sharing privacy is on Account, and its answer is off the screen** · state · this repository · **open**
+**Sharing privacy is on Account, and its answer is off the screen** · state · this repository · **fixed**
 
 - **Seen:** The distances that hide a rider’s home are at the end of Account, under Change password. Settings, which holds everything else about rides, does not mention them. After Save the page loads again at its top, and "Saved." or the reason why not is 923 px down: below a phone screen, and below a window of 1280 by 800 too.
 - **Why it matters:** It is the setting with the most at stake, in the place where fewest will look, and saving it seems to do nothing.
 - **Fix:** Submit in place, with the answers of the cards in TS-10, a stale one included. That is built in any case. Then move the card to Settings as "Sharing", and link to it from the privacy sentence on the ride screen. It was put on Account on purpose (commit fc87079, "design § 9"). Owner question: may Sharing privacy move from Account to Settings?
 - **Code:** ui/src/lib/slots/PrivacySection.svelte:17-28
+- **Resolution:** Built in place. Sharing privacy stays on Account, because question 5 has no answer.
 - **Screens:** [Account](screens/account/README.md), [Account, sharing privacy refused](screens/account-privacy-refused/README.md), [Account, sharing privacy saved](screens/account-privacy-saved/README.md) (desktop-1280-light, phone-390-dark, phone-390-light), [Account, sharing privacy changed on another device first](screens/account-privacy-err-stale/README.md) (desktop-1280-light, phone-390-dark, phone-390-light), [Account, sharing privacy saved during a ride: the recording has stopped](screens/account-err-ride/README.md)
 
 ### TS-31
 
-**Cue settings show intervals for cues that are off** · content · this repository · **open**
+**Cue settings show intervals for cues that are off** · content · this repository · **fixed**
 
 - **Seen:** Time is not ticked and "Time: every (minutes)" stands under it, ready to be filled. The sections are called Readout and "Readout says", and the zones need five numbers typed by hand or a button placed after them.
 - **Why it matters:** The page is 2,694 px long on a phone, and part of it does nothing.
 - **Fix:** Show an interval only while its cue is on, on the same line ("Every 10 minutes"). CSS alone can do it (:has(:checked)), so it works without JavaScript, and the action already keeps the interval of a cue that is off. Call the readout "Speak my figures". Put Set from maximum heart rate directly under that field.
 - **Code:** ui/src/routes/(app)/settings/+page.svelte:95-122, :141-190
+- **Resolution:** Built. An interval that was refused stays visible while its cue is off, because it still has to be corrected.
 - **Screens:** [Settings](screens/settings/README.md), [Settings, values refused](screens/settings-refused/README.md), [Settings, cues refused](screens/settings-err-cues/README.md)
 
 ### TS-32
 
-**The dashboard is edited as a list of buttons, without a view of it** · usability · this repository · **open**
+**The dashboard is edited as a list of buttons, without a view of it** · usability · this repository · **fixed**
 
 - **Seen:** Each tile is a card with six buttons: 1×1, 2×1, 2×2, Earlier, Later, Remove. Six tiles make 36 buttons and 1,843 px on a phone. The codes are not explained, and the layout can only be seen by saving and going back to the ride.
 - **Why it matters:** A rider has to work out a grid in their head from the words Earlier and Later.
 - **Fix:** Show the page as it will look at the top, with example figures, and select a tile there to size, move or remove it in one row of controls. Name the sizes Small, Wide and Large.
 - **Code:** ui/src/lib/ride/dashboard/DashboardEditor.svelte
+- **Resolution:** Built, with the hint "Select a tile to size, move or remove it."
 - **Screens:** [Edit dashboard, static rides](screens/dashboard-edit/README.md), [Edit dashboard, route rides with two pages](screens/dashboard-edit-route/README.md)
 
 ### TS-33
 
-**Nothing shows which dashboard is being edited** · consistency · this repository · **open**
+**Nothing shows which dashboard is being edited** · consistency · this repository · **fixed**
 
 - **Seen:** "Static rides" and "Route rides" are two underlined links that look the same. The current one is marked for screen readers only; to the eye it is one grey line under the title.
 - **Why it matters:** A rider can edit the wrong layout. DESIGN 1.2 and COMPONENTS 7: the chosen one of a set has a fill and a border.
 - **Fix:** The kit’s Tabs look for links: the current one filled and bordered, both 44 px high.
 - **Code:** ui/src/routes/(offline)/dashboard/edit/+page.svelte:92-95
+- **Resolution:** Built as written.
 - **Screens:** [Edit dashboard, static rides](screens/dashboard-edit/README.md), [Edit dashboard, route rides with two pages](screens/dashboard-edit-route/README.md), [Edit dashboard, settings changed on another device](screens/dashboard-edit-err-replaced/README.md)
 
 ### TS-34
 
-**A finished shared ride still reads as live** · content · this repository · **open**
+**A finished shared ride still reads as live** · content · this repository · **fixed**
 
 - **Seen:** Under "The ride has finished." the page keeps "shared while it is ridden", a card called Now with an age that goes on counting, and "Open dot: the rider, shown behind where they are."
 - **Why it matters:** A follower reads three live statements and one that ends them.
 - **Fix:** When finished: subtitle "Route ride, finished 10:12", card "Ride", no age. Under the map "Square: the last point shown. The rider may hide the start and the end." It must not say that the ride ended there: the end is cut off by the rider’s privacy distance, which can also be 0.
 - **Code:** ui/src/routes/share/+page.svelte:86-106
+- **Resolution:** Built with one more field of the API, GetSharedRideResponse.finished_at. An older API without it gives "finished" with no time.
 - **Screens:** [A shared ride, finished](screens/share-finished/README.md)
 
 ### TS-35
 
-**Live links cannot be told apart** · content · this repository · **open**
+**Live links cannot be told apart** · content · this repository · **fixed**
 
 - **Seen:** Five links read "Figures only, ends 10:21" five times, each with its own Revoke. The refusal says "it has 5 live links, or it has finished" and leaves the choice to the rider: the API names the reason (too_many_shares, ride_finished), and the app’s own route drops the name.
 - **Why it matters:** Who wants to stop one person has to stop them all, or guess.
 - **Fix:** Say when each was made ("Made 09:21, figures only") and offer Revoke all from two links up. /api/shares passes the name of the refusal on, and each of the two gets its own sentence. While a row of the list says "Revoking", the server still counts that link, and the refusal for too many links reads "A link is still being revoked. Try again when it is gone from the list." Without such a row, when the server counts more links than the phone lists (TS-103): "This ride has 5 live links, and this phone lists 4 of them. Revoke one of these to make a new one." It does not say that nobody can open the other one, because the page cannot know that.
 - **Code:** ui/src/lib/ride/ShareSheet.svelte:53, :146-152; ui/src/lib/ride/shares.ts:46 (409 is "refused"); ui/src/lib/server/json.ts:33-40 (answer)
+- **Resolution:** Built. A finished ride says "A link can’t be made for this ride: it has finished."
 - **Screens:** [Ride, five live links](screens/ride-share-err-limit/README.md), [Ride, a share link refused by the server](screens/ride-share-err-refused/README.md)
 
 ### TS-36
 
-**It says "Recording as riley" when nothing is recording** · content · this repository · **open**
+**It says "Recording as riley" when nothing is recording** · content · this repository · **fixed**
 
 - **Seen:** The line stands under the title Ride before the start, after the end, over an unfinished ride and after a failed start. During a ride it repeats the title: "Recording", "Recording as riley".
 - **Why it matters:** The word a rider looks for to know that the ride runs is on the screen when it does not.
 - **Fix:** Before the start: "Signed in as riley", or nothing. During the ride: no line.
 - **Code:** ui/src/routes/(offline)/ride/+page.svelte:167
+- **Resolution:** Built as written.
 - **Screens:** [Ride, before the start](screens/ride-ready/README.md), [Ride, before the start, sensors connected](screens/ride-ready-sensors/README.md), [Ride, a new rider (no wheel size)](screens/ride-ready-new/README.md), [Ride, just finished](screens/ride-finished/README.md), [Ride, one left unfinished](screens/ride-recovered/README.md), [Ride, Start while the phone’s storage refuses writes](screens/ride-err-start/README.md), [Ride, the phone’s storage fails during a recording](screens/ride-err-store-lost/README.md), [Ride, administrator](screens/ride-admin/README.md), [Ride, recording on a trainer: first screen](screens/ride-static/README.md)
 
 ### TS-37
 
-**Empty lists do not lead to a first ride** · state · this repository · **open**
+**Empty lists do not lead to a first ride** · state · this repository · **fixed**
 
 - **Seen:** History says "No rides yet. A ride you record is listed here once it is uploaded." and On this phone "No uploaded rides on this phone yet." Neither has a button. A new rider also reads "Every ride on this phone is uploaded.", with no ride there.
 - **Why it matters:** DESIGN 6: an empty state is one sentence and the action that fills it.
 - **Fix:** Add Start a ride to both. With no rides at all, On this phone needs one sentence and not two sections.
 - **Code:** ui/src/routes/(app)/history/+page.svelte:30-35; ui/src/routes/(offline)/rides/+page.svelte:194-237
+- **Resolution:** Built as written.
 - **Screens:** [History, a new rider](screens/history-empty/README.md), [On this phone, a new rider](screens/rides-empty/README.md)
 
 ### TS-52
@@ -1146,32 +1204,35 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 ### TS-39
 
-**Figures stand out of line when one of them wraps** · visual · this repository · **open**
+**Figures stand out of line when one of them wraps** · visual · this repository · **fixed**
 
 - **Seen:** At 390 px "142 avg, 158 max bpm" takes two lines, and "35.0 km/h" beside it moves down to the middle of the pair. At 360 px it happens in two rows.
 - **Why it matters:** The eye runs along a row of numbers that is not a row.
 - **Fix:** Align each pair to its top (content-start) and write the pair in two short lines on purpose: "142 bpm" and, muted, "158 max".
 - **Code:** ui/src/routes/(app)/history/[id]/+page.svelte:70
+- **Resolution:** Built as written.
 - **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md) (phone-360-light, phone-390-dark, phone-390-light, reflow-320-light), [A ride: the map tiles failed](screens/ride-detail-map-failed/README.md) (phone-360-light, phone-390-dark, phone-390-light)
 
 ### TS-40
 
-**The age on the shared page counts seconds in lower case** · content · this repository · **open**
+**The age on the shared page counts seconds in lower case** · content · this repository · **fixed**
 
 - **Seen:** "updated 1 seconds ago", "updated 79 seconds ago". It starts without a capital, unlike every other line of its kind.
 - **Why it matters:** Small, on the only page that people outside the app see.
 - **Fix:** "Updated just now" under ten seconds, then "Updated 40 seconds ago", then minutes.
 - **Code:** ui/src/routes/share/+page.svelte:105
+- **Resolution:** Built as written.
 - **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride, figures only](screens/share-figures/README.md), [A shared ride, no signal from the rider](screens/share-silent/README.md), [A shared ride, finished](screens/share-finished/README.md), [A shared ride, the viewer’s own connection drops](screens/share-err-viewer-offline/README.md)
 
 ### TS-41
 
-**"Finish the ride first." does not lead to the ride** · usability · this repository · **open**
+**"Finish the ride first." does not lead to the ride** · usability · this repository · **fixed**
 
 - **Seen:** A refused ride that is still open says so in its card, with no link.
 - **Why it matters:** The person has to find the ride screen in the menu.
 - **Fix:** Make it a link to /ride: "Finish this ride first".
 - **Code:** ui/src/routes/(offline)/rides/+page.svelte:210-211
+- **Resolution:** Built as written.
 - **Screens:** [On this phone, a refused ride still being recorded](screens/rides-err-open/README.md)
 
 ### TS-42
@@ -1197,23 +1258,25 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 
 ### TS-73
 
-**"Page 1 of 2" breaks over two lines between its buttons** · layout · this repository · **open**
+**"Page 1 of 2" breaks over two lines between its buttons** · layout · this repository · **fixed**
 
 - **Seen:** At 360 px the words are 69 px wide and take two lines, at 320 px three. At 390 px they fit on one.
 - **Why it matters:** The row jumps in height, and the number stands alone under the word.
 - **Fix:** "1 of 2", which never wraps, between two icon buttons named Previous page and Next page. It comes with the paging of TS-02.
 - **Code:** ui/src/lib/ride/dashboard/Dashboard.svelte:68-74
+- **Resolution:** Built, with "with example figures" beside the number of tiles. Turning pages waits for TS-02.
 - **Screens:** [Ride, recording a route: page 1](screens/ride-route/README.md) (phone-360-light), [Ride, recording a route with no sensor and location refused](screens/ride-missing/README.md) (phone-360-light)
 
 ### TS-74
 
-**The shared page says "Try again in a moment." and has no button for it** · state · this repository · **open**
+**The shared page says "Try again in a moment." and has no button for it** · state · this repository · **fixed**
 
 - **Seen:** When the server cannot be reached, a share link opens on a title and that sentence. The page does not try again by itself.
 - **Why it matters:** A follower has to know that the browser can reload. The kit gives the same case a Try again (KIT-03).
 - **Fix:** A Try again button that loads the page. "This link has ended" gets none, since trying again does not help there.
 - **Code:** ui/src/routes/share/+error.svelte:17
 - **Same cause as:** KIT-03
+- **Resolution:** Built. Try again is a link that looks like a button, so that it works without JavaScript.
 - **Screens:** [A shared ride while the API is unreachable](screens/share-err-unreachable/README.md)
 
 ### TS-91
@@ -1283,7 +1346,7 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 | [Edit dashboard, static rides](screens/dashboard-edit/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 1 | 2 | 0 |
 | [Edit dashboard, route rides with two pages](screens/dashboard-edit-route/README.md) | `/dashboard/edit?kind=route` | 8 | 0 | 0 | 2 | 0 |
 | [Edit dashboard, just saved](screens/dashboard-edit-saved/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 1 | 0 | 0 |
-| [On this phone](screens/rides/README.md) | `/rides` | 8 | 0 | 4 | 3 | 0 |
+| [On this phone](screens/rides/README.md) | `/rides` | 8 | 0 | 5 | 3 | 0 |
 | [On this phone, a new rider](screens/rides-empty/README.md) | `/rides` | 7 | 0 | 0 | 1 | 0 |
 | [On this phone, a ride the server refused](screens/rides-refused/README.md) | `/rides` | 8 | 0 | 2 | 3 | 0 |
 | [On this phone, delete dialog](screens/rides-delete/README.md) | `/rides` | 7 | 0 | 0 | 1 | 0 |
@@ -1304,7 +1367,7 @@ Not reached: a sign-out in another tab, the installed app beside a browser tab. 
 | [A ride: renamed](screens/ride-detail-renamed/README.md) | `/history/[id]` | 7 | 0 | 0 | 2 | 0 |
 | [A ride: delete dialog](screens/ride-detail-delete/README.md) | `/history/[id]` | 7 | 0 | 0 | 2 | 0 |
 | [A ride that does not exist](screens/ride-detail-missing/README.md) | `/history/[id]` | 7 | 0 | 1 | 0 | 0 |
-| [Settings](screens/settings/README.md) | `/settings` | 9 | 0 | 5 | 4 | 0 |
+| [Settings](screens/settings/README.md) | `/settings` | 9 | 0 | 6 | 4 | 0 |
 | [Settings, a section saved](screens/settings-saved/README.md) | `/settings` | 7 | 0 | 1 | 0 | 0 |
 | [Settings, values refused](screens/settings-refused/README.md) | `/settings` | 7 | 0 | 2 | 3 | 0 |
 | [Account, sharing privacy refused](screens/account-privacy-refused/README.md) | `/account` | 7 | 0 | 1 | 3 | 0 |

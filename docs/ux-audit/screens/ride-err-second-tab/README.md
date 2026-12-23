@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| critical | [TS-104](../../README.md#ts-104) A second tab offers to finish a ride that the first one still records, and the server then refuses the rest | open |
+| critical | [TS-104](../../README.md#ts-104) A second tab offers to finish a ride that the first one still records, and the server then refuses the rest | fixed |
 
 ## Screenshots
 

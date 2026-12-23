@@ -160,6 +160,8 @@ type SharedRide struct {
 	StartedAt    time.Time
 	// Finished: the server knows the ride finished (FinishRide or EndLive).
 	Finished bool
+	// FinishedAt is the ride's end, or when the server learned of the finish until FinishRide tells it; zero before.
+	FinishedAt time.Time
 	// ChunkLimit bounds the chunks the track is drawn from: chunk_count once finished.
 	ChunkLimit uint32
 	// Snapshot is nil before the first PublishLive.
@@ -173,13 +175,13 @@ func SharedRideByTokenTx(ctx context.Context, tx *sql.Tx, tokenHash []byte, now 
 	var r SharedRide
 	var kind, status string
 	var started, expires int64
-	var revoked, known, chunkCount sql.NullInt64
+	var revoked, known, ended, chunkCount sql.NullInt64
 	// The rider's name is the kit's username: the kit's users table has no display name.
 	err := tx.QueryRowContext(ctx, `SELECT r.id, r.user_id, u.username, s.with_location, s.expires_at, s.revoked_at,
-			r.kind, r.started_at, r.status, r.finish_known_at, r.chunk_count
+			r.kind, r.started_at, r.status, r.finish_known_at, r.ended_at, r.chunk_count
 		FROM shares s JOIN rides r ON r.id = s.ride_id JOIN users u ON u.id = r.user_id
 		WHERE s.token_hash = ?`, tokenHash).
-		Scan(&r.RideID, &r.OwnerID, &r.RiderName, &r.WithLocation, &expires, &revoked, &kind, &started, &status, &known, &chunkCount)
+		Scan(&r.RideID, &r.OwnerID, &r.RiderName, &r.WithLocation, &expires, &revoked, &kind, &started, &status, &known, &ended, &chunkCount)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SharedRide{}, ErrShareNotFound
 	}
@@ -195,6 +197,11 @@ func SharedRideByTokenTx(ctx context.Context, tx *sql.Tx, tokenHash []byte, now 
 	}
 	r.StartedAt = time.Unix(started, 0)
 	r.Finished = status == statusFinished || known.Valid
+	if ended.Valid {
+		r.FinishedAt = time.Unix(ended.Int64, 0)
+	} else if known.Valid {
+		r.FinishedAt = time.Unix(known.Int64, 0)
+	}
 	r.ChunkLimit = 1<<32 - 1
 	if chunkCount.Valid {
 		r.ChunkLimit = uint32(chunkCount.Int64)

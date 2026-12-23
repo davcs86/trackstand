@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider } from './ride';
+import { fakeSensors, makeRider, newRider, finishRide } from './ride';
 import { sharedRouteRide } from './share';
 
 // Sharing a ride in progress (design § 9): the sheet on the ride screen mints a link shown once and revokes it through
@@ -15,6 +15,7 @@ test.use({ extraHTTPHeaders: HEADERS });
 const rider = newRider();
 const FAKES = { wheelRevsPerS: 4, cadence: 90, hr: 140, power: 200 };
 const LINK = /^https?:\/\/[^/]+\/share\?t=([A-Za-z0-9_-]{43})$/;
+const UPDATED = /^Updated (just now|\d+ seconds ago|\d+ minutes? ago)$/;
 const TILES = 'https://tile.openstreetmap.org/**';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
@@ -63,6 +64,8 @@ const attributes = (page: Page) =>
 	page.evaluate(() => Array.from(document.querySelectorAll('*')).flatMap((el) => Array.from(el.attributes, (a) => a.value)).join('\n'));
 
 const shareButton = (page: Page) => page.getByRole('button', { name: 'Share this ride', exact: true });
+const createLink = (page: Page) => page.getByRole('button', { name: 'Create link', exact: true });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'Share this ride' });
 
 test('a link minted on the ride screen shows the ride to a signed-out viewer, and a revoke made offline ends it once sent', async ({
 	browser
@@ -77,12 +80,13 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
 
-	// Offline the action is disabled, with its sentence.
+	// Offline the sheet offers no link, with its sentence.
+	await shareButton(page).click();
 	await context.setOffline(true);
-	await expect(shareButton(page)).toBeDisabled();
+	await expect(createLink(page)).toHaveCount(0);
 	await expect(page.getByText('Sharing needs the phone online.')).toBeVisible();
 	await context.setOffline(false);
-	await expect(shareButton(page)).toBeEnabled();
+	await expect(createLink(page)).toBeEnabled();
 
 	// The sheet says what a viewer will see, with and without location.
 	await expect(page.getByText(`your name, ${rider.username}, and the figures. No track and no position.`)).toBeVisible();
@@ -90,7 +94,7 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	const privacy = page.locator('[data-share-privacy]');
 	await expect(privacy).toContainText('trails you by the end distance');
 	await expect(privacy).toContainText("The map's tile provider learns the viewer's address and roughly where the ride is.");
-	await shareButton(page).click();
+	await createLink(page).click();
 
 	// The link, shown once.
 	const shown = page.locator('[data-share-link]');
@@ -102,7 +106,8 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	await page.getByRole('button', { name: 'Done', exact: true }).click();
 	await expect(shown).toHaveCount(0);
-	await expect(page.getByText(/^With location, ends \d\d:\d\d$/)).toBeVisible();
+	await expect(sheet(page)).toHaveCount(0);
+	await expect(page.getByText('1 live link', { exact: true })).toBeVisible();
 	expect(await deviceDump(page)).not.toContain(token);
 
 	// A second, signed-out context follows the ride from the snapshots the ride screen posts.
@@ -112,7 +117,7 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	const res = await watch.goto(new URL(link).pathname + new URL(link).search);
 	expect(res?.status()).toBe(200);
 	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}'s ride` })).toBeVisible();
-	await expect(watch.getByText(/^updated \d+ seconds ago$/)).toBeVisible({ timeout: 15_000 });
+	await expect(watch.getByText(UPDATED)).toBeVisible({ timeout: 15_000 });
 	await expect(watch.getByText(/^140 bpm$/)).toBeVisible({ timeout: 15_000 });
 	await expect(watch.getByText(/^90 rpm$/)).toBeVisible();
 	await expect(watch.getByText(/^200 W$/)).toBeVisible();
@@ -120,6 +125,8 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);
 
 	// Revoked offline: queued, said so, and the link still answers until it is sent.
+	await shareButton(page).click();
+	await expect(sheet(page).getByText(/^Made \d\d:\d\d, with location$/)).toBeVisible();
 	await context.setOffline(true);
 	await page.getByRole('button', { name: 'Revoke', exact: true }).click();
 	await expect(page.getByText("Will be revoked when you're back online")).toBeVisible();
@@ -127,7 +134,7 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await context.setOffline(false);
 	await expect.poll(async () => (await viewer.request.get(`/share?t=${token}`)).status(), { timeout: 30_000 }).toBe(404);
 	await expect(page.getByText("Will be revoked when you're back online")).toHaveCount(0);
-	await expect(page.getByText(/^With location, ends/)).toHaveCount(0);
+	await expect(page.getByText(/with location$/)).toHaveCount(0);
 	// The page that was open follows: its next refresh gets the 404.
 	await expect(watch.getByRole('heading', { level: 1, name: 'This link has ended' })).toBeVisible({ timeout: 15_000 });
 
@@ -150,16 +157,21 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	}
 
 	// Finishing tells the server at once: a live link shows the ride has finished.
-	await shareButton(page).click();
+	await createLink(page).click();
 	const second = LINK.exec((await shown.textContent())!)![1];
 	await page.getByRole('button', { name: 'Done', exact: true }).click();
 	await watch.goto(`/share?t=${second}`);
-	await expect(watch.getByText(/^updated \d+ seconds ago$/)).toBeVisible();
+	await expect(watch.getByText(UPDATED)).toBeVisible();
 	await expect(watch.getByText('The ride has finished.')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await finishRide(page);
 	await expect(page.getByRole('heading', { level: 1, name: 'Ride' })).toBeVisible();
 	// The viewer's own refresh picks it up.
 	await expect(watch.getByText('The ride has finished.')).toBeVisible({ timeout: 15_000 });
+	// Nothing on the page still reads as live.
+	await expect(watch.getByText(/^Route ride, finished \d\d:\d\d$/)).toBeVisible();
+	await expect(watch.getByRole('heading', { level: 2, name: 'Ride', exact: true })).toBeVisible();
+	await expect(watch.getByText(UPDATED)).toHaveCount(0);
+	await expect(watch.getByText('shared while it is ridden')).toHaveCount(0);
 
 	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
 	await viewer.close();
@@ -194,7 +206,9 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	await expect(map).toBeVisible();
 	await expect(watch.getByRole('img', { name: 'Track of the ride, north up' })).toHaveCount(0);
 	// One run of the track and one mark, the rider, on its last point: the start is hidden, so it has no mark.
-	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(2);
+	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(1);
+	await expect(map.locator('.leaflet-marker-pane .track-end')).toHaveCount(1);
+	await expect(watch.getByText('Square: the rider, shown behind where they are.')).toBeVisible();
 	await expect(map.getByRole('link', { name: 'OpenStreetMap contributors' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
 	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
 	await expect.poll(() => seen.length).toBeGreaterThan(0);
@@ -206,7 +220,8 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	// The 5 s refresh redraws the track on the same map: it is not built again.
 	await map.evaluate((el) => ((el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept = 'yes'));
 	await watch.waitForResponse((r) => r.url().startsWith(`${origin}/share?t=`) && !r.request().isNavigationRequest(), { timeout: 10_000 });
-	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(2);
+	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(1);
+	await expect(map.locator('.leaflet-marker-pane .track-end')).toHaveCount(1);
 	expect(await map.evaluate((el) => (el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept)).toBe('yes');
 
 	// With JavaScript the page is never reloaded whole (the 15 s refresh is for pages without it): 20 s, one navigation.
@@ -242,7 +257,7 @@ test('without JavaScript the page renders the figures and the drawn track, and r
 	await expect(watch.locator('head meta[http-equiv="refresh"]')).toHaveAttribute('content', '15');
 	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}'s ride` })).toBeVisible();
 	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
-	await expect(watch.getByText(/^updated \d+ seconds ago$/)).toBeVisible();
+	await expect(watch.getByText(UPDATED)).toBeVisible();
 	await expect(watch.getByRole('img', { name: 'Track of the ride, north up' })).toBeVisible();
 	// The meta refresh loads the page again after 15 s, with no script.
 	const again = await watch.waitForResponse((r) => r.url().startsWith(`${origin}/share?t=`) && r.request().isNavigationRequest(), { timeout: 20_000 });
@@ -251,6 +266,17 @@ test('without JavaScript the page renders the figures and the drawn track, and r
 	expect(seen).toHaveLength(0);
 	await viewer.close();
 });
+
+/** Rewrites what the page's own refresh is answered. */
+const answers = (watch: Page, rewrite: (view: Record<string, unknown>) => Record<string, unknown>) =>
+	watch.route(
+		(url) => url.pathname === '/share',
+		async (route) => {
+			if (route.request().isNavigationRequest()) return route.fallback();
+			const res = await route.fetch();
+			return route.fulfill({ response: res, json: rewrite((await res.json()) as Record<string, unknown>) });
+		}
+	);
 
 test('30 s without a snapshot, the viewer says since when there has been no signal', async ({ browser, page }) => {
 	await signIn(page, rider);
@@ -262,23 +288,97 @@ test('30 s without a snapshot, the viewer says since when there has been no sign
 	// The viewer's clock runs 2 minutes fast: ages are measured on the server's clock, so it fakes no "No signal".
 	await watch.clock.install({ time: Date.now() + 120_000 });
 	await watch.goto(`/share?t=${token}`);
-	const updated = watch.getByText(/^updated \d+ seconds ago$/);
-	await expect(updated).toBeVisible();
-	expect(Number(/\d+/.exec((await updated.textContent())!)![0])).toBeLessThan(20);
+	await expect(watch.getByText(/^Updated (just now|1\d seconds ago)$/)).toBeVisible();
 	// Without location there is no track and no map.
 	await expect(watch.getByRole('heading', { name: 'Track' })).toHaveCount(0);
 	await expect(watch.getByText(/^No signal from the rider/)).toHaveCount(0);
-	// 31 s pass for the viewer while its refreshes get no answer (they would bring the server's real clock back).
-	await watch.route(
-		(url) => url.pathname === '/share',
-		(route) => (route.request().isNavigationRequest() ? route.fallback() : route.abort('internetdisconnected'))
-	);
-	await watch.clock.fastForward(31_000);
+	// 31 s pass on the server while the rider sends nothing: its answers go on, and the figures in them get old.
+	await answers(watch, (view) => ({ ...view, renderedAt: (view.renderedAt as number) + 31_000 }));
+	await watch.clock.fastForward(5_000);
 	const since = watch.getByText(/^No signal from the rider since \d\d:\d\d$/);
 	await expect(since).toBeVisible();
 	// The snapshot's time, in the viewer's zone (UTC here); the server keeps it to the second.
 	const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 	expect([hhmm(publishedAt - 2000), hhmm(publishedAt)]).toContain((await since.textContent())!.slice(-5));
+	await viewer.close();
+});
+
+test("a viewer who loses the connection is told so, not that the rider went quiet", async ({ browser, page }) => {
+	await signIn(page, rider);
+	const { token } = await sharedRouteRide(page.request, false);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+
+	const viewer = await viewerContext(browser);
+	const watch = await viewer.newPage();
+	await watch.clock.install();
+	await watch.goto(`/share?t=${token}`);
+	await expect(watch.getByText(UPDATED)).toBeVisible();
+	const quiet = watch.getByText(/^No signal from the rider/);
+	const offline = watch.getByText(/^You are offline\. These figures are from \d\d:\d\d\.$/);
+	const unreachable = watch.getByText(/^These figures are from \d\d:\d\d\. The page could not be refreshed and tries again\.$/);
+
+	await viewer.setOffline(true);
+	await expect(offline).toBeVisible();
+	await watch.clock.fastForward(40_000);
+	await expect(watch.getByText(/^Updated 4\d seconds ago$/)).toBeVisible();
+	await expect(offline).toBeVisible();
+	await expect(quiet).toHaveCount(0);
+	await watch.clock.fastForward(60_000);
+	await expect(watch.getByText('Updated 1 minute ago')).toBeVisible();
+	await viewer.setOffline(false);
+	await expect(offline).toHaveCount(0);
+
+	// Online, and the server does not answer: said from the second time on, and it goes on trying.
+	let refused = 0;
+	const own = (url: URL) => url.pathname === '/share';
+	await watch.route(own, (route) => {
+		refused++;
+		return route.abort('connectionrefused');
+	});
+	await watch.clock.runFor(5_000);
+	await expect.poll(() => refused).toBe(1);
+	await expect(unreachable).toHaveCount(0);
+	await watch.clock.runFor(30_000);
+	await expect(unreachable).toBeVisible();
+	await expect(quiet).toHaveCount(0);
+	expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);
+	await watch.unroute(own);
+	await watch.clock.runFor(5_000);
+	await expect(unreachable).toHaveCount(0);
+	await viewer.close();
+});
+
+test("a link that can't be shown right now has Try again; one that has ended has none", async ({ browser, page }) => {
+	await signIn(page, rider);
+	const { token } = await sharedRouteRide(page.request, false);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+
+	const viewer = await viewerContext(browser);
+	const watch = await viewer.newPage();
+	const tryAgain = watch.getByRole('link', { name: 'Try again', exact: true });
+	await watch.goto('/share?t=short');
+	await expect(watch.getByRole('heading', { level: 1, name: 'This link has ended' })).toBeVisible();
+	await expect(tryAgain).toHaveCount(0);
+
+	await watch.goto(`/share?t=${token}`);
+	await expect(watch.getByText(UPDATED)).toBeVisible();
+	// The refresh's 404 loads the page again, and that load fails as when the server cannot be reached.
+	await watch.route(
+		(url) => url.pathname.startsWith('/share'),
+		async (route) => {
+			if (route.request().isNavigationRequest()) return route.fallback();
+			const url = new URL(route.request().url());
+			if (!url.pathname.endsWith('__data.json')) return route.fulfill({ status: 404, json: { message: 'no' } });
+			url.searchParams.set('t', 'short');
+			const ended = await route.fetch({ url: url.href });
+			return route.fulfill({ response: ended, body: (await ended.text()).replaceAll('404', '503') });
+		}
+	);
+	await expect(watch.getByRole('heading', { level: 1, name: "The ride can't be shown right now" })).toBeVisible({ timeout: 15_000 });
+	expect(await attributes(watch)).not.toContain(token);
+	await watch.unrouteAll();
+	await tryAgain.click();
+	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}'s ride` })).toBeVisible();
 	await viewer.close();
 });
 

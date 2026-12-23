@@ -13,6 +13,8 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
+**Progress.** First round of fixes, on kit 1.5.4: what the app can fix without the next kit. The pictures after the fixes are taken once, after the kit upgrade, because that changes every screen again; until then each finding says what was built. No question below is answered, so each one was handled as it says there.
+
 **Questions for the owner** (each says what happens without an answer)
 
 - **1a.** The code cites a design document (§ 1 to 9) that is not in this repository. May it be added under docs/? Recommended: yes. Without an answer it stays unknown what it fixes.

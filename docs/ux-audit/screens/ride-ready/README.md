@@ -17,7 +17,7 @@
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | open |
 | major | [TS-38](../../README.md#ts-38) The app’s own navigation entries have no icon | open |
 | major | [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation | open |
-| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | open |
+| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | fixed |
 | minor | [TS-86](../../README.md#ts-86) Two styles of label for one kind of group | open |
 | minor | [TS-90](../../README.md#ts-90) On a phone no tab is marked as the current one | open |
 

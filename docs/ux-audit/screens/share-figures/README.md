@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | open |
+| polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
 
 ## Screenshots
 

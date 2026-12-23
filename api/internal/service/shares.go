@@ -110,6 +110,7 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 		Status: apiv1.RideStatus_RIDE_STATUS_RECORDING, WithLocation: ride.WithLocation}
 	if ride.Finished {
 		res.Status = apiv1.RideStatus_RIDE_STATUS_FINISHED
+		res.FinishedAt = timestamppb.New(ride.FinishedAt)
 	}
 	if ride.Snapshot != nil {
 		res.Snapshot = proto.Clone(ride.Snapshot).(*apiv1.Snapshot)

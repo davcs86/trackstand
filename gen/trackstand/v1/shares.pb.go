@@ -565,7 +565,9 @@ type GetSharedRideResponse struct {
 	SnapshotAt   *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=snapshot_at,json=snapshotAt,proto3" json:"snapshot_at,omitempty"`
 	WithLocation bool                   `protobuf:"varint,7,opt,name=with_location,json=withLocation,proto3" json:"with_location,omitempty"`
 	// The visible stretch only: the hidden start and end never leave the server. Empty without location.
-	Track         []*TrackPoint `protobuf:"bytes,8,rep,name=track,proto3" json:"track,omitempty"`
+	Track []*TrackPoint `protobuf:"bytes,8,rep,name=track,proto3" json:"track,omitempty"`
+	// Unset while the ride is ridden: its end once FinishRide has told it, before that when the server learned of it.
+	FinishedAt    *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -656,6 +658,13 @@ func (x *GetSharedRideResponse) GetTrack() []*TrackPoint {
 	return nil
 }
 
+func (x *GetSharedRideResponse) GetFinishedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FinishedAt
+	}
+	return nil
+}
+
 var File_trackstand_v1_shares_proto protoreflect.FileDescriptor
 
 const file_trackstand_v1_shares_proto_rawDesc = "" +
@@ -704,7 +713,7 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\aride_id\x18\x01 \x01(\tB \xbaH\x1d\xc8\x01\x01r\x182\x16^[A-Za-z0-9_-]{22,64}$R\x06rideId\"\x11\n" +
 	"\x0fEndLiveResponse\"K\n" +
 	"\x14GetSharedRideRequest\x123\n" +
-	"\x05token\x18\x01 \x01(\tB\x1d\xbaH\x1a\xc8\x01\x01r\x152\x13^[A-Za-z0-9_-]{43}$R\x05token\"\x99\x03\n" +
+	"\x05token\x18\x01 \x01(\tB\x1d\xbaH\x1a\xc8\x01\x01r\x152\x13^[A-Za-z0-9_-]{43}$R\x05token\"\xd6\x03\n" +
 	"\x15GetSharedRideResponse\x12\x1d\n" +
 	"\n" +
 	"rider_name\x18\x01 \x01(\tR\triderName\x12+\n" +
@@ -716,7 +725,9 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\vsnapshot_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"snapshotAt\x12#\n" +
 	"\rwith_location\x18\a \x01(\bR\fwithLocation\x12/\n" +
-	"\x05track\x18\b \x03(\v2\x19.trackstand.v1.TrackPointR\x05trackB>Z<github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1b\x06proto3"
+	"\x05track\x18\b \x03(\v2\x19.trackstand.v1.TrackPointR\x05track\x12;\n" +
+	"\vfinished_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"finishedAtB>Z<github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1b\x06proto3"
 
 var (
 	file_trackstand_v1_shares_proto_rawDescOnce sync.Once
@@ -759,11 +770,12 @@ var file_trackstand_v1_shares_proto_depIdxs = []int32{
 	0,  // 6: trackstand.v1.GetSharedRideResponse.snapshot:type_name -> trackstand.v1.Snapshot
 	12, // 7: trackstand.v1.GetSharedRideResponse.snapshot_at:type_name -> google.protobuf.Timestamp
 	15, // 8: trackstand.v1.GetSharedRideResponse.track:type_name -> trackstand.v1.TrackPoint
-	9,  // [9:9] is the sub-list for method output_type
-	9,  // [9:9] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	12, // 9: trackstand.v1.GetSharedRideResponse.finished_at:type_name -> google.protobuf.Timestamp
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_trackstand_v1_shares_proto_init() }

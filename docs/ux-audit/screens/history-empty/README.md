@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride | open |
+| minor | [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride | fixed |
 | minor | [TS-52](../../README.md#ts-52) The sync status sits on top of the page’s own button | open |
 | minor | [TS-82](../../README.md#ts-82) Page titles sit at different heights | open |
 

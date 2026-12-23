@@ -4,7 +4,7 @@ import { get, writable } from 'svelte/store';
 import { CueRulesSchema, type CueRules } from '../src/lib/gen/trackstand/v1/profile_pb';
 import { RideSummarySchema, SampleSchema } from '../src/lib/gen/trackstand/v1/rides_pb';
 import { createCueRunner } from '../src/lib/ride/cue-runner';
-import type { LiveFigures, RecorderState } from '../src/lib/ride/recorder';
+import type { LiveFigures, Pause, RecorderState } from '../src/lib/ride/recorder';
 import { FakeSensor, type ScriptStep } from '../src/lib/ride/sensors/fake';
 import type { Sensor, SensorKind } from '../src/lib/ride/sensors/sensor';
 
@@ -26,12 +26,14 @@ function rig(cueRules: CueRules | undefined = rules({ timeOn: true, sensorOn: tr
 	let tones = 0;
 	const state = writable<RecorderState>('idle');
 	const figs = writable<LiveFigures>(figures(0));
+	const paused = writable<Pause | undefined>(undefined);
 	const list = writable<Sensor[]>([]);
 	const scripts = new Map<string, ScriptStep[]>();
 	const runner = createCueRunner({
 		now: () => clock,
 		state,
 		figures: figs,
+		paused,
 		sensors: list,
 		rules: () => cueRules,
 		context: () => ({ units: 'metric', zoneFloors: [] }),
@@ -56,6 +58,7 @@ function rig(cueRules: CueRules | undefined = rules({ timeOn: true, sensorOn: tr
 		said,
 		state,
 		figs,
+		paused,
 		sensor,
 		script: (id: string) => scripts.get(id)!,
 		cancels: () => cancels,
@@ -74,6 +77,25 @@ test('Start: "Ride started" is spoken inside the call, and the tone is primed th
 	t.runner.begin('Ride started');
 	expect(t.said).toEqual(['Ride started']);
 	expect(t.primed()).toBe(1);
+});
+
+test('a ride that did not start: said after "Ride started", nothing is followed any more, and mute still holds', async () => {
+	const t = rig();
+	t.runner.begin('Ride started');
+	t.runner.fail('Ride not started');
+	await t.settle();
+	expect(t.said).toEqual(['Ride started', 'Ride not started']);
+	t.state.set('recording');
+	t.tick(0);
+	t.tick(1);
+	await t.settle();
+	expect(t.said).toHaveLength(2);
+
+	t.runner.setMuted(true);
+	t.runner.begin('Ride started');
+	t.runner.fail('Ride not started');
+	await t.settle();
+	expect(t.said).toHaveLength(2);
 });
 
 test('figures are evaluated while recording only: not before, not while paused', async () => {
@@ -202,4 +224,22 @@ test('no rules kept yet: nothing is evaluated, nothing breaks', () => {
 	t.state.set('recording');
 	t.tick(5);
 	expect(t.said).toEqual([]);
+});
+
+test('a rider moving in a pause made by hand hears it once a pause, whatever rules are on, unless cues are muted', () => {
+	const t = rig(rules({}));
+	t.runner.begin();
+	const pause = (since: number, moving: boolean) => t.paused.set({ auto: false, since, moving });
+	t.state.set('paused');
+	pause(1, false);
+	expect(t.said).toEqual([]);
+	pause(1, true);
+	expect(t.said).toEqual(['You are moving. Resume?']);
+	pause(1, false);
+	pause(1, true);
+	expect(t.said).toHaveLength(1);
+	t.paused.set(undefined);
+	t.runner.setMuted(true);
+	pause(2, true);
+	expect(t.said).toHaveLength(1);
 });

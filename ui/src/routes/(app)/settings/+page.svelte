@@ -1,38 +1,36 @@
 <script lang="ts">
-	import { Alert, Button, Card, Checkbox, Field, FormErrorSummary, Input, PageHeader, RadioGroup } from '@hom3lab/tenant-kit-ui';
+	import { Button, Checkbox, Field, Input, PageHeader, RadioGroup } from '@hom3lab/tenant-kit-ui';
+	import { tick } from 'svelte';
 	import { appName } from '../../../lib/app.js';
+	import { put, type CardAnswer } from '../../../lib/ride/card-form.svelte.js';
 	import { READOUT_METRICS } from '../../../lib/ride/cue-form.js';
+	import CueInterval from '../../../lib/ride/CueInterval.svelte';
 	import { ZONES } from '../../../lib/ride/profile-form.js';
+	import SettingsCard from '../../../lib/ride/SettingsCard.svelte';
 
-	// Settings (design § 3): units, wheel, heart rate, auto-pause and the cue section, each its own form and action. Plain
-	// form posts, so they work without JavaScript; the page then shows what the API holds.
+	// Settings (design § 3): units, wheel, heart rate, auto-pause and the cue section, each its own form and action, sent
+	// in place. Without JavaScript they are plain posts; the page then shows what the API holds.
 	let { data, form } = $props();
 
 	// The answer of the section's own action, else nothing: another section's refusal is not shown here.
-	const mine = (section: string) => (form?.section === section ? form : undefined);
-	const errorsOf = (section: string): Record<string, string> => mine(section)?.errors ?? {};
-	// A refused form shows what was typed; otherwise what is stored.
-	const typedOf = (section: string) => mine(section)?.values as Record<string, string | string[]> | undefined;
-	const on = (section: string, field: string, stored: boolean) => {
-		const typed = typedOf(section);
-		return typed ? typed[field] !== undefined : stored;
-	};
-	const value = (section: string, field: string, stored: number) => {
-		const typed = typedOf(section);
-		return typed && typeof typed[field] === 'string' ? (typed[field] as string) : String(stored);
-	};
-	const metric = (m: string) => {
-		const typed = typedOf('cues');
-		return typed ? (typed.readout_metric as string[] | undefined)?.includes(m) === true : (data.cues.readoutMetrics as string[]).includes(m);
-	};
-	const unitWord = $derived(data.units === 'imperial' ? 'miles' : 'kilometres');
-	const summary = (section: string, fields: string[]) =>
-		fields.flatMap((field) => {
-			const message = errorsOf(section)[field];
-			return message ? [{ field, message }] : [];
-		});
-	const floorFields = ZONES.map((z) => `zone_floor_${z}`);
-	const floorStored = (z: number) => data.zoneFloors[z - 1];
+	const mine = (section: string) => (form?.section === section ? (form as CardAnswer) : undefined);
+	// Derived, so that the choice is set again only when the stored one changes, not with every load.
+	const units = $derived(data.units);
+	const unitWord = $derived(units === 'imperial' ? 'miles' : 'kilometres');
+	const said = (typed: CardAnswer['values'], m: string) =>
+		typed ? typed.readout_metric?.includes(m) === true : (data.cues.readoutMetrics as string[]).includes(m);
+
+	/** The converted distance is shown after a change of units, but not over an interval typed and not saved. */
+	function keepDistance() {
+		const field = document.getElementById('distance_every');
+		if (!(field instanceof HTMLInputElement)) return;
+		const typed = field.value;
+		const unsaved = typed !== String(data.cues.distanceEvery);
+		return async () => {
+			await tick();
+			if (unsaved) put(field, typed);
+		};
+	}
 </script>
 
 <svelte:head><title>Settings · {appName}</title></svelte:head>
@@ -40,150 +38,117 @@
 <PageHeader title="Settings" />
 
 <div class="grid gap-4 xl:mx-auto xl:w-[448px]">
-	{#if form?.saved}
-		<Alert.Root><Alert.Description>Saved.</Alert.Description></Alert.Root>
-	{/if}
-	{#if form?.refused}
-		<Alert.Root variant="destructive"><Alert.Description>{form.refused}</Alert.Description></Alert.Root>
-	{/if}
-	{#if form?.stale}
-		<Alert.Root variant="destructive"><Alert.Description>{form.stale}</Alert.Description></Alert.Root>
-	{/if}
-	
-	<!-- The key restarts the forms when the stored settings change, so a stale save shows the new values. -->
-	{#key data.version}
-		<form method="POST" action="?/units" novalidate class="grid gap-4">
-			<input type="hidden" name="version" value={data.version} />
-			<Card.Root>
-				<Card.Header>
-					<Card.Title level={2}>Units</Card.Title>
-					<Card.Description>Changing them converts the distance cue's interval, rounded to a whole number.</Card.Description>
-				</Card.Header>
-				<Card.Content>
-					<RadioGroup.Root name="units" legend="Distances and speeds in" value={data.units}>
-						<RadioGroup.Item value="metric">Metric</RadioGroup.Item>
-						<RadioGroup.Item value="imperial">Imperial</RadioGroup.Item>
-					</RadioGroup.Root>
-				</Card.Content>
-				<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-					<Button type="submit">Save</Button>
-				</Card.Footer>
-			</Card.Root>
-		</form>
+	<SettingsCard
+		section="units"
+		title="Units"
+		description="Changing them converts the distance cue's interval, rounded to a whole number."
+		version={data.version}
+		form={mine('units')}
+		around={keepDistance}
+	>
+		<RadioGroup.Root name="units" legend="Distances and speeds in" value={units}>
+			<RadioGroup.Item value="metric">Metric</RadioGroup.Item>
+			<RadioGroup.Item value="imperial">Imperial</RadioGroup.Item>
+		</RadioGroup.Root>
+	</SettingsCard>
 
-		<form method="POST" action="?/wheel" novalidate class="grid gap-4">
-			<input type="hidden" name="version" value={data.version} />
-			<FormErrorSummary errors={summary('wheel', ['wheel_mm'])} title="Check the fields with a message." />
-			<Card.Root>
-				<Card.Header>
-					<Card.Title level={2}>Wheel</Card.Title>
-					<Card.Description>The rolling circumference of your wheel with its tyre. Saving it confirms it: a ride cannot start before.</Card.Description>
-				</Card.Header>
-				<Card.Content>
-					<Field id="wheel_mm" label="Wheel size (mm)" error={errorsOf('wheel').wheel_mm}>
-						{#snippet children(control)}
-							<Input {...control} name="wheel_mm" inputmode="numeric" autocomplete="off" value={value('wheel', 'wheel_mm', data.wheelMm)} />
-						{/snippet}
-					</Field>
-				</Card.Content>
-				<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-					<Button type="submit">Save</Button>
-				</Card.Footer>
-			</Card.Root>
-		</form>
+	<SettingsCard
+		section="wheel"
+		title="Wheel"
+		description="The rolling circumference of your wheel with its tyre. Saving it confirms it: a ride cannot start before."
+		version={data.version}
+		form={mine('wheel')}
+		fields={{ wheel_mm: 'Wheel size' }}
+	>
+		{#snippet children(card, errors)}
+			<Field id="wheel_mm" label="Wheel size (mm)" error={errors.wheel_mm}>
+				{#snippet children(control)}
+					<Input {...control} name="wheel_mm" inputmode="numeric" autocomplete="off" value={card.value('wheel_mm', data.wheelMm)} />
+				{/snippet}
+			</Field>
+		{/snippet}
+	</SettingsCard>
 
-		<form method="POST" action="?/heart" novalidate class="grid gap-4">
-			<input type="hidden" name="version" value={data.version} />
-			<FormErrorSummary errors={summary('heart', ['max_hr', ...floorFields])} title="Check the fields with a message." />
-			<Card.Root>
-				<Card.Header>
-					<Card.Title level={2}>Heart rate</Card.Title>
-					<Card.Description>Each zone starts at its floor, in beats per minute, and the floors rise.</Card.Description>
-				</Card.Header>
-				<Card.Content class="flex flex-col gap-3.5">
-					<Field id="max_hr" label="Maximum heart rate (bpm)" error={errorsOf('heart').max_hr}>
-						{#snippet children(control)}
-							<Input {...control} name="max_hr" inputmode="numeric" autocomplete="off" value={value('heart', 'max_hr', data.maxHr)} />
-						{/snippet}
-					</Field>
-					{#each ZONES as z (z)}
-						<Field id="zone_floor_{z}" label="Zone {z} starts at (bpm)" error={errorsOf('heart')[`zone_floor_${z}`]}>
-							{#snippet children(control)}
-								<Input {...control} name="zone_floor_{z}" inputmode="numeric" autocomplete="off" value={value('heart', `zone_floor_${z}`, floorStored(z))} />
-							{/snippet}
-						</Field>
-					{/each}
-					<Button type="submit" name="intent" value="fill" variant="outline">Set from maximum heart rate</Button>
-				</Card.Content>
-				<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-					<Button type="submit">Save</Button>
-				</Card.Footer>
-			</Card.Root>
-		</form>
+	<SettingsCard
+		section="heart"
+		title="Heart rate"
+		description="Each zone starts at its floor, in beats per minute, and the floors rise."
+		version={data.version}
+		form={mine('heart')}
+		fields={{ max_hr: 'Maximum heart rate', ...Object.fromEntries(ZONES.map((z) => [`zone_floor_${z}`, `Zone ${z}`])) }}
+	>
+		{#snippet children(card, errors)}
+			<!-- Enter presses a form's first submit button, so Save comes first too; it is rendered, as Safari asks. -->
+			<button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Save</button>
+			<Field id="max_hr" label="Maximum heart rate (bpm)" error={errors.max_hr}>
+				{#snippet children(control)}
+					<Input {...control} name="max_hr" inputmode="numeric" autocomplete="off" value={card.value('max_hr', data.maxHr)} />
+				{/snippet}
+			</Field>
+			<Button type="submit" name="intent" value="fill" variant="outline">Set from maximum heart rate</Button>
+			{#each ZONES as z (z)}
+				<Field id="zone_floor_{z}" label="Zone {z} starts at (bpm)" error={errors[`zone_floor_${z}`]}>
+					{#snippet children(control)}
+						<Input {...control} name="zone_floor_{z}" inputmode="numeric" autocomplete="off" value={card.value(`zone_floor_${z}`, data.zoneFloors[z - 1])} />
+					{/snippet}
+				</Field>
+			{/each}
+		{/snippet}
+	</SettingsCard>
 
-		<form method="POST" action="?/autopause" novalidate class="grid gap-4">
-			<input type="hidden" name="version" value={data.version} />
-			<Card.Root>
-				<Card.Header>
-					<Card.Title level={2}>Auto-pause</Card.Title>
-				</Card.Header>
-				<Card.Content>
-					<Checkbox name="auto_pause" checked={data.autoPause}>Pause automatically when stopped</Checkbox>
-				</Card.Content>
-				<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-					<Button type="submit">Save</Button>
-				</Card.Footer>
-			</Card.Root>
-		</form>
-	{/key}
+	<SettingsCard section="autopause" title="Auto-pause" version={data.version} form={mine('autopause')}>
+		{#snippet children(card)}
+			<Checkbox name="auto_pause" checked={card.checked('auto_pause', data.autoPause)}>Pause automatically when stopped</Checkbox>
+		{/snippet}
+	</SettingsCard>
 
-	{#key data.version}
-		<form method="POST" action="?/cues" novalidate class="grid gap-4">
-			<input type="hidden" name="version" value={data.version} />
-			<FormErrorSummary errors={summary('cues', ['distance_every', 'time_every_min', 'readout_every_min', 'readout_metric'])} title="Check the fields with a message." />
-			<Card.Root>
-				<Card.Header>
-					<Card.Title level={2}>Spoken cues</Card.Title>
-					<Card.Description>Each cue is said in the phone's own voice while you ride. They state facts only.</Card.Description>
-				</Card.Header>
-				<Card.Content class="flex flex-col gap-3.5">
-					<Checkbox name="distance_on" checked={on('cues', 'distance_on', data.cues.distanceOn)}>Distance</Checkbox>
-					<Field id="distance_every" label="Distance: every ({unitWord})" error={errorsOf('cues').distance_every}>
-						{#snippet children(control)}
-							<Input {...control} name="distance_every" inputmode="numeric" autocomplete="off" value={value('cues', 'distance_every', data.cues.distanceEvery)} />
-						{/snippet}
-					</Field>
-
-					<Checkbox name="time_on" checked={on('cues', 'time_on', data.cues.timeOn)}>Time</Checkbox>
-					<Field id="time_every_min" label="Time: every (minutes)" error={errorsOf('cues').time_every_min}>
-						{#snippet children(control)}
-							<Input {...control} name="time_every_min" inputmode="numeric" autocomplete="off" value={value('cues', 'time_every_min', data.cues.timeEveryMin)} />
-						{/snippet}
-					</Field>
-
-					<Checkbox name="zone_on" checked={on('cues', 'zone_on', data.cues.zoneOn)}>Heart-rate zone changes</Checkbox>
-					<Checkbox name="sensor_on" checked={on('cues', 'sensor_on', data.cues.sensorOn)}>A sensor lost or back</Checkbox>
-
-					<Checkbox name="readout_on" checked={on('cues', 'readout_on', data.cues.readoutOn)}>Readout</Checkbox>
-					<Field id="readout_every_min" label="Readout: every (minutes)" error={errorsOf('cues').readout_every_min}>
-						{#snippet children(control)}
-							<Input {...control} name="readout_every_min" inputmode="numeric" autocomplete="off" value={value('cues', 'readout_every_min', data.cues.readoutEveryMin)} />
-						{/snippet}
-					</Field>
-					<fieldset class="grid gap-1" aria-describedby={errorsOf('cues').readout_metric ? 'readout_metric-error' : undefined}>
-						<legend class="text-(length:--font-size-secondary-sm) text-muted-foreground">Readout says</legend>
-						{#each READOUT_METRICS as m (m.value)}
-							<Checkbox name="readout_metric" value={m.value} checked={metric(m.value)}>{m.label}</Checkbox>
-						{/each}
-						{#if errorsOf('cues').readout_metric}
-							<p id="readout_metric-error" class="text-(length:--font-size-meta) font-semibold text-destructive">{errorsOf('cues').readout_metric}</p>
-						{/if}
-					</fieldset>
-				</Card.Content>
-				<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-					<Button type="submit">Save</Button>
-				</Card.Footer>
-			</Card.Root>
-		</form>
-	{/key}
+	<SettingsCard
+		section="cues"
+		title="Spoken cues"
+		description="Each cue is said in the phone's own voice while you ride. They state facts only."
+		version={data.version}
+		form={mine('cues')}
+		fields={{ distance_every: 'Distance', time_every_min: 'Time', readout_every_min: 'Speak my figures', readout_metric: 'My figures' }}
+	>
+		{#snippet children(card, errors)}
+			<CueInterval
+				name="distance_on"
+				label="Distance"
+				checked={card.checked('distance_on', data.cues.distanceOn)}
+				field="distance_every"
+				value={card.value('distance_every', data.cues.distanceEvery)}
+				unit={unitWord}
+				error={errors.distance_every}
+			/>
+			<CueInterval
+				name="time_on"
+				label="Time"
+				checked={card.checked('time_on', data.cues.timeOn)}
+				field="time_every_min"
+				value={card.value('time_every_min', data.cues.timeEveryMin)}
+				unit="minutes"
+				error={errors.time_every_min}
+			/>
+			<Checkbox name="zone_on" checked={card.checked('zone_on', data.cues.zoneOn)}>Heart-rate zone changes</Checkbox>
+			<Checkbox name="sensor_on" checked={card.checked('sensor_on', data.cues.sensorOn)}>A sensor lost or back</Checkbox>
+			<CueInterval
+				name="readout_on"
+				label="Speak my figures"
+				checked={card.checked('readout_on', data.cues.readoutOn)}
+				field="readout_every_min"
+				value={card.value('readout_every_min', data.cues.readoutEveryMin)}
+				unit="minutes"
+				error={errors.readout_every_min}
+			/>
+			<fieldset class="grid gap-1" aria-describedby={errors.readout_metric ? 'readout_metric-error' : undefined}>
+				<legend class="text-(length:--font-size-secondary-sm) text-muted-foreground">My figures</legend>
+				{#each READOUT_METRICS as m (m.value)}
+					<Checkbox name="readout_metric" value={m.value} checked={said(card.typed, m.value)}>{m.label}</Checkbox>
+				{/each}
+				{#if errors.readout_metric}
+					<p id="readout_metric-error" class="text-(length:--font-size-meta) font-semibold text-destructive">{errors.readout_metric}</p>
+				{/if}
+			</fieldset>
+		{/snippet}
+	</SettingsCard>
 </div>

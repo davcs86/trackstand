@@ -1312,7 +1312,8 @@
     "share-err-viewer-offline": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-02",
@@ -1427,7 +1428,8 @@
     "ride-paused-moving": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-05",
@@ -1446,7 +1448,8 @@
     "ride-static-bare": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "open",
+   "resolution": "Built: the finished ride is shown. Open: \"Add a sensor\", which waits for sensor support in the app."
   },
   {
    "id": "TS-06",
@@ -1476,7 +1479,8 @@
     ]
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-07",
@@ -1545,7 +1549,8 @@
    "same_as": [
     "KIT-23"
    ],
-   "status": "open"
+   "status": "open",
+   "resolution": "Tried and taken back: the kit’s own generated tests ask for the present first page (KIT-23)."
   },
   {
    "id": "TS-09",
@@ -1586,7 +1591,8 @@
     "settings-err-ride": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. An answer that comes late moves nobody to another page and overwrites nothing typed since. A failure that is not a refusal still uses the kit’s present words (TS-12)."
   },
   {
    "id": "TS-11",
@@ -1603,7 +1609,8 @@
     "dashboard-edit-err-storage": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. A figure also shrinks until it stands on one line, in the editor and on the ride screen."
   },
   {
    "id": "TS-12",
@@ -1637,7 +1644,8 @@
     "share-err-viewer-offline": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. The sentence for a server that cannot be reached comes after two failed refreshes in a row; a phone without a connection is told at once."
   },
   {
    "id": "TS-14",
@@ -1757,7 +1765,8 @@
     "ride-share-copied": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "open",
+   "resolution": "Built: sharing in a sheet, and the link stays there until Done. Open: the place in the menu, which waits for TS-02."
   },
   {
    "id": "TS-16",
@@ -1774,7 +1783,8 @@
     "sync-err-sign-in": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-17",
@@ -1790,7 +1800,8 @@
     "ride-err-store-lost": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-18",
@@ -1814,7 +1825,8 @@
     "ride-detail-static": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as question 6 says without an answer: History stays in UTC and says so."
   },
   {
    "id": "TS-19",
@@ -1834,7 +1846,8 @@
     "history": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-20",
@@ -1877,7 +1890,8 @@
     "history-deleted": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-22",
@@ -1898,7 +1912,8 @@
     "ride-detail-renamed": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-23",
@@ -1914,7 +1929,8 @@
     "ride-detail-renamed": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-24",
@@ -1950,7 +1966,8 @@
     ]
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-26",
@@ -1968,7 +1985,8 @@
     "ride-detail-imperial": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-27",
@@ -1986,7 +2004,8 @@
     "ride-detail-map-failed": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-28",
@@ -2003,7 +2022,8 @@
     "settings": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "deferred",
+   "resolution": "Waits for the answer to question 4: Start stays refused until Settings has the wheel size."
   },
   {
    "id": "TS-29",
@@ -2022,7 +2042,8 @@
     "account-privacy-refused": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-30",
@@ -2050,7 +2071,8 @@
     "account-err-ride": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built in place. Sharing privacy stays on Account, because question 5 has no answer."
   },
   {
    "id": "TS-31",
@@ -2068,7 +2090,8 @@
     "settings-err-cues": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. An interval that was refused stays visible while its cue is off, because it still has to be corrected."
   },
   {
    "id": "TS-32",
@@ -2085,7 +2108,8 @@
     "dashboard-edit-route": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built, with the hint \"Select a tile to size, move or remove it.\""
   },
   {
    "id": "TS-33",
@@ -2103,7 +2127,8 @@
     "dashboard-edit-err-replaced": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-34",
@@ -2119,7 +2144,8 @@
     "share-finished": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built with one more field of the API, GetSharedRideResponse.finished_at. An older API without it gives \"finished\" with no time."
   },
   {
    "id": "TS-35",
@@ -2136,7 +2162,8 @@
     "ride-share-err-refused": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. A finished ride says \"A link can’t be made for this ride: it has finished.\""
   },
   {
    "id": "TS-36",
@@ -2160,7 +2187,8 @@
     "ride-static": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-37",
@@ -2177,7 +2205,8 @@
     "rides-empty": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-38",
@@ -2255,7 +2284,8 @@
     ]
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-40",
@@ -2275,7 +2305,8 @@
     "share-err-viewer-offline": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-41",
@@ -2291,7 +2322,8 @@
     "rides-err-open": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written."
   },
   {
    "id": "TS-42",
@@ -2939,7 +2971,8 @@
    "same_as": [
     "KIT-57"
    ],
-   "status": "open"
+   "status": "open",
+   "resolution": "Built: the browser asks before the page is left, and the ride says from when to when nothing was recorded. Open: \"Update ready\" during a ride (KIT-57, KIT-75). /ride still asks after a page load, because question 2 has no answer."
   },
   {
    "id": "TS-68",
@@ -2955,7 +2988,8 @@
     "sign-out-err-ride": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. The question also covers a finished ride that nothing would send. If the phone’s storage does not say within 3 s whether a ride is open, Sign out ends the session, deletes nothing, and what stays opens only after the rider has signed in again. For a ride that cannot be read, the sentence is split into title and description."
   },
   {
    "id": "TS-69",
@@ -2972,7 +3006,8 @@
     "share-silent": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "deferred",
+   "resolution": "Waits for the answer to question 3: followers read \"No signal from the rider\", as before."
   },
   {
    "id": "TS-70",
@@ -2989,7 +3024,8 @@
     "ride-paused-moving": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built, with the cue spoken once per pause. The band moves the buttons down until the ride screen has its fixed bar (TS-02)."
   },
   {
    "id": "TS-71",
@@ -3047,7 +3083,8 @@
     ]
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built, with \"with example figures\" beside the number of tiles. Turning pages waits for TS-02."
   },
   {
    "id": "TS-74",
@@ -3065,7 +3102,8 @@
    "same_as": [
     "KIT-03"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. Try again is a link that looks like a button, so that it works without JavaScript."
   },
   {
    "id": "TS-75",
@@ -3793,7 +3831,42 @@
     "ride-err-second-tab": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written, but the lock is the rider’s, not one ride’s: a phone records one ride at a time. A browser without Web Locks has no guard. Send again and Delete on On this phone take the same lock."
+  },
+  {
+   "id": "TS-105",
+   "severity": "major",
+   "category": "usability",
+   "owner": "tenant",
+   "title": "Enter in a heart-rate field overwrites the zones that were typed",
+   "evidence": "Found in the review of the first fixes, not in a picture. \"Set from maximum heart rate\" is the first submit button of its form, so Enter in any field presses it. With 141 typed for zone 3, Enter put 133 back, and nothing was saved.",
+   "why": "Enter is how a keyboard and many phone keyboards send a form. Here it throws the typing away.",
+   "fix": "Enter saves the card, with and without JavaScript.",
+   "code": "ui/src/routes/(app)/settings/+page.svelte",
+   "where": {
+    "settings": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written."
+  },
+  {
+   "id": "TS-106",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A finished ride can stay on the phone with no way to send or delete it",
+   "evidence": "Found in the review of the first fixes; the state was made by hand. Send again discards the waiting parts and queues them again in two writes. A tab that closes in between leaves \"On this phone only · Finished\" with no button, the header says \"Synced\", and Sign out deletes the ride without a question.",
+   "why": "The ride is lost although the phone still has it.",
+   "fix": "Send again queues first and discards after. A finished ride that nothing would send gets Send again and Delete from this phone, and Sign out asks about it.",
+   "code": "ui/src/lib/ride/chunks.ts (resend, isStranded); ui/src/lib/ride/sign-out.ts",
+   "where": {
+    "rides": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written."
   }
  ]
 }

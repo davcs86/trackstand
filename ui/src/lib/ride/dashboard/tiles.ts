@@ -37,9 +37,9 @@ export const TILE_KINDS: { kind: TileKind; name: string }[] = [
 export const tileName = (kind: TileKind): string => TILE_KINDS.find((k) => k.kind === kind)?.name ?? 'Tile';
 
 export const TILE_SIZES: { size: TileSize; name: string }[] = [
-	{ size: TileSize.TILE_SIZE_1X1, name: '1×1' },
-	{ size: TileSize.TILE_SIZE_2X1, name: '2×1' },
-	{ size: TileSize.TILE_SIZE_2X2, name: '2×2' }
+	{ size: TileSize.TILE_SIZE_1X1, name: 'Small' },
+	{ size: TileSize.TILE_SIZE_2X1, name: 'Wide' },
+	{ size: TileSize.TILE_SIZE_2X2, name: 'Large' }
 ];
 
 export type SensorRow = { name: string; state: 'connected' | 'connecting' | 'lost' };
@@ -52,6 +52,8 @@ export type TileContext = {
 	/** Wall-clock epoch milliseconds, for the clock tile. */
 	nowMs: number;
 	sensors: SensorRow[];
+	/** The ride is paused: nothing is recorded, so a reading shows a dash. The ride's own figures stay. */
+	paused?: boolean;
 };
 
 export type TileShown =
@@ -110,12 +112,15 @@ function zoneWords(floors: number[], hr: number): string {
 	return z === 0 ? 'Below zone 1' : `Zone ${z}`;
 }
 
+const READINGS = new Set([TileKind.SPEED, TileKind.HEART_RATE, TileKind.HR_ZONE, TileKind.CADENCE, TileKind.POWER, TileKind.POWER_3S]);
+
 const hadSpeed = (samples: readonly Sample[]) => samples.some((x) => x.speed != null);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function tileShown(kind: TileKind, ctx: TileContext): TileShown {
 	const { figures, units } = ctx;
+	if (ctx.paused && READINGS.has(kind)) return value(DASH);
 	const s = figures.sample;
 	const sum = figures.summary;
 	// Speed and distance come from the wheel sensor, or on a route ride from GPS when there is none.

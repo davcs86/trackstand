@@ -12,13 +12,13 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | open |
+| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | fixed |
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | open |
-| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | open |
-| minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | open |
-| minor | [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride | open |
-| minor | [TS-27](../../README.md#ts-27) Start and end are marked in two ways | open |
-| polish | [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps | open |
+| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | fixed |
+| minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | fixed |
+| minor | [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride | fixed |
+| minor | [TS-27](../../README.md#ts-27) Start and end are marked in two ways | fixed |
+| polish | [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps | fixed |
 
 ## Screenshots
 
