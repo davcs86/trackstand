@@ -8,6 +8,7 @@ import { origin, ownAddress, signIn } from './env';
 import {
 	fakeSensors,
 	finishedRides,
+	finishRide,
 	keepShare,
 	makeRider,
 	methodOf,
@@ -51,7 +52,7 @@ async function openRide(page: Page, who = rider) {
 	await expect(status(page, 'Synced')).toBeVisible();
 	await page.goto('/ride');
 	await expect(heading(page, 'Ride')).toBeVisible();
-	await expect(page.getByText(`Recording as ${who.username}`)).toBeVisible();
+	await expect(page.getByText(`Signed in as ${who.username}`)).toBeVisible();
 }
 
 test('the production build leaves the test fakes out; the e2e build has them', async () => {
@@ -132,7 +133,7 @@ test('a ride recorded offline goes on after a reload, and reaches the server exa
 	await page.getByRole('button', { name: 'Resume', exact: true }).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await seconds(page, 30);
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await finishRide(page);
 	await expect(page.getByText(SAVED)).toBeVisible();
 
 	const held = await onDevice(page);
@@ -178,7 +179,7 @@ test('a refused FinishRide shows "Not uploaded", and "Send again" uploads the ri
 	await start(page).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await seconds(page, 65);
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await finishRide(page);
 	await expect(page.getByText(SAVED)).toBeVisible();
 	// The first chunk's entry is lost (discarded on another screen, say): FinishRide names a chunk the server lacks.
 	await page.evaluate(async () => {
@@ -225,7 +226,7 @@ test('"Delete from this phone" asks first, then removes the ride, its entries an
 	await context.setOffline(true);
 	await start(page).click();
 	await seconds(page, 3);
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await finishRide(page);
 	await expect(page.getByText(SAVED)).toBeVisible();
 	const rideId = (await onDevice(page)).rides.find((r) => r.state === 'finished')!.id;
 	await keepShare(page, { id: 'share-of-deleted', rideId, withLocation: true, expiresAt: Date.now() + 3600_000 });
@@ -325,8 +326,7 @@ for (const theme of ['light', 'dark'] as const) {
 				await expect(heading(page, 'Recording')).toBeVisible();
 				await expect(page.getByText(/^\d+\.\d km\/h$/)).toBeVisible();
 				await axe(`Ride, recording, at ${width} px`);
-				await page.getByRole('button', { name: 'Finish', exact: true }).click();
-				await expect(page.getByText(SAVED)).toBeVisible();
+				await finishRide(page);
 				await axe(`Ride, finished, at ${width} px`);
 				await page.goto('/rides');
 				await expect(heading(page, 'On this phone')).toBeVisible();

@@ -6,7 +6,7 @@
 	import TrackMap from '../../../../lib/components/TrackMap.svelte';
 	import { RideKind } from '../../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { kindWord, whenUtc } from '../../../../lib/ride/history.js';
-	import { formatDistance, formatDuration, formatSpeed } from '../../../../lib/ride/units.js';
+	import RideFigures from '../../../../lib/ride/RideFigures.svelte';
 
 	let { data, form } = $props();
 
@@ -19,20 +19,6 @@
 	// Display units: km/h or mph, from the metres per second the charts carry.
 	const speedUnit = $derived(units === 'imperial' ? 'mph' : 'km/h');
 	const toDisplay = (v: number) => (units === 'imperial' ? (v * 3600) / 1609.344 : v * 3.6);
-
-	const figures = $derived.by(() => {
-		const s = data.summary;
-		if (!s) return [];
-		const rows: [string, string][] = [];
-		if (s.hasDistance) rows.push(['Distance', formatDistance(s.distanceM, units)]);
-		rows.push(['Time', formatDuration(s.elapsedS)], ['Moving time', formatDuration(s.movingS)]);
-		if (s.hasDistance) rows.push(['Average speed', formatSpeed(s.avgSpeed, units)], ['Top speed', formatSpeed(s.maxSpeed, units)]);
-		if (s.hasHr) rows.push(['Heart rate', `${s.avgHr} avg, ${s.maxHr} max bpm`]);
-		if (s.hasCadence) rows.push(['Cadence', `${s.avgCadence} avg, ${s.maxCadence} max rpm`]);
-		if (s.hasPower) rows.push(['Power', `${s.avgPower} avg, ${s.maxPower} max W`], ['Energy', `${Math.round(s.energyKj)} kJ`]);
-		if (s.hasAscent) rows.push(['Ascent', units === 'imperial' ? `${Math.round(s.ascentM * 3.28084)} ft` : `${Math.round(s.ascentM)} m`]);
-		return rows;
-	});
 
 	// A chart is drawn only for a metric the ride has.
 	const charts = $derived(
@@ -65,14 +51,7 @@
 			<Card.Root tier="summary">
 				<Card.Header><Card.Title level={2}>Summary</Card.Title></Card.Header>
 				<Card.Content>
-					<dl class="grid grid-cols-2 gap-3">
-						{#each figures as [label, value] (label)}
-							<div class="grid gap-1">
-								<dt class="text-(length:--font-size-secondary-sm) text-muted-foreground">{label}</dt>
-								<dd class="font-(--heading-weight) tabular-nums">{value}</dd>
-							</div>
-						{/each}
-					</dl>
+					<RideFigures summary={data.summary} {units} />
 				</Card.Content>
 			</Card.Root>
 		{/if}

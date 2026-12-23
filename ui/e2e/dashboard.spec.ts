@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, SAVED, seconds, status, upload, workerActive } from './ride';
+import { fakeSensors, makeRider, newRider, SAVED, seconds, status, upload, workerActive, finishRide } from './ride';
 import { viewport, WIDTHS } from './views';
 
 // The ride dashboard and "Edit dashboard" (design § 8): the defaults per ride kind, every edit by a button, a save
@@ -218,8 +218,7 @@ test('the ride screen shows the dashboard: missing sources named, pages by butto
 	await page.mouse.up();
 	await expect(dashboard.getByText('Page 1 of 2')).toBeVisible();
 	await expect(mute).toBeVisible();
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
-	await expect(page.getByText(SAVED)).toBeVisible();
+	await finishRide(page);
 });
 
 for (const theme of ['light', 'dark'] as const) {

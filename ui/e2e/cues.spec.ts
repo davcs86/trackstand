@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { ownAddress, signIn } from './env';
-import { makeRider, newRider, openForm, seconds, workerActive, status, type Rider } from './ride';
+import { makeRider, newRider, openForm, seconds, workerActive, status, type Rider, finishRide } from './ride';
 
 // The cue settings (design § 3, § 5) and the ride screen's spoken cues: "Ride started" on the Start tap, a cue while
 // riding, the mute switch, and the cues ending with the ride.
@@ -120,7 +120,7 @@ test('Start speaks "Ride started"; a cue is spoken while riding; mute silences t
 	await workerActive(page);
 	await expect(status(page, 'Synced')).toBeVisible();
 	await page.reload();
-	await expect(page.getByText(`Recording as ${rider.username}`)).toBeVisible();
+	await expect(page.getByText(`Signed in as ${rider.username}`)).toBeVisible();
 	const mute = page.getByRole('button', { name: 'Mute cues', exact: true });
 	await expect(mute).toHaveAttribute('aria-pressed', 'false');
 
@@ -141,8 +141,7 @@ test('Start speaks "Ride started"; a cue is spoken while riding; mute silences t
 	// The minute missed while muted is not said afterwards; the next one is.
 	expect(await spoken(page)).toEqual(['Ride started', '1 minute.', '3 minutes.']);
 
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
-	await expect(page.getByText("Saved on this phone. It will be sent when you're back online.")).toBeVisible();
+	await finishRide(page);
 	await seconds(page, 70);
 	expect(await spoken(page)).toHaveLength(3);
 });
@@ -164,5 +163,5 @@ test('after a reload, Resume speaks "Ride resumed" inside the tap and the cues g
 	await page.getByRole('button', { name: 'Resume', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
 	expect(await spoken(page)).toEqual(['Ride resumed']);
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await finishRide(page);
 });

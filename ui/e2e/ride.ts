@@ -118,6 +118,15 @@ export async function workerActive(page: Page) {
 /** The header's sync status, by the words it shows. */
 export const status = (page: Page, words: string | RegExp) => page.getByRole('link', { name: words });
 
+/** Finishes the ride on /ride: Finish, then the question's own Finish. */
+export async function finishRide(page: Page) {
+	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	const ask = page.getByRole('alertdialog', { name: 'Finish this ride?' });
+	await ask.getByRole('button', { name: 'Finish', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Start a new ride', exact: true })).toBeVisible();
+	await expect(page.getByText(/^(Uploaded$|Saved on this phone\. It will be sent when you're back online\.)/)).toBeVisible();
+}
+
 /** Moves the page's fake clock (page.clock.install) a second at a time, so the recorder ticks once each. */
 export async function seconds(page: Page, n: number) {
 	for (let i = 0; i < n; i++) await page.clock.runFor(1000);

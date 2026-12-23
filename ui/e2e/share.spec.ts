@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider } from './ride';
+import { fakeSensors, makeRider, newRider, finishRide } from './ride';
 import { sharedRouteRide } from './share';
 
 // Sharing a ride in progress (design § 9): the sheet on the ride screen mints a link shown once and revokes it through
@@ -156,7 +156,7 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await watch.goto(`/share?t=${second}`);
 	await expect(watch.getByText(/^updated \d+ seconds ago$/)).toBeVisible();
 	await expect(watch.getByText('The ride has finished.')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await finishRide(page);
 	await expect(page.getByRole('heading', { level: 1, name: 'Ride' })).toBeVisible();
 	// The viewer's own refresh picks it up.
 	await expect(watch.getByText('The ride has finished.')).toBeVisible({ timeout: 15_000 });

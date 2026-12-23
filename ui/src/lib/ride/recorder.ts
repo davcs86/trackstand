@@ -57,6 +57,9 @@ export type Pause = { auto: boolean; since: number; moving: boolean };
 /** Epoch ms from the last sample before a page load to the Resume after it: time that counts, distance that does not. */
 export type Missed = { from: number; to: number };
 
+/** When recording stopped because the store refused (epoch ms), and whether this device had no room left. */
+export type Lost = { at: number; full: boolean };
+
 /** Another tab records a ride, or finished this one: the page shows an older state of this phone than the store holds. */
 export class RideTaken extends Error {}
 
@@ -92,6 +95,8 @@ export interface Recorder {
 	check(): Promise<void>;
 	state: Readable<RecorderState>;
 	figures: Readable<LiveFigures>;
+	/** Set while the state is 'store_lost'. */
+	lost: Readable<Lost | undefined>;
 	/** Set while the state is 'paused'. */
 	paused: Readable<Pause | undefined>;
 	/** The open ride's newest stretch without a page to record it. */
@@ -111,6 +116,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	const figures = writable<LiveFigures>(emptyFigures());
 	const missed = writable<Missed | undefined>(undefined);
 	const paused = writable<Pause | undefined>(undefined);
+	const lost = writable<Lost | undefined>(undefined);
 
 	let ride: RideRow | undefined;
 	let settings: RideSettings = deps.settings;
@@ -150,6 +156,8 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	function lose(e: unknown): void {
 		if (current() === 'store_lost') return;
 		stopAll();
+		const cause = e instanceof OfflineError ? e.cause : undefined;
+		lost.set({ at: deps.now(), full: cause instanceof DOMException && cause.name === 'QuotaExceededError' });
 		state.set('store_lost');
 		deps.lock.release();
 		if (!(e instanceof OfflineError)) console.error('ride recorder: write failed', e);
@@ -343,6 +351,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		figures: { subscribe: figures.subscribe },
 		missed: { subscribe: missed.subscribe },
 		paused: { subscribe: paused.subscribe },
+		lost: { subscribe: lost.subscribe },
 
 		async start(kind, name) {
 			if (busy || !closed()) throw new Error(`cannot start while ${busy ?? current()}`);

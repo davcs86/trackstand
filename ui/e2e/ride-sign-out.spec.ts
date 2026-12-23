@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, onDevice, status, workerActive, type Rider } from './ride';
+import { fakeSensors, finishRide, makeRider, newRider, onDevice, status, workerActive, type Rider } from './ride';
 
 // Sign out while a ride is not finished: it asks, and deletes no ride the rider can still finish.
 test.describe.configure({ mode: 'serial' });
@@ -50,7 +50,7 @@ test('a ride open on this page: Sign out asks to finish it first, and leads to i
 	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
 
 	// Finished: signs out, and the phone's copy goes with it, as before.
-	await button(page, 'Finish').click();
+	await finishRide(page);
 	await expect(heading(page, 'Ride')).toBeVisible();
 	await expect(status(page, 'Synced')).toBeVisible({ timeout: 15_000 });
 	await signOutButton(page).click();

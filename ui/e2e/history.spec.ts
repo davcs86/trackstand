@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishedRides, makeRider, newRider, onDevice, seedRide, seconds, status, workerActive, type SeedSample } from './ride';
+import { fakeSensors, finishedRides, makeRider, newRider, onDevice, seedRide, seconds, status, workerActive, type SeedSample, finishRide } from './ride';
 import { viewport, WIDTHS } from './views';
 
 // Ride history (design § 6, § 7): server-rendered under (app), at /history because (offline)/rides holds /rides.
@@ -273,7 +273,7 @@ test('a ride recorded offline appears exactly once in history, with JavaScript a
 	await context.setOffline(true);
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await seconds(page, 65);
-	await page.getByRole('button', { name: 'Finish', exact: true }).click();
+	await finishRide(page);
 	await expect(page.getByText("Saved on this phone. It will be sent when you're back online.")).toBeVisible();
 	const rideId = (await onDevice(page)).rides[0].id;
 	await context.setOffline(false);

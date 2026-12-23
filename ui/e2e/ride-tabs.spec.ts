@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, onDevice, refuseCreateRide, status, workerActive } from './ride';
+import { fakeSensors, finishRide, makeRider, newRider, onDevice, refuseCreateRide, status, workerActive } from './ride';
 
 // Two tabs of one browser and one ride: only the tab that records it may finish it, until that tab lets go.
 test.describe.configure({ mode: 'serial' });
@@ -76,7 +76,7 @@ test('a second tab offers nothing while the first one records or pauses, and the
 	const third = await context.newPage();
 	await openRide(third);
 	await offersNothing(third);
-	await button(second, 'Finish').click();
+	await finishRide(second);
 	await expect(heading(second, 'Ride')).toBeVisible();
 	await expect(button(third, 'Start')).toBeEnabled();
 	expect(await lockName(third)).toBe(0);
