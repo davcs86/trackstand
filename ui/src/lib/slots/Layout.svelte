@@ -8,8 +8,8 @@
 	import { unfinishedRide, type Unfinished } from '../ride/sign-out.js';
 
 	// The shell around every signed-in page (routes/(app)), drawn by the kit's layout. It is handed the app's name, the
-	// navigation (the kit's entries, then lib/nav.ts), the kit's pages a data-drawer link opens in a sheet (the app's own
-	// are added here), and the signed-in user, and, once the page runs, the outbox's sync: its status and the sign-out that keeps unsent
+	// navigation (the kit's entries, then lib/nav.ts), the kit's pages a data-drawer link opens in a sheet, and the
+	// signed-in user, and, once the page runs, the outbox's sync: its status and the sign-out that keeps unsent
 	// changes. The (offline) pages draw it too, with no drawer and no roles. This default draws the kit's AppShell;
 	// draw the app's own here instead.
 	let {
@@ -27,6 +27,7 @@
 		children: Snippet;
 	} = $props();
 
+	// The app's own pages that open in a sheet, after the kit's.
 	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
 	const sheets = $derived(drawer && { match: (path: string) => drawer.match(path) ?? own.match(path) });
 
