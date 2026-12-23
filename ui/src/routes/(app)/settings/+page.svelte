@@ -22,7 +22,8 @@
 
 	/** The converted distance is shown after a change of units, but not over an interval typed and not saved. */
 	function keepDistance() {
-		const field = document.getElementById('distance_every') as HTMLInputElement;
+		const field = document.getElementById('distance_every');
+		if (!(field instanceof HTMLInputElement)) return;
 		const typed = field.value;
 		const unsaved = typed !== String(data.cues.distanceEvery);
 		return async () => {

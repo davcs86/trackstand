@@ -1,7 +1,10 @@
 // A settings card (Settings, Sharing privacy) sent in place: the page stays, and so does a ride recorded on it. Each
 // card keeps its own answer; without JavaScript the answer comes with the page.
 import { savedAs, toast } from '@hom3lab/tenant-kit-ui';
+import { tick } from 'svelte';
 import type { SubmitFunction } from '$app/forms';
+import { refreshAll } from '$app/navigation';
+import { tellLate } from './late-answer';
 import type { Errors } from './profile-form';
 
 export type CardAnswer = {
@@ -20,6 +23,28 @@ export function put(field: HTMLInputElement, value: string): void {
 	field.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+/** Notes what is changed in form from now on; `putBack` sets it again over the values that came with an answer. */
+function changesIn(form: HTMLFormElement) {
+	const changes = new Map<HTMLInputElement, { value: string; checked: boolean }>();
+	const note = ({ target }: Event) => {
+		if (!(target instanceof HTMLInputElement)) return;
+		// Moved to the end: of a group's radios the last one chosen is set last.
+		changes.delete(target);
+		changes.set(target, { value: target.value, checked: target.checked });
+	};
+	form.addEventListener('input', note);
+	return {
+		stop: () => form.removeEventListener('input', note),
+		putBack() {
+			for (const [field, { value, checked }] of changes) {
+				if (field.type !== 'checkbox' && field.type !== 'radio') {
+					if (field.value !== value) put(field, value);
+				} else if (field.checked !== checked) field.click();
+			}
+		}
+	};
+}
+
 export class CardForm {
 	/** The last answer; a save made in place is told in a toast instead. */
 	answer = $state.raw<CardAnswer>();
@@ -31,7 +56,7 @@ export class CardForm {
 	constructor(
 		readonly title: string,
 		first: CardAnswer | null | undefined,
-		private readonly around?: () => () => Promise<void> | void
+		private readonly around?: () => (() => Promise<void> | void) | void
 	) {
 		this.answer = first ?? undefined;
 		this.typed = first?.values;
@@ -49,43 +74,47 @@ export class CardForm {
 	submit: SubmitFunction<CardAnswer, CardAnswer> = (input) => {
 		if (this.busy) return input.cancel();
 		this.busy = true;
+		const form = input.formElement;
+		const changes = changesIn(form);
 		const failed = savedAs('')(input);
 		return async (done) => {
-			const { result, update } = done;
+			const { result } = done;
 			try {
-				if (result.type === 'error') await (await failed)?.({ ...done, result });
-				else if (result.type === 'redirect') await update();
-				else await this.show(input.formElement, result.data, update);
+				if (!form.isConnected) {
+					if (result.type === 'success' && result.data?.filled) return;
+					await tellLate(result, { saved: `${this.title} saved`, notSaved: `${this.title} not saved.` });
+				} else if (result.type === 'error') await (await failed)?.({ ...done, result });
+				else if (result.type === 'redirect') await done.update();
+				else await this.show(form, changes, result.data);
 			} finally {
+				changes.stop();
 				this.busy = false;
 			}
 		};
 	};
 
-	private async show(
-		form: HTMLFormElement,
-		answer: CardAnswer | undefined,
-		update: (o: { reset: boolean; refreshAll?: boolean }) => Promise<void>
-	): Promise<void> {
-		if (answer?.saved) {
-			const after = this.around?.();
-			await update({ reset: false });
-			this.typed = undefined;
-			this.answer = undefined;
-			await after?.();
-			toast.dismiss();
-			toast(`${this.title} saved`);
-			return;
-		}
+	/** The card keeps its own answer, so SvelteKit's `form` is left alone: only what is stored is loaded again. */
+	private async show(form: HTMLFormElement, changes: ReturnType<typeof changesIn>, answer: CardAnswer | undefined): Promise<void> {
 		// A stale card needs the version that is stored now, or every further save is refused too.
-		await update({ reset: false, refreshAll: answer?.stale !== undefined });
-		if (answer?.stale) this.typed = undefined;
+		if (answer?.saved || answer?.stale) {
+			const after = answer.saved ? this.around?.() : undefined;
+			await refreshAll();
+			this.typed = undefined;
+			await tick();
+			await after?.();
+		}
+		changes.stop();
 		if (answer?.filled) {
 			for (const [name, value] of Object.entries(answer.values ?? {})) {
 				const field = form.elements.namedItem(name);
 				if (field instanceof HTMLInputElement) put(field, String(value));
 			}
 		}
-		this.answer = answer;
+		changes.putBack();
+		if (answer?.saved) {
+			this.answer = undefined;
+			toast.dismiss();
+			toast(`${this.title} saved`);
+		} else this.answer = answer;
 	}
 }

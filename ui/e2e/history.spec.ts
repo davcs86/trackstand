@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishedRides, makeRider, newRider, onDevice, seedRide, seconds, status, workerActive, type SeedSample, finishRide } from './ride';
+import { fakeSensors, finishedRides, holdAnswer, makeRider, newRider, onDevice, openForm, seedRide, seconds, status, workerActive, type SeedSample, finishRide } from './ride';
 import { viewport, WIDTHS } from './views';
 
 // Ride history (design § 6, § 7): server-rendered under (app), at /history because (offline)/rides holds /rides.
@@ -287,6 +287,58 @@ test('delete, with JavaScript: it asks first, Cancel keeps the ride, Delete remo
 	await expect(page).toHaveURL('/history');
 	await expect(main(page).getByRole('link', { name: /Delete me/ })).toHaveCount(0);
 	expect((await page.request.get(`/history/${id}`)).status()).toBe(404);
+});
+
+test('a rename or a delete answered once its page is left moves nobody, and a toast tells it', async ({ page }) => {
+	await signIn(page, rider);
+	const seeded = await seedRide(page.request, {
+		kind: 'RIDE_KIND_STATIC',
+		startedAt: '2026-12-01T07:00:00Z',
+		name: 'Leave me',
+		samples: [{ t_ms: 0, speed: 5 }, { t_ms: 1000, speed: 5 }]
+	});
+	const link = (name: string) => page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name, exact: true }).first();
+	await openForm(page, `/history/${seeded}`);
+	await main(page).getByRole('link', { name: 'Rename', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: 'Rename ride' });
+	const rename = async (name: string) => {
+		await sheet.getByLabel('Name').fill(name);
+		const answer = await holdAnswer(page, '**/rename?/rename');
+		await sheet.getByRole('button', { name: 'Rename' }).click();
+		return answer;
+	};
+	// The sheet closed, on its ride's page still.
+	let answer = await rename('Left once');
+	await sheet.getByRole('button', { name: 'Cancel' }).click();
+	await expect(sheet).toHaveCount(0);
+	answer();
+	await expect(page.getByText('Ride renamed')).toBeVisible();
+	await expect(heading(page, 'Left once')).toBeVisible();
+
+	// The ride screen by then.
+	await main(page).getByRole('link', { name: 'Rename', exact: true }).click();
+	answer = await rename(' ');
+	await sheet.getByRole('button', { name: 'Cancel' }).click();
+	await link('Ride').click();
+	await expect(heading(page, 'Ride')).toBeVisible();
+	answer();
+	await expect(page.getByText('Ride not renamed. Enter a name')).toBeVisible();
+	await expect(page).toHaveURL('/ride');
+
+	await openForm(page, `/history/${seeded}`);
+	await page.getByRole('button', { name: 'Delete' }).click();
+	answer = await holdAnswer(page, `**/history/${seeded}?/delete`);
+	const ask = page.getByRole('alertdialog', { name: 'Delete this ride?' });
+	await ask.getByRole('button', { name: 'Delete' }).click();
+	await ask.getByRole('button', { name: 'Cancel' }).click();
+	await link('Ride').click();
+	await expect(heading(page, 'Ride')).toBeVisible();
+	answer();
+	await expect(page.getByText('Ride deleted')).toBeVisible();
+	await expect(page).toHaveURL('/ride');
+	await link('History').click();
+	await expect(heading(page, 'History')).toBeVisible();
+	await expect(main(page).getByRole('link', { name: /Left once/ })).toHaveCount(0);
 });
 
 test.describe('without JavaScript', () => {

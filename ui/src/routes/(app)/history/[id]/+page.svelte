@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { AlertDialog, Alert, Button, Card, PageHeader } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../../lib/app.js';
 	import Chart from '../../../../lib/components/Chart.svelte';
 	import TrackMap from '../../../../lib/components/TrackMap.svelte';
 	import { RideKind } from '../../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { kindWord } from '../../../../lib/ride/history.js';
+	import { tellLate } from '../../../../lib/ride/late-answer.js';
 	import RideFigures from '../../../../lib/ride/RideFigures.svelte';
 	import { when } from '../../../../lib/ride/when.js';
 
@@ -15,6 +16,13 @@
 	const units = $derived(data.units);
 	const confirming = $derived(form?.action === 'delete' && form.confirm === true);
 	let asking = $state(false);
+	// On this page still, the dialog closed or not, the answer leads to History: the ride is gone.
+	const submitDelete: SubmitFunction =
+		({ action }) =>
+		(done) =>
+			location.pathname === action.pathname
+				? done.update()
+				: tellLate(done.result, { saved: 'Ride deleted', notSaved: 'Ride not deleted.' });
 
 	// Display units: km/h or mph, from the metres per second the charts carry.
 	const speedUnit = $derived(units === 'imperial' ? 'mph' : 'km/h');
@@ -142,7 +150,7 @@
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-			<form method="POST" action="?/delete" class="contents" use:enhance>
+			<form method="POST" action="?/delete" class="contents" use:enhance={submitDelete}>
 				<input type="hidden" name="confirmed" value="yes" />
 				<Button type="submit" variant="destructive">Delete</Button>
 			</form>

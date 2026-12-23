@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, onDevice, openForm, status, workerActive, type Rider } from './ride';
+import { fakeSensors, holdAnswer, makeRider, newRider, onDevice, openForm, signOut, status, workerActive, type Rider } from './ride';
 
 // Every settings card is sent in place: what was typed in the others stays, each keeps its own answer, and a ride
 // recorded on the page goes on.
@@ -10,11 +10,13 @@ test.use({ extraHTTPHeaders: HEADERS });
 
 const rider = newRider();
 const recording = newRider();
+const leaving = newRider();
+const typing = newRider();
 
 test.beforeAll(async ({ browser }) => {
 	test.setTimeout(120_000);
 	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS });
-	for (const r of [rider, recording]) await makeRider(context, r, true);
+	for (const r of [rider, recording, leaving, typing]) await makeRider(context, r, true);
 	await context.close();
 });
 
@@ -197,4 +199,104 @@ test('a ride goes on while Settings and Sharing privacy are saved', async ({ pag
 	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(before + 1);
 	await link('Ride').click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+});
+
+test('an answer that comes once the rider is back at the ride leaves the ride there, and a toast tells it', async ({ page, context }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await fakeSensors(context, { wheelRevsPerS: 4 });
+	await signIn(page, leaving);
+	await workerActive(page);
+	await expect(status(page, 'Synced')).toBeVisible();
+	await page.goto('/ride');
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	const recordingHere = async () => {
+		await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+		await expect(page).toHaveURL('/ride');
+	};
+	await recordingHere();
+	const link = (name: string) => page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name, exact: true });
+	const late = async (section: string, save: () => Promise<void>, words: string) => {
+		await link('Settings').click();
+		await expect(card(page, section)).toBeVisible();
+		const answer = await holdAnswer(page, `**/settings?/${section}`);
+		await save();
+		await link('Ride').click();
+		await recordingHere();
+		answer();
+		await expect(toast(page, words)).toBeVisible();
+		await recordingHere();
+	};
+	await late('wheel', () => saveIn(page, 'wheel'), 'Wheel saved');
+	await late('units', () => saveIn(page, 'units'), 'Units saved');
+	await late(
+		'heart',
+		async () => {
+			await page.getByLabel('Maximum heart rate (bpm)').fill('99');
+			await saveIn(page, 'heart');
+		},
+		'Heart rate not saved. Enter a whole number from 100 to 230'
+	);
+	await link('Settings').click();
+	await expect(card(page, 'cues')).toBeVisible();
+	await signOut(page.request);
+	const answer = await holdAnswer(page, '**/settings?/cues');
+	await saveIn(page, 'cues');
+	await link('Ride').click();
+	await recordingHere();
+	answer();
+	await expect(toast(page, 'Spoken cues not saved. Sign in, then try again.')).toBeVisible();
+	await recordingHere();
+	expect(errors).toEqual([]);
+});
+
+test('what is changed while its card is being saved stays, and the next Save keeps it', async ({ page }) => {
+	await open(page, typing);
+	const wheel = page.getByLabel('Wheel size (mm)');
+	const zone3 = page.getByLabel('Zone 3 starts at (bpm)');
+	const imperial = page.getByRole('radio', { name: 'Imperial' });
+	const metric = page.getByRole('radio', { name: 'Metric' });
+	const time = box(page, 'Time');
+
+	await wheel.fill('2200');
+	let answer = await holdAnswer(page, '**/settings?/wheel');
+	await saveIn(page, 'wheel');
+	await wheel.fill('2210');
+	answer();
+	await expect(toast(page, 'Wheel saved')).toBeVisible();
+	await expect(wheel).toHaveValue('2210');
+
+	await imperial.check();
+	answer = await holdAnswer(page, '**/settings?/units');
+	await saveIn(page, 'units');
+	await metric.check();
+	answer();
+	await expect(toast(page, 'Units saved')).toBeVisible();
+	await expect(metric).toBeChecked();
+
+	await time.check();
+	await page.locator('#time_every_min').fill('12');
+	answer = await holdAnswer(page, '**/settings?/cues');
+	await saveIn(page, 'cues');
+	await time.uncheck();
+	answer();
+	await expect(toast(page, 'Spoken cues saved')).toBeVisible();
+	await expect(time).not.toBeChecked();
+
+	await page.getByLabel('Maximum heart rate (bpm)').fill('200');
+	answer = await holdAnswer(page, '**/settings?/heart');
+	await page.getByRole('button', { name: 'Set from maximum heart rate' }).click();
+	await zone3.fill('141');
+	answer();
+	await expect(page.getByLabel('Zone 5 starts at (bpm)')).toHaveValue('180');
+	await expect(zone3).toHaveValue('141');
+
+	for (const [section, name] of Object.entries({ wheel: 'Wheel', units: 'Units', heart: 'Heart rate' })) {
+		await saveIn(page, section);
+		await expect(toast(page, `${name} saved`)).toBeVisible();
+	}
+	await openForm(page, '/settings');
+	await expect(wheel).toHaveValue('2210');
+	await expect(metric).toBeChecked();
+	await expect(zone3).toHaveValue('141');
 });

@@ -22,7 +22,7 @@
 		version: string;
 		form?: Answer | null;
 		fields?: Record<string, string>;
-		around?: () => () => Promise<void> | void;
+		around?: () => (() => Promise<void> | void) | void;
 		children: Snippet<[CardForm, Record<string, string>]>;
 	} = $props();
 
