@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| critical | [TS-68](../../README.md#ts-68) Sign out during a ride ends the ride without a question and deletes it from the phone | open |
+| critical | [TS-68](../../README.md#ts-68) Sign out during a ride ends the ride without a question and deletes it from the phone | fixed |
 | minor | [TS-93](../../README.md#ts-93) One thing has several names | open |
 
 ## Screenshots

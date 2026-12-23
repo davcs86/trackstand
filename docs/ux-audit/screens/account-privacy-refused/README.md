@@ -13,8 +13,8 @@
 | Severity | Finding | Status |
 |---|---|---|
 | major | [TS-50](../../README.md#ts-50) The links in the error summary are 18 px high | open |
-| minor | [TS-29](../../README.md#ts-29) Refused settings do not say which field is meant | open |
-| minor | [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen | open |
+| minor | [TS-29](../../README.md#ts-29) Refused settings do not say which field is meant | fixed |
+| minor | [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen | fixed |
 | minor | [TS-79](../../README.md#ts-79) The error summary is drawn unlike the design | open |
 
 ## Screenshots

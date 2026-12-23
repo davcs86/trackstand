@@ -13,7 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | major | [TS-03](../../README.md#ts-03) The figures are too small to read at arm’s length, and a larger tile is not larger | open |
-| major | [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause | open |
+| major | [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause | fixed |
 | minor | [TS-56](../../README.md#ts-56) "Sign in to sync" moves the ride down during a recording | open |
 
 ## Screenshots

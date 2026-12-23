@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride | open |
+| minor | [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride | fixed |
 
 ## Screenshots
 

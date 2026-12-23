@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-25](../../README.md#ts-25) The buttons of the delete dialog do not belong together on a phone | open |
+| minor | [TS-25](../../README.md#ts-25) The buttons of the delete dialog do not belong together on a phone | fixed |
 | minor | [TS-95](../../README.md#ts-95) Buttons change sides between dialogs and sheets | open |
 
 ## Screenshots

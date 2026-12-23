@@ -13,8 +13,8 @@
 | Severity | Finding | Status |
 |---|---|---|
 | major | [TS-05](../../README.md#ts-05) The default kind of ride records nothing but time, and nothing says so before Start | open |
-| minor | [TS-28](../../README.md#ts-28) A new rider cannot start until they confirm a wheel size, even for a ride by GPS | open |
-| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | open |
+| minor | [TS-28](../../README.md#ts-28) A new rider cannot start until they confirm a wheel size, even for a ride by GPS | deferred |
+| minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | fixed |
 
 ## Screenshots
 

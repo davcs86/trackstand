@@ -12,8 +12,8 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | open |
-| polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | open |
+| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | fixed |
+| polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
 | polish | [TS-42](../../README.md#ts-42) Apostrophes are straight | open |
 
 ## Screenshots

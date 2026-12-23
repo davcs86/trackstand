@@ -12,9 +12,9 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | open |
-| major | [TS-13](../../README.md#ts-13) When the viewer loses the connection, the shared page says that the rider is silent | open |
-| polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | open |
+| critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | fixed |
+| major | [TS-13](../../README.md#ts-13) When the viewer loses the connection, the shared page says that the rider is silent | fixed |
+| polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
 
 ## Screenshots
 

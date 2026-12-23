@@ -14,7 +14,7 @@
 |---|---|---|
 | major | [TS-02](../../README.md#ts-02) During a ride Pause and Finish are often below the screen: always in landscape, and in portrait on a route | open |
 | major | [TS-03](../../README.md#ts-03) The figures are too small to read at arm’s length, and a larger tile is not larger | open |
-| major | [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause | open |
+| major | [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause | fixed |
 | major | [TS-05](../../README.md#ts-05) The default kind of ride records nothing but time, and nothing says so before Start | open |
 
 ## Screenshots

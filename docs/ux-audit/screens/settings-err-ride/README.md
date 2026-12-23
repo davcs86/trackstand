@@ -13,7 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | critical | [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so | open |
-| major | [TS-10](../../README.md#ts-10) Saving one part of Settings throws away what was typed in the others | open |
+| major | [TS-10](../../README.md#ts-10) Saving one part of Settings throws away what was typed in the others | fixed |
 
 ## Screenshots
 

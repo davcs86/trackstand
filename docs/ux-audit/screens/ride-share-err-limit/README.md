@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-35](../../README.md#ts-35) Live links cannot be told apart | open |
+| minor | [TS-35](../../README.md#ts-35) Live links cannot be told apart | fixed |
 
 ## Screenshots
 

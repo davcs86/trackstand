@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited | open |
+| minor | [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited | fixed |
 
 ## Screenshots
 

@@ -13,7 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | critical | [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so | open |
-| minor | [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen | open |
+| minor | [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen | fixed |
 
 ## Screenshots
 

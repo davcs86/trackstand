@@ -12,8 +12,8 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | open |
-| minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | open |
+| minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | fixed |
+| minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | fixed |
 
 ## Screenshots
 

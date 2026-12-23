@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | open |
+| minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | fixed |
 
 ## Screenshots
 
