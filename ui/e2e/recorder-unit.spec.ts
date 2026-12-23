@@ -707,3 +707,95 @@ test('a page suspended and back says nothing about a hole: its distance counts',
 	await clock.advance(3_000);
 	expect(get(rec.missed)).toBeUndefined();
 });
+
+const elapsedOf = (rec: Recorder) => get(rec.figures).elapsedMs;
+
+test('a pause says which one it is; the ride time goes on, the rest stands still', async () => {
+	const { clock, rec } = setup({
+		gps: new FakeGps(
+			gpsScript([
+				{ fromMs: 0, toMs: 20_000, speed: 5 },
+				{ fromMs: 21_000, toMs: 40_000, speed: 0 },
+				{ fromMs: 41_000, toMs: 100_000, speed: 5 }
+			])
+		)
+	});
+	await rec.start(RideKind.ROUTE, '');
+	expect(get(rec.paused)).toBeUndefined();
+	await clock.advance(26_000);
+	expect(get(rec.paused)).toEqual({ auto: true, since: T0 + 25_000, moving: false });
+	const { distanceM, movingS } = get(rec.figures).summary;
+	await clock.advance(9_000);
+	expect(elapsedOf(rec)).toBe(35_000);
+	await clock.advance(10_000);
+	expect(stateOf(rec)).toBe('recording');
+	expect(get(rec.paused)).toBeUndefined();
+
+	await rec.pause();
+	expect(get(rec.paused)).toEqual({ auto: false, since: T0 + 45_000, moving: false });
+	const held = get(rec.figures).summary;
+	expect(held.distanceM).toBeGreaterThan(distanceM);
+	expect(held.movingS).toBeGreaterThan(movingS);
+	await clock.advance(10_000);
+	expect(elapsedOf(rec)).toBe(55_000);
+	expect(get(rec.figures).summary).toEqual(held);
+	await rec.finish();
+	expect(get(rec.paused)).toBeUndefined();
+});
+
+test('after a pause by hand, 5 s at 8 km/h asks to resume once the bike stood still, or a minute passed', async () => {
+	const moving = (rec: Recorder) => get(rec.paused)?.moving;
+	// A roll to a stop, then riding on: armed by the 5 s below 1 km/h, not by the roll.
+	const stop = setup({
+		gps: new FakeGps(
+			gpsScript([
+				{ fromMs: 0, toMs: 10_000, speed: 5 },
+				{ fromMs: 11_000, toMs: 18_000, speed: 3 },
+				{ fromMs: 19_000, toMs: 30_000, speed: 0 },
+				{ fromMs: 31_000, toMs: 36_000, speed: 2 }, // 7.2 km/h: walking the bike
+				{ fromMs: 37_000, toMs: 50_000, speed: 3 },
+				{ fromMs: 51_000, toMs: 70_000, speed: 0 }
+			])
+		)
+	});
+	await stop.rec.start(RideKind.ROUTE, '');
+	await stop.clock.advance(10_000);
+	await stop.rec.pause();
+	await stop.clock.advance(26_500);
+	expect(moving(stop.rec)).toBe(false);
+	await stop.clock.advance(4_000);
+	expect(moving(stop.rec)).toBe(false);
+	await stop.clock.advance(1_000);
+	expect(moving(stop.rec)).toBe(true);
+	expect(stateOf(stop.rec)).toBe('paused');
+	// Standing still again: it is not true any more.
+	await stop.clock.advance(15_000);
+	expect(moving(stop.rec)).toBe(false);
+	await stop.rec.resume();
+	expect(get(stop.rec.paused)).toBeUndefined();
+
+	// Never still: a minute after the pause arms it.
+	const roll = setup({ gps: new FakeGps(gpsScript([{ fromMs: 0, toMs: 100_000, speed: 5 }])) });
+	await roll.rec.start(RideKind.ROUTE, '');
+	await roll.clock.advance(5_000);
+	await roll.rec.pause();
+	await roll.clock.advance(59_000);
+	expect(moving(roll.rec)).toBe(false);
+	await roll.clock.advance(2_000);
+	expect(moving(roll.rec)).toBe(true);
+});
+
+test('a page suspended in a pause starts its 5 s again', async () => {
+	const { clock, rec } = setup({ gps: new FakeGps(gpsScript([{ fromMs: 0, toMs: 200_000, speed: 5 }])) });
+	await rec.start(RideKind.ROUTE, '');
+	await clock.advance(5_000);
+	await rec.pause();
+	await clock.advance(3_000);
+	clock.hidden = true;
+	await clock.advance(100_000);
+	clock.hidden = false;
+	await clock.advance(3_000);
+	expect(get(rec.paused)?.moving).toBe(false);
+	await clock.advance(3_000);
+	expect(get(rec.paused)?.moving).toBe(true);
+});

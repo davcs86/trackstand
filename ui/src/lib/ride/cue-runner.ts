@@ -3,13 +3,14 @@
 import { get, writable, type Readable } from 'svelte/store';
 import type { CueRules } from '../gen/trackstand/v1/profile_pb';
 import { createCueEngine, type CueContext, type CueEngine } from './cues';
-import type { LiveFigures, RecorderState } from './recorder';
+import type { LiveFigures, Pause, RecorderState } from './recorder';
 import type { Sensor } from './sensors/sensor';
 
 export type CueRunnerDeps = {
 	now: () => number;
 	state: Readable<RecorderState>;
 	figures: Readable<LiveFigures>;
+	paused: Readable<Pause | undefined>;
 	sensors: Readable<Sensor[]>;
 	/** The rules of the profile kept on this phone; none yet, no cues. */
 	rules: () => CueRules | undefined;
@@ -27,6 +28,9 @@ export function sensorLabel(kind: Sensor['kind'], sent: { wheel: boolean; crank:
 }
 
 type Watched = { previous: string | undefined; lost: boolean; wheel: boolean; crank: boolean };
+
+/** What a ride paused by hand says, on the screen and once aloud, when its rider rides on. */
+export const MOVING_ON = 'You are moving. Resume?';
 
 export function createCueRunner(d: CueRunnerDeps) {
 	const muted = writable(false);
@@ -67,6 +71,15 @@ export function createCueRunner(d: CueRunnerDeps) {
 					const rules = d.rules();
 					if (rules) mine.evaluate(f, rules, d.context());
 				}
+			})
+		);
+
+		let told: number | undefined;
+		stops.push(
+			d.paused.subscribe((p) => {
+				if (!p?.moving || told === p.since) return;
+				told = p.since;
+				mine.announce(MOVING_ON);
 			})
 		);
 

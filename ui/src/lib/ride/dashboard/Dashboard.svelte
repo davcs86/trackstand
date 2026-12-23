@@ -42,7 +42,7 @@
 	>
 		{#each tiles as tile, i (i)}
 			{@const shown = tileShown(tile.kind, context)}
-			<div class="grid content-start gap-1 rounded-xl border bg-card p-3 {span(tile.size)}">
+			<div class="grid content-start gap-1 rounded-xl border p-3 {context.paused ? 'bg-muted' : 'bg-card'} {span(tile.size)}">
 				<dt class="text-(length:--font-size-secondary-sm) text-muted-foreground">{tileName(tile.kind)}</dt>
 				<dd class="min-w-0">
 					{#if shown.show === 'value'}

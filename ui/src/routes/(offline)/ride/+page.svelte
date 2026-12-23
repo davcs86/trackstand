@@ -6,11 +6,12 @@
 	import { RideKind } from '../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { offline, type Offline } from '../../../lib/offline/client.js';
 	import type { RideRow } from '../../../lib/ride/chunks.js';
+	import { MOVING_ON } from '../../../lib/ride/cue-runner.js';
 	import Dashboard from '../../../lib/ride/dashboard/Dashboard.svelte';
 	import type { TileContext } from '../../../lib/ride/dashboard/tiles.js';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
 	import { REPLACED, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
-	import { RideTaken, type LiveFigures, type Missed, type RecorderState } from '../../../lib/ride/recorder.js';
+	import { RideTaken, type LiveFigures, type Missed, type Pause, type RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
 	import { rideSession, type RideSession } from '../../../lib/ride/session.js';
 	import ShareSheet from '../../../lib/ride/ShareSheet.svelte';
@@ -41,8 +42,10 @@
 	const notMuted = readable(false);
 	const noFigures = readable<LiveFigures | undefined>(undefined);
 	const nothingMissed = readable<Missed | undefined>(undefined);
+	const notPaused = readable<Pause | undefined>(undefined);
 	const rec = $derived(session?.recorder.state ?? noState);
 	const figures = $derived(session?.recorder.figures ?? noFigures);
+	const paused = $derived(session?.recorder.paused ?? notPaused);
 	const missed = $derived(session?.recorder.missed ?? nothingMissed);
 	const muted = $derived(session?.cues.muted ?? notMuted);
 	const open = $derived($rec === 'recording' || $rec === 'paused');
@@ -126,6 +129,8 @@
 		});
 	};
 
+	const resume = () => act((s) => s.recorder.resume());
+
 	const finish = () =>
 		act(async (s) => {
 			await s.recorder.finish();
@@ -164,7 +169,8 @@
 			rideKind: session.kind,
 			zoneFloors: profile?.zoneFloors ?? [],
 			nowMs: wallClock,
-			sensors: $sensors.map((sensor) => ({ name: sensor.name, state: sensorStates[sensor.id] ?? 'connecting' }))
+			sensors: $sensors.map((sensor) => ({ name: sensor.name, state: sensorStates[sensor.id] ?? 'connecting' })),
+			paused: $rec === 'paused'
 		};
 	});
 
@@ -208,6 +214,18 @@
 				<Alert.Description>What was recorded is kept on this phone.</Alert.Description>
 			</Alert.Root>
 		{:else if open}
+			{#if $paused}
+				<Alert.Root class="flex min-h-12 flex-wrap items-center justify-between gap-2 font-semibold">
+					{#if $paused.auto}
+						<p>Paused. Goes on when you move.</p>
+					{:else if $paused.moving}
+						<p>{MOVING_ON}</p>
+						<Button disabled={busy} onclick={resume}>Resume</Button>
+					{:else}
+						<p>Paused since {clockTime($paused.since)}. Nothing is recorded.</p>
+					{/if}
+				</Alert.Root>
+			{/if}
 			{#if $missed && clockTime($missed.from) !== clockTime($missed.to)}
 				<p class="text-(length:--font-size-secondary)">
 					Not recorded from {clockTime($missed.from)} to {clockTime($missed.to)}. The time counts, the distance does not.
@@ -223,7 +241,7 @@
 				{#if $rec === 'recording'}
 					<Button variant="outline" disabled={busy} onclick={() => act((s) => s.recorder.pause())}>Pause</Button>
 				{:else}
-					<Button variant="outline" disabled={busy} onclick={() => act((s) => s.recorder.resume())}>Resume</Button>
+					<Button variant="outline" disabled={busy} onclick={resume}>Resume</Button>
 				{/if}
 				<Button disabled={busy} onclick={finish}>Finish</Button>
 			</div>

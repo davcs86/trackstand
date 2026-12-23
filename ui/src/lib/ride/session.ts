@@ -73,6 +73,7 @@ export class RideSession {
 			now,
 			state: this.recorder.state,
 			figures: this.recorder.figures,
+			paused: this.recorder.paused,
 			sensors,
 			rules: () => session.profile?.cues,
 			context: () => ({

@@ -176,6 +176,15 @@ test.describe('tiles', () => {
 		expect(tileShown(TileKind.MOVING_TIME, ctx(f))).toEqual({ show: 'value', value: '0:00:00' });
 	});
 
+	test('in a pause the readings dash and the ride figures stay', () => {
+		const f = figures([{ speed: 8, distance: 520, hr: 140, cadence: 90, power: 200 }], { distanceM: 520, hasDistance: true, avgSpeed: 8 });
+		const at = (kind: TileKind) => tileShown(kind, ctx(f, { paused: true }));
+		for (const kind of [SPEED, HEART_RATE, HR_ZONE, CADENCE, POWER, POWER_3S]) expect(at(kind)).toEqual({ show: 'value', value: '—' });
+		expect(at(DISTANCE)).toEqual({ show: 'value', value: '0.52 km' });
+		expect(at(TileKind.AVG_SPEED)).toEqual({ show: 'value', value: '28.8 km/h' });
+		expect(at(TileKind.RIDE_TIME)).toEqual({ show: 'value', value: '0:01:05' });
+	});
+
 	test('3 s power is the mean of the newest three samples with power', () => {
 		const s = [{ power: 100 }, { power: 200 }, {}, { power: 301 }, { power: 400 }].map((p) => create(SampleSchema, p));
 		expect(power3s(s)).toBe(300);

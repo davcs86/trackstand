@@ -38,6 +38,11 @@ const TICK_MS = 1000;
 const GAP_MS = 2000;
 const MOVING_MS = 1 / 3.6;
 const AUTO_PAUSE_SAMPLES = 5;
+/** Faster than anybody walks a bike, slower than most riding: held this many samples in a pause by hand, it is a ride. */
+const RIDING_MS = 8 / 3.6;
+const RIDING_SAMPLES = 5;
+/** A pause by hand is watched for riding from the first standstill, or this long after it. */
+const WATCH_AFTER_MS = 60_000;
 
 /** A repeating timer; the returned function cancels it. */
 export type Timers = { every(ms: number, fn: () => void): () => void };
@@ -45,6 +50,9 @@ export type Timers = { every(ms: number, fn: () => void): () => void };
 export type RecorderState = 'idle' | 'recording' | 'paused' | 'finished' | 'store_lost';
 /** samples: the open ride's samples so far, oldest first (the dashboard's 3 s power and track); never mutated by a reader. */
 export type LiveFigures = { elapsedMs: number; sample?: Sample; summary: RideSummary; samples: readonly Sample[] };
+
+/** The open ride's pause, begun at `since` (epoch ms). auto: it ends when the bike moves; by hand, moving says that it does. */
+export type Pause = { auto: boolean; since: number; moving: boolean };
 
 /** Epoch ms from the last sample before a page load to the Resume after it: time that counts, distance that does not. */
 export type Missed = { from: number; to: number };
@@ -84,6 +92,8 @@ export interface Recorder {
 	check(): Promise<void>;
 	state: Readable<RecorderState>;
 	figures: Readable<LiveFigures>;
+	/** Set while the state is 'paused'. */
+	paused: Readable<Pause | undefined>;
 	/** The open ride's newest stretch without a page to record it. */
 	missed: Readable<Missed | undefined>;
 }
@@ -100,6 +110,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	const state = writable<RecorderState>('idle');
 	const figures = writable<LiveFigures>(emptyFigures());
 	const missed = writable<Missed | undefined>(undefined);
+	const paused = writable<Pause | undefined>(undefined);
 
 	let ride: RideRow | undefined;
 	let settings: RideSettings = deps.settings;
@@ -111,7 +122,9 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	let gapNext = false;
 	let lastTickMs = 0;
 	let slow = 0;
-	let autoPaused = false;
+	/** Samples in a row at riding speed, in a pause by hand. */
+	let fast = 0;
+	let watching = false;
 	let stopTimer: (() => void) | undefined;
 	let chain: Promise<void> = Promise.resolve();
 	let sources: Sources | undefined;
@@ -197,9 +210,10 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 
 	function pauseNow(auto: boolean): Promise<void> {
 		const r = ride!;
+		paused.set({ auto, since: deps.now(), moving: false });
 		state.set('paused');
-		autoPaused = auto;
-		slow = 0;
+		slow = fast = 0;
+		watching = false;
 		gapNext = true;
 		const sealed = sealOps();
 		const row = setRide({ ...r, state: 'paused' });
@@ -211,11 +225,20 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 
 	function resumeNow(): Promise<void> {
 		state.set('recording');
-		autoPaused = false;
+		paused.set(undefined);
 		slow = 0;
 		gapNext = true;
 		const row = setRide({ ...ride!, state: 'recording' });
 		return persist((tx) => tx.put('rides', row));
+	}
+
+	/** Whether the rider rides on in a pause made by hand: a roll to a stop is not that, so it waits for one first. */
+	function watchPause(p: Pause, speed: number | undefined, now: number): void {
+		slow = speed !== undefined && speed < MOVING_MS ? slow + 1 : 0;
+		fast = speed !== undefined && speed >= RIDING_MS ? fast + 1 : 0;
+		watching ||= slow >= AUTO_PAUSE_SAMPLES || now - p.since >= WATCH_AFTER_MS;
+		const moving = p.moving ? slow < AUTO_PAUSE_SAMPLES : watching && fast >= RIDING_SAMPLES;
+		if (moving !== p.moving) paused.set({ ...p, moving });
 	}
 
 	function tick(): void {
@@ -226,12 +249,15 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			if (now - lastTickMs >= GAP_MS) {
 				// Suspended: the missing seconds are neither samples nor slow, and the slow run starts again.
 				gapNext = true;
-				slow = 0;
+				slow = fast = 0;
 			}
 			lastTickMs = now;
 			const m: Measured = sources.measure(now);
-			if (s === 'paused') {
-				if (!autoPaused || m.speed === undefined || m.speed < MOVING_MS) return;
+			const p = get(paused);
+			if (s === 'paused' && p) {
+				figures.update((f) => ({ ...f, elapsedMs: now - ride!.startedAt }));
+				if (!p.auto) return watchPause(p, m.speed, now);
+				if (m.speed === undefined || m.speed < MOVING_MS) return;
 				void resumeNow().catch(() => undefined);
 			}
 			record(m, now);
@@ -255,9 +281,9 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		nextI = nextSeq = 0;
 		distance = 0;
 		slow = 0;
-		autoPaused = false;
 		gapNext = false;
 		missed.set(undefined);
+		paused.set(undefined);
 	}
 
 	/** Seals what is left, queues FinishRide and stores the row with its summary, in one write. */
@@ -277,6 +303,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		busy = undefined;
 		if (current() === 'store_lost') return;
 		missed.set(undefined);
+		paused.set(undefined);
 		state.set('finished');
 		deps.lock.release();
 		// Housekeeping only: the next finish tries again.
@@ -315,6 +342,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		state: { subscribe: state.subscribe },
 		figures: { subscribe: figures.subscribe },
 		missed: { subscribe: missed.subscribe },
+		paused: { subscribe: paused.subscribe },
 
 		async start(kind, name) {
 			if (busy || !closed()) throw new Error(`cannot start while ${busy ?? current()}`);
@@ -350,7 +378,8 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 
 		async pause() {
 			if (busy) return;
-			if (current() === 'paused') autoPaused = false; // a tap makes an automatic pause a manual one
+			// A tap makes an automatic pause a manual one.
+			if (current() === 'paused') paused.update((p) => p && { ...p, auto: false });
 			if (current() !== 'recording') return;
 			await pauseNow(false).catch(() => undefined);
 		},

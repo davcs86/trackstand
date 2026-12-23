@@ -52,6 +52,8 @@ export type TileContext = {
 	/** Wall-clock epoch milliseconds, for the clock tile. */
 	nowMs: number;
 	sensors: SensorRow[];
+	/** The ride is paused: nothing is recorded, so a reading shows a dash. The ride's own figures stay. */
+	paused?: boolean;
 };
 
 export type TileShown =
@@ -110,12 +112,15 @@ function zoneWords(floors: number[], hr: number): string {
 	return z === 0 ? 'Below zone 1' : `Zone ${z}`;
 }
 
+const READINGS = new Set([TileKind.SPEED, TileKind.HEART_RATE, TileKind.HR_ZONE, TileKind.CADENCE, TileKind.POWER, TileKind.POWER_3S]);
+
 const hadSpeed = (samples: readonly Sample[]) => samples.some((x) => x.speed != null);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function tileShown(kind: TileKind, ctx: TileContext): TileShown {
 	const { figures, units } = ctx;
+	if (ctx.paused && READINGS.has(kind)) return value(DASH);
 	const s = figures.sample;
 	const sum = figures.summary;
 	// Speed and distance come from the wheel sensor, or on a route ride from GPS when there is none.
