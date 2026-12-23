@@ -145,6 +145,47 @@ test('a paused ride lets go once this tab\'s storage is lost', async ({ page, co
 	await expect.poll(() => lockName(second)).toBe(0);
 });
 
+/** Another tab takes the ride lock, and `name` is tapped before this page has looked again. */
+const tapTooLate = (page: Page, name: string) =>
+	page.evaluate(async (name) => {
+		const db = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
+		const w = window as { __unlock?: () => void };
+		await new Promise<void>((held) =>
+			navigator.locks.request(`trackstand:ride:${db.slice('tk:trackstand:u:'.length)}`, () => {
+				held();
+				return new Promise<void>((free) => (w.__unlock = free));
+			})
+		);
+		[...document.querySelectorAll('button')].find((b) => b.textContent!.trim() === name)!.click();
+	}, name);
+const unlock = (page: Page) => page.evaluate(() => (window as { __unlock?: () => void }).__unlock!());
+
+test('Start and Resume refused: the screen says so, and the voice takes back what it said', async ({ page, context }) => {
+	await hearSpeech(context);
+	await fakeSensors(context, { wheelRevsPerS: 4 });
+	await signIn(page, rider);
+	await openRide(page);
+	await expect(button(page, 'Start')).toBeEnabled();
+	await tapTooLate(page, 'Start');
+	await expect(page.getByText('Ride not started.')).toBeVisible();
+	await expect(page.getByText(ELSEWHERE)).toBeVisible();
+	await expect.poll(() => said(page)).toEqual(['Ride started', 'Ride not started']);
+	await unlock(page);
+	await button(page, 'Start').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect(page.getByText('Ride not started.')).toHaveCount(0);
+
+	await openRide(page);
+	await expect(button(page, 'Resume')).toBeEnabled();
+	await tapTooLate(page, 'Resume');
+	await expect(page.getByText('Ride not resumed.')).toBeVisible();
+	await expect.poll(() => said(page)).toEqual(['Ride resumed', 'Ride not resumed']);
+	await unlock(page);
+	await button(page, 'Resume').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await finishRide(page);
+});
+
 test('a ride resumed on the tab that is still sending it again keeps its lock', async ({ page, context }) => {
 	await fakeSensors(context, { wheelRevsPerS: 4 });
 	await signIn(page, rider);

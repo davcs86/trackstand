@@ -79,6 +79,25 @@ test('Start: "Ride started" is spoken inside the call, and the tone is primed th
 	expect(t.primed()).toBe(1);
 });
 
+test('a ride that did not start: said after "Ride started", nothing is followed any more, and mute still holds', async () => {
+	const t = rig();
+	t.runner.begin('Ride started');
+	t.runner.fail('Ride not started');
+	await t.settle();
+	expect(t.said).toEqual(['Ride started', 'Ride not started']);
+	t.state.set('recording');
+	t.tick(0);
+	t.tick(1);
+	await t.settle();
+	expect(t.said).toHaveLength(2);
+
+	t.runner.setMuted(true);
+	t.runner.begin('Ride started');
+	t.runner.fail('Ride not started');
+	await t.settle();
+	expect(t.said).toHaveLength(2);
+});
+
 test('figures are evaluated while recording only: not before, not while paused', async () => {
 	const t = rig();
 	t.runner.begin();

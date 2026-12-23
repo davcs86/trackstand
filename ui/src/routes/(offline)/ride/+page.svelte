@@ -117,15 +117,18 @@
 		recovered = row;
 	}
 
-	async function act(fn: (s: RideSession) => Promise<unknown>) {
+	/** `taken`: what the screen says when another tab has the ride by then. */
+	async function act(fn: (s: RideSession) => Promise<unknown>, taken?: string) {
 		if (!session || busy) return;
 		busy = true;
 		failure = undefined;
 		try {
 			await fn(session);
 		} catch (e) {
-			if (e instanceof RideTaken) await look(session).catch(() => undefined);
-			else failure = STORAGE;
+			if (e instanceof RideTaken) {
+				failure = taken;
+				await look(session).catch(() => undefined);
+			} else failure = STORAGE;
 		} finally {
 			busy = false;
 		}
@@ -137,7 +140,7 @@
 		return act(async (s) => {
 			finished = undefined;
 			await s.start(kind === 'route' ? RideKind.ROUTE : RideKind.STATIC);
-		});
+		}, 'Ride not started.');
 	};
 
 	const resume = () => act((s) => s.recorder.resume());
@@ -153,7 +156,7 @@
 			if (!recovered) return;
 			await s.resumeFrom(recovered);
 			recovered = undefined;
-		});
+		}, 'Ride not resumed.');
 
 	const finishRecovered = () =>
 		act(async (s) => {

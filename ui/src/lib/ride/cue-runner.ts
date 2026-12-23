@@ -118,8 +118,16 @@ export function createCueRunner(d: CueRunnerDeps) {
 		);
 	}
 
+	/** The ride `begin` announced did not begin: `announcement` is spoken after that one, and nothing is followed. */
+	function fail(announcement: string): void {
+		for (const stop of stops) stop();
+		stops = [];
+		engine?.announce(announcement);
+	}
+
 	return {
 		begin,
+		fail,
 		/** The mute switch's pressed state. */
 		muted: { subscribe: muted.subscribe } as Readable<boolean>,
 		setMuted(on: boolean): void {

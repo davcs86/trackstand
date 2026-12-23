@@ -115,7 +115,7 @@ export class RideSession {
 		// The recorder reports 'recording' before it hands back the id: the feed starts once the id is known.
 		this.rideId = undefined;
 		this.shares.set([]);
-		const id = await this.recorder.start(kind, '');
+		const id = await this.recorder.start(kind, '').catch((e) => this.refused('Ride not started', e));
 		this.rideId = id;
 		this.feed(get(this.recorder.state));
 		return id;
@@ -126,7 +126,16 @@ export class RideSession {
 		this.rideId = row.id;
 		this.cues.begin('Ride resumed');
 		this.shares.set([]);
-		return this.recorder.resumeFrom(row.id).then(() => this.reloadShares());
+		return this.recorder
+			.resumeFrom(row.id)
+			.catch((e) => this.refused('Ride not resumed', e))
+			.then(() => this.reloadShares());
+	}
+
+	/** The tap had to speak before the answer was known: what it said is taken back. */
+	private refused(announcement: string, e: unknown): never {
+		this.cues.fail(announcement);
+		throw e;
 	}
 
 	/** Reads the open ride's links from the store again (after a mint, a revoke, or a revoke the server applied). */
