@@ -1,0 +1,75 @@
+# Ride, sharing: the link, shown once
+
+`/ride` · rider (riley)
+
+[All findings of trackstand](../../README.md)
+
+**What works:** The link is shown in full with Copy as the one next step.
+
+**Verdict:** Copy is easy to find, in the middle of a riding screen whose controls are out of view in landscape.
+
+## Findings on this screen
+
+| Severity | Finding | Status |
+|---|---|---|
+| major | [TS-02](../../README.md#ts-02) During a ride Pause and Finish are often below the screen: always in landscape, and in portrait on a route | open |
+| major | [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause | open |
+| minor | [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to | open |
+
+## Screenshots
+
+### phone-390-light
+
+- **major:** [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause
+- **minor:** [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to
+
+<img src="before/phone-390-light.webp" width="260" alt="Ride, sharing: the link, shown once, phone-390-light">
+
+### phone-390-dark
+
+- **major:** [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause
+- **minor:** [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to
+
+<img src="before/phone-390-dark.webp" width="260" alt="Ride, sharing: the link, shown once, phone-390-dark">
+
+### phone-360-light
+
+- **major:** [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause
+- **minor:** [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to
+
+<img src="before/phone-360-light.webp" width="260" alt="Ride, sharing: the link, shown once, phone-360-light">
+
+### landscape-844-light
+
+- **major:** [TS-02](../../README.md#ts-02) During a ride Pause and Finish are often below the screen: always in landscape, and in portrait on a route; [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause
+- **minor:** [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to
+
+<img src="before/landscape-844-light.webp" width="720" alt="Ride, sharing: the link, shown once, landscape-844-light">
+
+### tablet-768-light
+
+- **major:** [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause
+- **minor:** [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to
+
+<img src="before/tablet-768-light.webp" width="720" alt="Ride, sharing: the link, shown once, tablet-768-light">
+
+### desktop-1280-light
+
+- **major:** [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause
+- **minor:** [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to
+
+<img src="before/desktop-1280-light.webp" width="720" alt="Ride, sharing: the link, shown once, desktop-1280-light">
+
+### desktop-1280-dark
+
+- **major:** [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause
+- **minor:** [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to
+
+<img src="before/desktop-1280-dark.webp" width="720" alt="Ride, sharing: the link, shown once, desktop-1280-dark">
+
+### desktop-1920-light
+
+- **major:** [TS-04](../../README.md#ts-04) One tap on Finish ends the ride for good, and it is the loudest button beside Pause
+- **minor:** [TS-15](../../README.md#ts-15) Sharing is louder than the ride it belongs to
+
+<img src="before/desktop-1920-light.webp" width="720" alt="Ride, sharing: the link, shown once, desktop-1920-light">
