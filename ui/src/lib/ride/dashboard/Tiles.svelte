@@ -17,6 +17,9 @@
 
 	const sensorWords = { connected: 'Connected', connecting: 'Connecting', lost: 'Lost' } as const;
 
+	// "100.25 km" takes 5.2 em: a figure is the title's size where that fits its tile, and smaller to stay on one line.
+	const figure = 'text-[length:clamp(1.25rem,19cqi,var(--font-size-title))] font-(--heading-weight)';
+
 	const span = (size: TileSize) =>
 		size === TileSize.TILE_SIZE_2X2 ? 'col-span-2 row-span-2' : size === TileSize.TILE_SIZE_2X1 ? 'col-span-2' : '';
 </script>
@@ -24,13 +27,13 @@
 <dl class="grid grid-cols-2 gap-2 {className}" {...rest}>
 	{#each tiles as tile, i (i)}
 		{@const shown = tileShown(tile.kind, context)}
-		<div class="relative grid content-start gap-1 rounded-xl border p-3 {context.paused ? 'bg-muted' : 'bg-card'} {span(tile.size)}">
+		<div class="@container relative grid content-start gap-1 rounded-xl border p-3 {context.paused ? 'bg-muted' : 'bg-card'} {span(tile.size)}">
 			<dt class="text-(length:--font-size-secondary-sm) text-muted-foreground">{tileName(tile.kind)}</dt>
 			<dd class="min-w-0">
 				{#if shown.show === 'value'}
-					<span class="text-(length:--font-size-title) font-(--heading-weight) tabular-nums">{shown.value}</span>
+					<span class="{figure} tabular-nums">{shown.value}</span>
 				{:else if shown.show === 'missing'}
-					<span class="text-(length:--font-size-title) font-(--heading-weight)">{DASH}</span>
+					<span class={figure}>{DASH}</span>
 					<span class="block text-(length:--font-size-secondary-sm)">{shown.source}</span>
 				{:else if shown.show === 'track'}
 					<TrackLine points={shown.points} units={context.units} label="Track so far, north up" />

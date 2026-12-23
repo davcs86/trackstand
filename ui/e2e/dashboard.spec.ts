@@ -13,6 +13,7 @@ test.use({ extraHTTPHeaders: ownAddress('dashboard') });
 const REPLACED = 'Your settings were changed on another device. Those are shown now.';
 const rider = newRider();
 const newcomer = newRider();
+const unedited = newRider();
 // No power meter: its tiles show the dash and its name.
 const FAKES = { wheelRevsPerS: 4, cadence: 90, hr: 140 };
 
@@ -20,6 +21,7 @@ test.beforeAll(async ({ browser }) => {
 	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('dashboard') });
 	await makeRider(context, rider, true);
 	await makeRider(context, newcomer, false);
+	await makeRider(context, unedited, true);
 	await context.close();
 });
 
@@ -163,6 +165,26 @@ test('the preview draws the page as the ride screen does, with example figures',
 	await expect(card.getByRole('img', { name: 'Track so far, north up' })).toBeVisible();
 	await expect(card.getByText('Select a tile to size, move or remove it.')).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('every figure stands on one line, in the preview and on the ride, on a phone of 360 and of 390 px', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await signIn(page, unedited);
+	const wrapped = () =>
+		page.locator('dd > span.tabular-nums').evaluateAll((all) => all.filter((f) => f.getClientRects().length > 1).map((f) => f.textContent));
+	const onOneLine = async (figure: string) => {
+		await expect(page.getByText(figure, { exact: true })).toBeVisible();
+		for (const width of [360, 390]) {
+			await page.setViewportSize({ width, height: 844 });
+			expect(await wrapped(), `at ${width} px`).toEqual([]);
+		}
+	};
+	await openEditor(page);
+	await onOneLine('28.1 km/h');
+	await page.goto('/ride');
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await onOneLine('28.8 km/h');
+	await finishRide(page);
 });
 
 test('a save that fails says so directly above Save', async ({ page, context }) => {
