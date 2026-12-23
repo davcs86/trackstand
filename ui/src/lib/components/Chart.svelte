@@ -9,7 +9,8 @@
 		title,
 		unit,
 		points,
-		decimals = 0
+		decimals = 0,
+		figures
 	}: {
 		/** "Speed": the chart's heading and its accessible name with " over time". */
 		title: string;
@@ -18,6 +19,8 @@
 		/** Seconds since the start, and the value in the display unit. */
 		points: Point[];
 		decimals?: number;
+		/** The ride's own average and highest in the display unit; moving: the average leaves out the stops. */
+		figures?: { average: number; highest: number; moving?: boolean };
 	} = $props();
 
 	const W = 360;
@@ -90,10 +93,14 @@
 		return d;
 	});
 
+	// Without a summary of the ride (it is still recording) the points are all there is.
 	const summary = $derived.by(() => {
 		const values = known.map((p) => p.v);
-		const avg = values.reduce((a, b) => a + b, 0) / values.length;
-		return `${title}: lowest ${fmt(Math.min(...values))} ${unit}, average ${fmt(avg)} ${unit}, highest ${fmt(Math.max(...values))} ${unit}.`;
+		const { average, highest, moving } = figures ?? {
+			average: values.reduce((a, b) => a + b, 0) / values.length,
+			highest: Math.max(...values)
+		};
+		return `${title}: lowest ${fmt(Math.min(...values))} ${unit}, average${moving ? ', moving,' : ''} ${fmt(average)} ${unit}, highest ${fmt(highest)} ${unit}.`;
 	});
 </script>
 

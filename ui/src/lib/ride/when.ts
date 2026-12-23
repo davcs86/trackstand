@@ -1,4 +1,4 @@
-// Dates and times as every page of this app writes them, in the zone of the device that draws them.
+// Dates and times as every page of this app writes them: in the zone of the device that draws them, or in UTC.
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -9,9 +9,11 @@ export function clockTime(ms: number): string {
 	return `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
-/** "22 Dec 2026, 08:08", of epoch milliseconds. */
-export function when(ms: number): string {
+/** "22 Dec 2026, 08:08", of epoch milliseconds; in UTC, for a page the server draws, "22 Dec 2026, 07:08 UTC". */
+export function when(ms: number, zone?: 'UTC'): string {
 	const d = new Date(ms);
+	if (zone === 'UTC')
+		return `${d.getUTCDate()} ${SHORT[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
 	return `${d.getDate()} ${SHORT[d.getMonth()]} ${d.getFullYear()}, ${clockTime(ms)}`;
 }
 

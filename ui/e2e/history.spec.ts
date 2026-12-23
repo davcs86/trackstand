@@ -11,6 +11,7 @@ test.use({ extraHTTPHeaders: ownAddress('history') });
 const rider = newRider();
 const pager = newRider();
 const recorder = newRider();
+const newcomer = newRider();
 
 /** n seconds of a ride from (51.5, -0.12) heading north-east with every sensor; pause jumps the clock by 30 s after 60 s. */
 function samples(n: number, opts: { fixes: boolean; hr: boolean; cadence: boolean; pause?: boolean }): SeedSample[] {
@@ -36,7 +37,7 @@ let oldId = '';
 test.beforeAll(async ({ browser }) => {
 	test.setTimeout(180_000);
 	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('history') });
-	for (const who of [rider, pager, recorder]) await makeRider(context, who, true);
+	for (const who of [rider, pager, recorder, newcomer]) await makeRider(context, who, true);
 	const page = await context.newPage();
 	await signIn(page, rider);
 	routeId = await seedRide(page.request, {
@@ -71,20 +72,66 @@ test.beforeEach(({ page }) => page.route('https://tile.openstreetmap.org/**', (r
 const main = (page: Page) => page.getByRole('main');
 const heading = (page: Page, name: string, level = 1) => page.getByRole('heading', { level, name, exact: true });
 
-test('the list shows rides newest first, with totals per week and month, and a link to this phone', async ({ page }) => {
+test('the list shows rides newest first, with totals per week and month beside it', async ({ page }) => {
 	await signIn(page, rider);
 	await page.goto('/history');
 	await expect(heading(page, 'History')).toBeVisible();
 	const names = await main(page).getByRole('link', { name: /Trainer session|Morning loop|November spin/ }).allInnerTexts();
 	expect(names.map((n) => n.split('\n')[0])).toEqual(['Trainer session', 'Morning loop', 'November spin']);
-	await expect(page.getByRole('row', { name: /Week 51, 2026.*2 rides/ })).toBeVisible();
-	await expect(page.getByRole('row', { name: /Week 49, 2026.*1 ride/ })).toBeVisible();
-	await expect(page.getByRole('row', { name: /December 2026.*2 rides/ })).toBeVisible();
-	await expect(page.getByRole('row', { name: /November 2026.*1 ride/ })).toBeVisible();
-	const phone = main(page).getByRole('link', { name: 'On this phone' });
-	await expect(phone).toHaveAttribute('href', '/rides');
-	await phone.click();
-	await expect(heading(page, 'On this phone')).toBeVisible();
+	// The year stands only on a period of another year than today's.
+	for (const [period, rides] of [
+		['Week 51(, 2026)?', 2],
+		['Week 49(, 2026)?', 1],
+		['December( 2026)?', 2],
+		['November( 2026)?', 1]
+	])
+		await expect(page.getByRole('row', { name: new RegExp(`^${period} ${rides} \\d+\\.\\d km \\d+:\\d\\d:\\d\\d$`) })).toBeVisible();
+	await expect(main(page).getByText('Weeks and months in UTC').filter({ visible: true })).toHaveCount(2);
+	await expect(main(page).getByText('15 Dec 2026, 18:00 UTC', { exact: false })).toBeVisible();
+	// Nothing waits on this phone: no line about it.
+	await expect(main(page).getByRole('link', { name: /only on this phone/ })).toHaveCount(0);
+});
+
+test('on a phone the newest totals stand above the list, the tables behind "All totals", and nothing scrolls sideways', async ({ page }) => {
+	await signIn(page, rider);
+	const now = new Date();
+	await seedRide(page.request, {
+		kind: 'RIDE_KIND_STATIC',
+		startedAt: new Date(now.getTime() - 60_000).toISOString(),
+		name: 'Just now',
+		samples: samples(20, { fixes: false, hr: false, cadence: false })
+	});
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await page.goto('/history');
+		const list = heading(page, 'Rides', 2);
+		await expect(list).toBeVisible();
+		expect(await list.evaluate((el) => getComputedStyle(el).fontSize)).toBe('18px');
+		for (const period of ['This week', 'This month']) {
+			const term = main(page).getByRole('term').filter({ hasText: period });
+			await expect(term.locator('xpath=following-sibling::dd[1]')).toHaveText(/^\d+\.\d km\s*\d+:\d\d:\d\d$/);
+			expect((await term.boundingBox())!.y).toBeLessThan((await list.boundingBox())!.y);
+		}
+		await expect(page.getByRole('row')).toHaveCount(0);
+		await main(page).getByText('All totals', { exact: true }).click();
+		await expect(page.getByRole('row').first()).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBe(0);
+		for (const table of await page.getByRole('region', { name: /^Totals by/ }).all())
+			expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth), `table at ${width}`).toBe(0);
+	}
+});
+
+test('without a ride, both lists say so in one sentence and lead to the first one', async ({ page }) => {
+	await signIn(page, newcomer);
+	for (const [path, words] of [
+		['/history', 'No rides yet. A ride you record is listed here once it is uploaded.'],
+		['/rides', 'No rides on this phone yet.']
+	]) {
+		await page.goto(path);
+		await expect(main(page).getByText(words)).toBeVisible();
+		await expect(main(page).getByRole('link', { name: 'Start a ride', exact: true })).toHaveAttribute('href', '/ride');
+		await expect(main(page).getByRole('heading', { level: 2 })).toHaveCount(0);
+	}
 });
 
 test('the ride page: summary, the drawn track and four charts, broken across the pause', async ({ page }) => {
@@ -105,12 +152,19 @@ test('the ride page: summary, the drawn track and four charts, broken across the
 		const chart = page.getByRole('img', { name: `${metric} over time` });
 		await expect(chart).toBeVisible();
 		await expect(chart.getByText(unit, { exact: true })).toBeVisible();
-		await expect(main(page).getByText(new RegExp(`^${metric}: lowest .* average .* highest .*${unit}`))).toBeVisible();
+		await expect(main(page).getByText(new RegExp(`^${metric}: lowest .* average.* highest .*${unit}`))).toBeVisible();
 		// the pause: the line is two pieces, never joined across the missing 30 s
 		const d = await chart.locator('path[data-series]').getAttribute('d');
 		expect(d!.match(/M/g)).toHaveLength(2);
 	}
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	// The sentences take the average and the highest from the summary, not from the drawn points.
+	const figure = (label: string) =>
+		main(page).getByRole('term').filter({ hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd[1]');
+	const [average, top] = [await figure('Average, moving').innerText(), await figure('Top speed').innerText()];
+	await expect(main(page).getByText(new RegExp(`^Speed: lowest 28\\.8 km/h, average, moving, ${average}, highest ${top}\\.$`))).toBeVisible();
+	const [hr, most] = (await figure('Heart rate').innerText()).split(/\n/);
+	await expect(main(page).getByText(`average ${hr}, highest ${most.replace(' max', ' bpm')}.`)).toBeVisible();
 });
 
 test('a ride without fixes has no track, and a chart of a metric it lacks is left out', async ({ page }) => {
@@ -163,8 +217,11 @@ test('the list pages by the API\'s token', async ({ page }) => {
 	await page.goto('/history');
 	const rides = () => main(page).getByRole('link', { name: /^Static ride/ });
 	await expect(rides()).toHaveCount(20);
+	await expect(page.getByRole('region', { name: 'Totals by week' })).toBeVisible();
 	await main(page).getByRole('link', { name: 'Older rides' }).click();
 	await expect(rides()).toHaveCount(2);
+	// The totals are the first page's.
+	await expect(page.getByRole('region', { name: 'Totals by week' })).toHaveCount(0);
 	await expect(main(page).getByRole('link', { name: 'Older rides' })).toHaveCount(0);
 	await expect(main(page).getByRole('link', { name: 'Newest rides' })).toHaveAttribute('href', '/history');
 });
@@ -179,13 +236,30 @@ test('rename, with JavaScript', async ({ page }) => {
 	});
 	await page.goto(`/history/${id}`);
 	await page.waitForLoadState('networkidle');
-	await page.getByLabel('Name').fill('');
-	await page.getByRole('button', { name: 'Rename' }).click();
-	await expect(page.getByText('Enter a name')).toBeVisible();
-	await page.getByLabel('Name').fill('Renamed with script');
-	await page.getByRole('button', { name: 'Rename' }).click();
+	await expect(page.getByLabel('Name')).toHaveCount(0);
+	await main(page).getByRole('link', { name: 'Rename', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: 'Rename ride' });
+	const name = sheet.getByLabel('Name');
+	await expect(name).toHaveValue('Rename me');
+	await name.fill('');
+	await sheet.getByRole('button', { name: 'Rename' }).click();
+	await expect(sheet.getByText('Enter a name')).toBeVisible();
+	await name.fill('Renamed with script');
+	await sheet.getByRole('button', { name: 'Rename' }).click();
+	await expect(sheet).toHaveCount(0);
+	await expect(page).toHaveURL(`/history/${id}`);
+	await expect(page.getByText('Ride renamed')).toBeVisible();
 	await expect(heading(page, 'Renamed with script')).toBeVisible();
-	await page.reload();
+	// Opened again, the field holds the name.
+	await main(page).getByRole('link', { name: 'Rename', exact: true }).click();
+	await expect(name).toHaveValue('Renamed with script');
+	await sheet.getByRole('button', { name: 'Cancel' }).click();
+	await expect(sheet).toHaveCount(0);
+	// On this phone takes the name over, and leads to the ride.
+	await page.goto('/rides');
+	const listed = main(page).getByRole('link', { name: /^Renamed with script, \d{1,2} Dec 2026, \d\d:\d\d/ });
+	await expect(listed).toHaveAttribute('href', `/history/${id}`);
+	await listed.click();
 	await expect(heading(page, 'Renamed with script')).toBeVisible();
 });
 
@@ -202,6 +276,9 @@ test('delete, with JavaScript: it asks first, Cancel keeps the ride, Delete remo
 	await page.getByRole('button', { name: 'Delete' }).click();
 	const ask = page.getByRole('alertdialog', { name: 'Delete this ride?' });
 	await expect(ask.getByText(/cannot be undone/)).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 });
+	const [del, cancel] = [(await ask.getByRole('button', { name: 'Delete' }).boundingBox())!, (await ask.getByRole('button', { name: 'Cancel' }).boundingBox())!];
+	expect(del.width).toBeCloseTo(cancel.width, 0);
 	await ask.getByRole('button', { name: 'Cancel' }).click();
 	await expect(ask).toBeHidden();
 	expect((await page.request.get(`/history/${id}`)).status()).toBe(200);
@@ -234,6 +311,8 @@ test.describe('without JavaScript', () => {
 			samples: samples(10, { fixes: false, hr: false, cadence: false })
 		});
 		await page.goto(`/history/${id}`);
+		await main(page).getByRole('link', { name: 'Rename', exact: true }).click();
+		await expect(heading(page, 'Rename ride')).toBeVisible();
 		await page.getByLabel('Name').fill('  ');
 		await page.getByRole('button', { name: 'Rename' }).click();
 		await expect(page.getByText('Enter a name')).toBeVisible();
@@ -252,7 +331,7 @@ test.describe('without JavaScript', () => {
 		});
 		await page.goto(`/history/${id}`);
 		await page.getByRole('button', { name: 'Delete' }).click();
-		await expect(page.getByText(/cannot be undone/)).toBeVisible();
+		await expect(page.getByText(/cannot be undone/)).toBeInViewport();
 		await page.getByRole('link', { name: 'Cancel' }).click();
 		await expect(heading(page, 'Delete plain')).toBeVisible();
 		await page.getByRole('button', { name: 'Delete' }).click();
@@ -276,8 +355,16 @@ test('a ride recorded offline appears exactly once in history, with JavaScript a
 	await finishRide(page);
 	await expect(page.getByText("Saved on this phone. It will be sent when you're back online.")).toBeVisible();
 	const rideId = (await onDevice(page)).rides[0].id;
+	// Its upload is held back: History says that the ride is only here, until it is not.
+	const waits = main(page).getByRole('link', { name: '1 ride is only on this phone' });
+	await page.route('**/offline/outbox', (route) => route.abort('failed'));
 	await context.setOffline(false);
+	await page.goto('/history');
+	await expect(waits).toHaveAttribute('href', '/rides');
+	await page.unroute('**/offline/outbox');
+	await page.reload();
 	await expect(status(page, 'Synced')).toBeVisible({ timeout: 15_000 });
+	await expect(waits).toHaveCount(0);
 
 	const link = (p: Page) => main(p).locator(`a[href="/history/${rideId}"]`);
 	await page.goto('/history');

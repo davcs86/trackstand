@@ -277,7 +277,7 @@ test('the ride being recorded offers neither "Send again" nor "Delete from this 
 	await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'On this phone' }).click();
 	await expect(heading(page, 'On this phone')).toBeVisible();
 	await expect(page.getByText(/^Not uploaded ·/)).toBeVisible();
-	await expect(page.getByText('Finish the ride first.')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Finish this ride first' })).toHaveAttribute('href', '/ride');
 	await expect(page.getByRole('button', { name: 'Send again' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Delete from this phone' })).toHaveCount(0);
 });

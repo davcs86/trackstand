@@ -9,6 +9,15 @@ const NO_STORE = { 'cache-control': 'no-store' };
 /** The tenant's service as the signed-in person: the clients the kit's `forRequest` hands the (app) pages. */
 export const rides = (event: RequestEvent) => server().api.forRequest(event).service(TrackstandService);
 
+// The API's ride id pattern: anything else cannot be a ride, and is not asked about.
+const RIDE_ID = /^[A-Za-z0-9_-]{22,64}$/;
+
+/** The id of a ride page's path; a 404 for what cannot be one. */
+export function rideId(id: string): string {
+	if (!RIDE_ID.test(id)) error(404, 'That no longer exists');
+	return id;
+}
+
 /** An answer carrying a protobuf message as JSON with its proto field names; never cached. */
 export function messageJson<D extends DescMessage>(schema: D, message: MessageShape<D>): Response {
 	return json(toJson(schema, message, { useProtoFieldName: true }), { headers: NO_STORE });

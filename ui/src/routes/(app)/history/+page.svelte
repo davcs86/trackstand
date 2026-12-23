@@ -1,13 +1,15 @@
 <script lang="ts">
-	import { Button, Card, PageHeader, Table } from '@hom3lab/tenant-kit-ui';
+	import { Button, Card, Collapsible, PageHeader, Table } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../lib/app.js';
-	import { kindWord, rideCount, whenUtc } from '../../../lib/ride/history.js';
+	import { kindWord } from '../../../lib/ride/history.js';
 	import { formatDistance, formatDuration } from '../../../lib/ride/units.js';
+	import WaitingRides from '../../../lib/ride/WaitingRides.svelte';
+	import { when } from '../../../lib/ride/when.js';
 
 	let { data } = $props();
 
 	function detail(ride: (typeof data.rides)[number]): string {
-		const parts = [whenUtc(ride.startedAt)];
+		const parts = [when(ride.startedAt, 'UTC')];
 		if (ride.recording || !ride.summary) parts.push('Not finished or not fully uploaded');
 		else {
 			if (ride.summary.hasDistance) parts.push(formatDistance(ride.summary.distanceM, data.units));
@@ -15,27 +17,83 @@
 		}
 		return parts.join(' · ');
 	}
+
+	const groups = $derived(
+		[
+			{ title: 'By week', rows: data.weeks },
+			{ title: 'By month', rows: data.months }
+		].filter((g) => g.rows.length > 0)
+	);
 </script>
 
 <svelte:head><title>History · {appName}</title></svelte:head>
 
-<PageHeader title="History">
-	{#snippet actions()}
-		<Button href="/rides" variant="outline">On this phone</Button>
-	{/snippet}
-</PageHeader>
+{#snippet table(group: (typeof groups)[number])}
+	<Table.Root label="Totals {group.title.toLowerCase()}">
+		<Table.Header>
+			<Table.Row>
+				<Table.Head class="px-1.5 first:pl-0">Period</Table.Head>
+				<Table.Head class="px-1.5">Rides</Table.Head>
+				<Table.Head class="px-1.5">Distance</Table.Head>
+				<Table.Head class="px-1.5 last:pr-0">Moving</Table.Head>
+			</Table.Row>
+		</Table.Header>
+		<Table.Body>
+			{#each group.rows as t (t.period)}
+				<Table.Row>
+					<Table.Head scope="row" class="px-1.5 whitespace-normal first:pl-0">{t.label}</Table.Head>
+					<Table.Cell class="px-1.5 tabular-nums">{t.rideCount}</Table.Cell>
+					<Table.Cell class="px-1.5 whitespace-nowrap tabular-nums">{formatDistance(t.distanceM, data.units, 1)}</Table.Cell>
+					<Table.Cell class="px-1.5 tabular-nums last:pr-0">{formatDuration(t.movingS)}</Table.Cell>
+				</Table.Row>
+			{/each}
+		</Table.Body>
+	</Table.Root>
+{/snippet}
 
-<div class="grid gap-4.5 xl:mx-auto xl:w-[920px] xl:grid-cols-[448px_448px] xl:gap-x-6">
+<PageHeader title="History" />
+
+<div class="grid grid-cols-[minmax(0,1fr)] gap-4.5 xl:mx-auto xl:w-[920px] xl:grid-cols-[448px_448px] xl:gap-x-6">
 	<div class="contents xl:flex xl:flex-col xl:gap-4.5">
+		<WaitingRides />
+		{#if data.first && data.months.length > 0}
+			<!-- One column: the newest totals above the list, and the tables that stand beside it on a wide screen. -->
+			<div class="grid grid-cols-[minmax(0,1fr)] gap-3 xl:hidden">
+				<dl class="grid grid-cols-2 gap-3">
+					{#each data.now as t (t.title)}
+						<div class="grid content-start gap-1">
+							<dt class="text-(length:--font-size-secondary-sm) text-muted-foreground">{t.title}</dt>
+							<dd class="tabular-nums">
+								<span class="font-(--heading-weight)">{formatDistance(t.distanceM, data.units, 1)}</span>
+								<span class="block text-(length:--font-size-secondary-sm) text-muted-foreground">{formatDuration(t.movingS)}</span>
+							</dd>
+						</div>
+					{/each}
+				</dl>
+				<Collapsible.Root>
+					<Collapsible.Trigger>All totals</Collapsible.Trigger>
+					<Collapsible.Content class="grid grid-cols-[minmax(0,1fr)] gap-3 pb-3.5">
+						{#each groups as group (group.title)}
+							<div>
+								<h2 class="font-(--heading-weight)">{group.title}</h2>
+								<p class="text-(length:--font-size-secondary-sm) text-muted-foreground">Weeks and months in UTC</p>
+								{@render table(group)}
+							</div>
+						{/each}
+					</Collapsible.Content>
+				</Collapsible.Root>
+			</div>
+		{/if}
 		{#if data.rides.length === 0}
 			<Card.Root class="border-dashed">
-				<Card.Content>
+				<Card.Content class="grid justify-items-start gap-3">
 					<p>{data.first ? 'No rides yet. A ride you record is listed here once it is uploaded.' : 'No older rides.'}</p>
+					{#if data.first}<Button href="/ride">Start a ride</Button>{/if}
 				</Card.Content>
 			</Card.Root>
 		{:else}
-			<section class="grid gap-3" aria-labelledby="rides-title">
-				<h2 id="rides-title" class="text-(length:--font-size-title) font-(--heading-weight)">Rides</h2>
+			<section class="grid grid-cols-[minmax(0,1fr)] gap-3" aria-labelledby="rides-title">
+				<h2 id="rides-title" class="text-(length:--font-size-section) font-(--heading-weight)">Rides</h2>
 				<ul class="grid gap-2">
 					{#each data.rides as ride (ride.id)}
 						<li>
@@ -58,35 +116,17 @@
 			</section>
 		{/if}
 	</div>
-	<div class="contents xl:flex xl:flex-col xl:gap-4.5">
-		{#each [{ title: 'By week', rows: data.weeks }, { title: 'By month', rows: data.months }] as group (group.title)}
-			{#if group.rows.length > 0}
+	{#if data.first}
+		<div class="hidden xl:flex xl:flex-col xl:gap-4.5">
+			{#each groups as group (group.title)}
 				<Card.Root tier="summary">
-					<Card.Header><Card.Title level={2}>{group.title}</Card.Title></Card.Header>
-					<Card.Content>
-						<Table.Root label="Totals {group.title.toLowerCase()}">
-							<Table.Header>
-								<Table.Row>
-									<Table.Head>Period</Table.Head>
-									<Table.Head>Rides</Table.Head>
-									<Table.Head>Distance</Table.Head>
-									<Table.Head>Moving</Table.Head>
-								</Table.Row>
-							</Table.Header>
-							<Table.Body>
-								{#each group.rows as t (t.period)}
-									<Table.Row>
-										<Table.Head scope="row">{t.label}</Table.Head>
-										<Table.Cell>{rideCount(t.rideCount)}</Table.Cell>
-										<Table.Cell>{formatDistance(t.distanceM, data.units)}</Table.Cell>
-										<Table.Cell>{formatDuration(t.movingS)}</Table.Cell>
-									</Table.Row>
-								{/each}
-							</Table.Body>
-						</Table.Root>
-					</Card.Content>
+					<Card.Header>
+						<Card.Title level={2}>{group.title}</Card.Title>
+						<Card.Description>Weeks and months in UTC</Card.Description>
+					</Card.Header>
+					<Card.Content>{@render table(group)}</Card.Content>
 				</Card.Root>
-			{/if}
-		{/each}
-	</div>
+			{/each}
+		</div>
+	{/if}
 </div>

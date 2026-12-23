@@ -4,9 +4,9 @@ export type Units = 'metric' | 'imperial';
 
 const M_PER_MILE = 1609.344;
 
-/** "12.35 km" or "7.67 mi": two decimals. */
-export function formatDistance(metres: number, units: Units): string {
-	return units === 'imperial' ? `${(metres / M_PER_MILE).toFixed(2)} mi` : `${(metres / 1000).toFixed(2)} km`;
+/** "12.35 km" or "7.67 mi": two decimals, unless said otherwise. */
+export function formatDistance(metres: number, units: Units, decimals = 2): string {
+	return units === 'imperial' ? `${(metres / M_PER_MILE).toFixed(decimals)} mi` : `${(metres / 1000).toFixed(decimals)} km`;
 }
 
 /** "36.0 km/h" or "22.4 mph": one decimal. */

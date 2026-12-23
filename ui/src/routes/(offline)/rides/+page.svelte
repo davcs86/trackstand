@@ -12,11 +12,13 @@
 	} from '../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { offline, type Offline } from '../../../lib/offline/client.js';
 	import { isUploaded, pruneFinished, resend, type RideRow } from '../../../lib/ride/chunks.js';
+	import { kindWord } from '../../../lib/ride/history.js';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
 	import { keptProfile } from '../../../lib/ride/profile-sync.js';
 	import { rideSession } from '../../../lib/ride/session.js';
 	import { deleteRide } from '../../../lib/ride/shares.js';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
+	import { when } from '../../../lib/ride/when.js';
 
 	// What this phone holds (design § 6): rides not uploaded yet, with "Send again" and "Delete from this phone" once
 	// the server refused or keeps failing one, and the last 20 finished summaries, refreshed from the server online.
@@ -28,7 +30,7 @@
 	 * elsewhere: the ride another tab records or pauses.
 	 */
 	type Pending = { row: RideRow; failed: boolean; open: boolean; elsewhere: boolean };
-	type Done = { id: string; kind: RideKind; startedAt: number; summary?: RideSummary };
+	type Done = { id: string; name: string; kind: RideKind; startedAt: number; summary?: RideSummary };
 
 	let o = $state<Offline>();
 	let ready = $state(false);
@@ -57,7 +59,10 @@
 		} catch {
 			return;
 		}
-		const held = new Set((await opened.store.list<RideRow>('rides')).map((r) => r.id));
+		const kept = await opened.store.list<RideRow>('rides');
+		const held = new Set(kept.map((r) => r.id));
+		const names = new Map(rides.map((r) => [r.id, r.name]));
+		const renamed = kept.filter((r) => r.state === 'finished' && names.has(r.id) && names.get(r.id) !== r.name);
 		const rows: RideRow[] = rides
 			.filter((r) => !held.has(r.id))
 			.map((r) => ({
@@ -70,8 +75,11 @@
 				state: 'finished',
 				summary: toJson(RideSummarySchema, r.summary ?? create(RideSummarySchema))
 			}));
-		if (rows.length === 0) return;
-		await opened.store.write((tx) => rows.forEach((r) => tx.put('rides', r)));
+		if (rows.length === 0 && renamed.length === 0) return;
+		await opened.store.write((tx) => {
+			rows.forEach((r) => tx.put('rides', r));
+			renamed.forEach((r) => tx.put('rides', { ...r, name: names.get(r.id) }));
+		});
 		await pruneFinished(opened.store, SHOWN);
 	}
 
@@ -88,6 +96,7 @@
 			if (await isUploaded(opened.store, row)) {
 				nextDone.push({
 					id: row.id,
+					name: row.name,
 					kind: row.kind,
 					startedAt: row.startedAt,
 					summary: row.summary === undefined ? undefined : fromJson(RideSummarySchema, row.summary, { ignoreUnknownFields: true })
@@ -185,8 +194,8 @@
 		}
 	}
 
-	const kindWord = (k: RideKind) => (k === RideKind.ROUTE ? 'Route ride' : 'Static ride');
-	const when = (ms: number) => new Date(ms).toLocaleString();
+	const title = (ride: { name: string; kind: RideKind; startedAt: number }) =>
+		`${ride.name || kindWord(ride.kind)}, ${when(ride.startedAt)}`;
 	function figures(summary: RideSummary | undefined): string {
 		if (!summary) return '';
 		const parts = [formatDuration(summary.elapsedS)];
@@ -211,6 +220,13 @@
 	{/if}
 	{#if !ready}
 		<Spinner />
+	{:else if pending.length === 0 && done.length === 0}
+		<Card.Root class="border-dashed">
+			<Card.Content class="grid justify-items-start gap-3">
+				<p>No rides on this phone yet.</p>
+				<Button href="/ride">Start a ride</Button>
+			</Card.Content>
+		</Card.Root>
 	{:else}
 		<section aria-labelledby="pending" class="grid gap-3">
 			<h2 id="pending" class="text-(length:--font-size-section) font-(--heading-weight)">Waiting to upload</h2>
@@ -222,7 +238,7 @@
 						<li>
 							<Card.Root tier="summary">
 								<Card.Header>
-									<Card.Title level={3}>{kindWord(row.kind)}, {when(row.startedAt)}</Card.Title>
+									<Card.Title level={3}>{title(row)}</Card.Title>
 									<Card.Description>
 										{failed ? 'Not uploaded' : 'On this phone only'} · {stateWord(row)}
 										{#if row.summary !== undefined}
@@ -231,7 +247,9 @@
 									</Card.Description>
 								</Card.Header>
 								{#if failed && open}
-									<Card.Content>Finish the ride first.</Card.Content>
+									<Card.Content>
+										<a href="/ride" class="inline-flex min-h-11 items-center font-semibold underline">Finish this ride first</a>
+									</Card.Content>
 								{:else if failed && elsewhere}
 									<Card.Content>{ELSEWHERE}</Card.Content>
 								{:else if failed}
@@ -264,12 +282,13 @@
 				<ul class="grid gap-2">
 					{#each done as ride (ride.id)}
 						<li>
-							<Card.Root tier="item">
-								<Card.Header>
-									<Card.Title level={3}>{kindWord(ride.kind)}, {when(ride.startedAt)}</Card.Title>
-									<Card.Description>{figures(ride.summary)}</Card.Description>
-								</Card.Header>
-							</Card.Root>
+							<a
+								href="/history/{ride.id}"
+								class="block min-h-14 rounded-(--radius-card-summary) border bg-card px-3.5 py-2.5 text-card-foreground hover:bg-accent"
+							>
+								<h3 class="font-(--control-weight)">{title(ride)}</h3>
+								<p class="text-muted-foreground text-sm">{figures(ride.summary)}</p>
+							</a>
 						</li>
 					{/each}
 				</ul>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { AlertDialog, AppShell, Button, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
+	import { AlertDialog, AppShell, Button, drawerRoutes, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
 	import { offline, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
 	import { ELSEWHERE, rideLock } from '../ride/lock.js';
@@ -8,8 +8,8 @@
 	import { unfinishedRide, type Unfinished } from '../ride/sign-out.js';
 
 	// The shell around every signed-in page (routes/(app)), drawn by the kit's layout. It is handed the app's name, the
-	// navigation (the kit's entries, then lib/nav.ts), the kit's pages a data-drawer link opens in a sheet, and the
-	// signed-in user, and, once the page runs, the outbox's sync: its status and the sign-out that keeps unsent
+	// navigation (the kit's entries, then lib/nav.ts), the kit's pages a data-drawer link opens in a sheet (the app's own
+	// are added here), and the signed-in user, and, once the page runs, the outbox's sync: its status and the sign-out that keeps unsent
 	// changes. The (offline) pages draw it too, with no drawer and no roles. This default draws the kit's AppShell;
 	// draw the app's own here instead.
 	let {
@@ -26,6 +26,9 @@
 		sync?: Sync;
 		children: Snippet;
 	} = $props();
+
+	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
+	const sheets = $derived(drawer && { match: (path: string) => drawer.match(path) ?? own.match(path) });
 
 	/** The ride a sign-out would delete: open on this page, or as unfinishedRide finds it. */
 	let ride = $state<{ why: 'here' } | Unfinished>({ why: 'here' });
@@ -73,7 +76,7 @@
 	}
 </script>
 
-<AppShell {appName} {entries} {drawer} onSignOut={sync ? signOut : undefined}>
+<AppShell {appName} {entries} drawer={sheets} onSignOut={sync ? signOut : undefined}>
 	{#snippet actions()}
 		<!-- A sign-in would leave the ride screen (design § 3 "Session"): while a ride is open it waits. -->
 		{#if sync}
