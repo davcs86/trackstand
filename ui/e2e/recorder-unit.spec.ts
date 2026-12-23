@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { create, fromJson, toBinary, toJson } from '@bufbuild/protobuf';
 import type { Entry } from '@hom3lab/tenant-kit-ui/offline';
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import {
 	AppendRideChunkRequestSchema,
 	CreateRideRequestSchema,
@@ -678,4 +678,32 @@ test('the ride lock is let go when the store is lost or refuses the start, recor
 	await paused.rec.check();
 	expect(stateOf(paused.rec)).toBe('store_lost');
 	expect(paused.lock.held).toBe(false);
+});
+
+test('a ride gone on with after a page load says from when to when nothing was recorded, until it ends', async () => {
+	const { store, clock, rec } = setup();
+	const id = await rec.start(RideKind.STATIC, '');
+	expect(get(rec.missed)).toBeUndefined();
+	await clock.advance(30_000);
+	const loaded = setup({ store });
+	loaded.clock.now = T0 + 330_000;
+	await loaded.rec.resumeFrom(id);
+	expect(get(loaded.rec.missed)).toEqual({ from: T0 + 30_000, to: T0 + 330_000 });
+	// A pause leaves it: the ride still has that hole.
+	await loaded.rec.pause();
+	await loaded.rec.resume();
+	expect(get(loaded.rec.missed)).toBeDefined();
+	await loaded.rec.finish();
+	expect(get(loaded.rec.missed)).toBeUndefined();
+});
+
+test('a page suspended and back says nothing about a hole: its distance counts', async () => {
+	const { clock, rec } = setup();
+	await rec.start(RideKind.STATIC, '');
+	await clock.advance(5_000);
+	clock.hidden = true;
+	await clock.advance(300_000);
+	clock.hidden = false;
+	await clock.advance(3_000);
+	expect(get(rec.missed)).toBeUndefined();
 });

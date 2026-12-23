@@ -21,6 +21,9 @@ import { holdWakeLock } from './wake';
 
 const now = () => performance.timeOrigin + performance.now();
 
+/** The recorder lives in the page: a reload, a closed tab or a typed address ends it, so the browser asks first. */
+const askBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault();
+
 export class RideSession {
 	/** The profile new rides take their settings from; the page sets it once read. */
 	profile: Profile | undefined;
@@ -91,7 +94,10 @@ export class RideSession {
 			seen = n;
 		});
 		const unwatch = storageLost.subscribe((lost) => {
-			if (lost) void this.recorder.check();
+			if (!lost) return;
+			// The storage alert's own Reload is the way on.
+			removeEventListener('beforeunload', askBeforeLeaving);
+			void this.recorder.check();
 		});
 	}
 
@@ -141,9 +147,11 @@ export class RideSession {
 		rideActive.set(open);
 		this.feed(s);
 		if (open) {
+			if (!get(storageLost)) addEventListener('beforeunload', askBeforeLeaving);
 			this.releaseWake ??= holdWakeLock();
 			if (this.kind === RideKind.ROUTE) this.gps.start();
 		} else {
+			removeEventListener('beforeunload', askBeforeLeaving);
 			this.releaseWake?.();
 			this.releaseWake = undefined;
 			this.gps.stop();

@@ -46,6 +46,9 @@ export type RecorderState = 'idle' | 'recording' | 'paused' | 'finished' | 'stor
 /** samples: the open ride's samples so far, oldest first (the dashboard's 3 s power and track); never mutated by a reader. */
 export type LiveFigures = { elapsedMs: number; sample?: Sample; summary: RideSummary; samples: readonly Sample[] };
 
+/** Epoch ms from the last sample before a page load to the Resume after it: time that counts, distance that does not. */
+export type Missed = { from: number; to: number };
+
 /** Another tab records a ride, or finished this one: the page shows an older state of this phone than the store holds. */
 export class RideTaken extends Error {}
 
@@ -81,6 +84,8 @@ export interface Recorder {
 	check(): Promise<void>;
 	state: Readable<RecorderState>;
 	figures: Readable<LiveFigures>;
+	/** The open ride's newest stretch without a page to record it. */
+	missed: Readable<Missed | undefined>;
 }
 
 function newId(): string {
@@ -94,6 +99,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	const { store } = deps;
 	const state = writable<RecorderState>('idle');
 	const figures = writable<LiveFigures>(emptyFigures());
+	const missed = writable<Missed | undefined>(undefined);
 
 	let ride: RideRow | undefined;
 	let settings: RideSettings = deps.settings;
@@ -251,6 +257,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		slow = 0;
 		autoPaused = false;
 		gapNext = false;
+		missed.set(undefined);
 	}
 
 	/** Seals what is left, queues FinishRide and stores the row with its summary, in one write. */
@@ -269,6 +276,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		}).catch(() => undefined);
 		busy = undefined;
 		if (current() === 'store_lost') return;
+		missed.set(undefined);
 		state.set('finished');
 		deps.lock.release();
 		// Housekeeping only: the next finish tries again.
@@ -306,6 +314,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	return {
 		state: { subscribe: state.subscribe },
 		figures: { subscribe: figures.subscribe },
+		missed: { subscribe: missed.subscribe },
 
 		async start(kind, name) {
 			if (busy || !closed()) throw new Error(`cannot start while ${busy ?? current()}`);
@@ -375,6 +384,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			}
 			const now = deps.now();
 			gapNext = true;
+			missed.set({ from: ride!.startedAt + (samples.at(-1)?.tMs ?? 0), to: now });
 			state.set('recording');
 			if (ride!.state !== 'recording') void resumeNow().catch(() => undefined);
 			run(now);

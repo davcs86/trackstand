@@ -10,11 +10,12 @@
 	import type { TileContext } from '../../../lib/ride/dashboard/tiles.js';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
 	import { REPLACED, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
-	import { RideTaken, type LiveFigures, type RecorderState } from '../../../lib/ride/recorder.js';
+	import { RideTaken, type LiveFigures, type Missed, type RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
 	import { rideSession, type RideSession } from '../../../lib/ride/session.js';
 	import ShareSheet from '../../../lib/ride/ShareSheet.svelte';
 	import type { Units as UnitName } from '../../../lib/ride/units.js';
+	import { clockTime } from '../../../lib/ride/when.js';
 
 	// The ride screen (design § 3): Start, the rider's dashboard (§ 8), Pause and Finish, and the recovery of a ride left open.
 	// Everything it shows comes from this phone: the profile kept by profile-sync.ts and the recorder's store.
@@ -39,8 +40,10 @@
 	const noState = readable<RecorderState>('idle');
 	const notMuted = readable(false);
 	const noFigures = readable<LiveFigures | undefined>(undefined);
+	const nothingMissed = readable<Missed | undefined>(undefined);
 	const rec = $derived(session?.recorder.state ?? noState);
 	const figures = $derived(session?.recorder.figures ?? noFigures);
+	const missed = $derived(session?.recorder.missed ?? nothingMissed);
 	const muted = $derived(session?.cues.muted ?? notMuted);
 	const open = $derived($rec === 'recording' || $rec === 'paused');
 	const units: UnitName = $derived(profile?.units === Units.IMPERIAL ? 'imperial' : 'metric');
@@ -205,6 +208,11 @@
 				<Alert.Description>What was recorded is kept on this phone.</Alert.Description>
 			</Alert.Root>
 		{:else if open}
+			{#if $missed && clockTime($missed.from) !== clockTime($missed.to)}
+				<p class="text-(length:--font-size-secondary)">
+					Not recorded from {clockTime($missed.from)} to {clockTime($missed.to)}. The time counts, the distance does not.
+				</p>
+			{/if}
 			{#if layout && tileContext}
 				<Dashboard {layout} context={tileContext} />
 			{/if}
