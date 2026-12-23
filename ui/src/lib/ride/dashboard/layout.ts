@@ -49,7 +49,7 @@ export function resizeTile(layout: Layout, at: At, size: TileSize): Layout {
  * Where moving the tile one place earlier (-1) or later (+1) puts it: within its page, or past the page's edge to the
  * end of the page before or the start of the page after, when that page has room. Undefined when it cannot move.
  */
-function moveTarget(layout: Layout, at: At, delta: -1 | 1): At | undefined {
+export function moveTarget(layout: Layout, at: At, delta: -1 | 1): At | undefined {
 	const tiles = layout.pages[at.page]?.tiles;
 	if (!tiles?.[at.tile]) return undefined;
 	const to = at.tile + delta;

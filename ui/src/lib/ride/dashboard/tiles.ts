@@ -37,9 +37,9 @@ export const TILE_KINDS: { kind: TileKind; name: string }[] = [
 export const tileName = (kind: TileKind): string => TILE_KINDS.find((k) => k.kind === kind)?.name ?? 'Tile';
 
 export const TILE_SIZES: { size: TileSize; name: string }[] = [
-	{ size: TileSize.TILE_SIZE_1X1, name: '1×1' },
-	{ size: TileSize.TILE_SIZE_2X1, name: '2×1' },
-	{ size: TileSize.TILE_SIZE_2X2, name: '2×2' }
+	{ size: TileSize.TILE_SIZE_1X1, name: 'Small' },
+	{ size: TileSize.TILE_SIZE_2X1, name: 'Wide' },
+	{ size: TileSize.TILE_SIZE_2X2, name: 'Large' }
 ];
 
 export type SensorRow = { name: string; state: 'connected' | 'connecting' | 'lost' };
