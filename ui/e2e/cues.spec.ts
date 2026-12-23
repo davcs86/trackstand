@@ -42,7 +42,7 @@ async function saveTimeCue(page: Page, who: Rider, minutes: number) {
 	await box(page, 'Time').check();
 	await page.getByLabel('Time: every (minutes)').fill(String(minutes));
 	await save(page);
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByText('Spoken cues saved')).toBeVisible();
 	await expect(box(page, 'Time')).toBeChecked();
 	await expect(page.getByLabel('Time: every (minutes)')).toHaveValue(String(minutes));
 }
@@ -61,8 +61,10 @@ test('the cue settings save, show what is stored, and refuse a bad interval in w
 	await save(page);
 	const summary = page.getByRole('alert').filter({ hasText: 'Check the fields with a message.' });
 	await expect(summary).toBeVisible();
-	await expect(page.getByText('Enter a whole number from 1 to 100')).toHaveCount(2); // the summary and the field
-	await expect(page.getByText('Choose at least one value to read out')).toHaveCount(2);
+	// The field's own message, and the summary's line with the field's name.
+	await expect(page.getByText('Enter a whole number from 1 to 100')).toHaveCount(1);
+	await expect(page.getByText('Choose at least one value to read out', { exact: true })).toHaveCount(1);
+	await expect(summary.getByRole('link')).toHaveText(['Distance: a whole number from 1 to 100', 'Readout says: choose at least one value to read out']);
 	// What was typed is still there, and nothing was stored.
 	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('0');
 	await expect(box(page, 'Readout')).toBeChecked();
@@ -76,7 +78,7 @@ test('the cue settings save, show what is stored, and refuse a bad interval in w
 	await box(page, 'Heart rate').check();
 	await box(page, 'Power').check();
 	await save(page);
-	await expect(page.getByText('Saved.')).toBeVisible();
+	await expect(page.getByText('Spoken cues saved')).toBeVisible();
 	await openForm(page, '/settings');
 	await expect(box(page, 'Distance')).toBeChecked();
 	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('10');
@@ -97,13 +99,14 @@ test('a save from an older copy is refused, and the settings changed elsewhere a
 	// The other device saves first: the sensor rule on.
 	await box(other, 'A sensor lost or back').check();
 	await save(other);
-	await expect(other.getByText('Saved.')).toBeVisible();
+	await expect(other.getByText('Spoken cues saved')).toBeVisible();
 	// This page still holds the copy from before: it turns the zone rule off and saves.
 	await box(page, 'Heart-rate zone changes').uncheck();
 	await save(page);
-	await expect(page.getByText('Your settings were changed on another device. Those are shown now.')).toBeVisible();
+	await expect(page.getByText('Your settings were changed on another device. Check this card and save again.')).toBeVisible();
 	await expect(box(page, 'A sensor lost or back')).toBeChecked();
-	await expect(box(page, 'Heart-rate zone changes')).toBeChecked(); // this page's change was not applied
+	// Not changed there: what this page chose stays, and the next Save applies it.
+	await expect(box(page, 'Heart-rate zone changes')).not.toBeChecked();
 });
 
 test('Start speaks "Ride started"; a cue is spoken while riding; mute silences them and unmuting dumps nothing; finishing ends them', async ({

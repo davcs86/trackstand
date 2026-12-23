@@ -76,8 +76,13 @@ export function parsePrivacy(form: FormData): { privacy: { startHideM: number; e
 	return { privacy: { startHideM: startHideM ?? 0, endHideM: endHideM ?? 0, linkExpiryH: linkExpiryH ?? 0 }, errors };
 }
 
-// "Your settings were changed on another device. Those are shown now." (design § 3).
-export const STALE = 'Your settings were changed on another device. Those are shown now.';
+/** A refused field's line in its card's summary: the field's name, then what it takes. */
+export function summaryLine(name: string, message: string): string {
+	const rule = message.replace(/^Enter /, '');
+	return `${name}: ${rule[0].toLowerCase()}${rule.slice(1)}`;
+}
+
+export const STALE = 'Your settings were changed on another device. Check this card and save again.';
 
 /** updated_at as one form field: the version an edit starts from; empty for a rider who never saved. */
 export const versionOf = (t: Timestamp | undefined) => (t ? `${t.seconds}:${t.nanos}` : '');
