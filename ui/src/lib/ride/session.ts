@@ -5,7 +5,7 @@ import { create } from '@bufbuild/protobuf';
 import type { Store } from '@hom3lab/tenant-kit-ui/offline';
 import { get, writable } from 'svelte/store';
 import { Units, type Profile } from '../gen/trackstand/v1/profile_pb';
-import { left } from '../offline/client';
+import { left, storageLost, type Offline } from '../offline/client';
 import { RideKind, RideSettingsSchema } from '../gen/trackstand/v1/rides_pb';
 import { rideActive } from './active';
 import type { RideRow } from './chunks';
@@ -13,6 +13,7 @@ import { browserAudio } from './cue-audio';
 import { createCueRunner } from './cue-runner';
 import { GpsSource } from './gps';
 import { endLive, startLive } from './live';
+import { rideLock, type RideLock } from './lock';
 import { createRecorder, type Recorder, type RecorderState } from './recorder';
 import { sensors } from './sensors/registry';
 import { liveLinks, sharesOf, type ShareRow } from './shares';
@@ -29,6 +30,8 @@ export class RideSession {
 	rideId: string | undefined;
 	readonly gps = new GpsSource();
 	readonly recorder: Recorder;
+	/** Held while this page's ride is recording or paused, so that no other tab takes the ride over. */
+	readonly lock: RideLock;
 	/** The spoken cues (design § 5): follow the recorder from `announceStart` or `resumeFrom` (which speak inside the tap) until the ride ends. */
 	readonly cues;
 	/** The open ride's links as this phone keeps them; reloadShares reads them again. */
@@ -36,10 +39,15 @@ export class RideSession {
 	private releaseWake: (() => void) | undefined;
 	private stopLive: (() => void) | undefined;
 
-	constructor(readonly store: Store) {
+	constructor(
+		readonly store: Store,
+		userId: string
+	) {
 		const session = this;
+		this.lock = rideLock(userId);
 		this.recorder = createRecorder({
 			store,
+			lock: this.lock,
 			now,
 			setTimer: {
 				every(ms, fn) {
@@ -75,8 +83,15 @@ export class RideSession {
 		// never reaches store_lost: let go of what it holds as if it had.
 		let seen: number | undefined;
 		left.subscribe((n) => {
-			if (seen !== undefined && n !== seen && get(this.recorder.state) === 'paused') this.follow('store_lost');
+			if (seen !== undefined && n !== seen && get(this.recorder.state) === 'paused') {
+				this.follow('store_lost');
+				this.lock.release();
+				unwatch();
+			}
 			seen = n;
+		});
+		const unwatch = storageLost.subscribe((lost) => {
+			if (lost) void this.recorder.check();
 		});
 	}
 
@@ -154,7 +169,7 @@ export class RideSession {
 let current: RideSession | undefined;
 
 /** The session for this store: a new one when the store is new (another person, or the store opened again). */
-export function rideSession(store: Store): RideSession {
-	if (current?.store !== store) current = new RideSession(store);
+export function rideSession({ store, identity }: Pick<Offline, 'store' | 'identity'>): RideSession {
+	if (current?.store !== store) current = new RideSession(store, identity.userId);
 	return current;
 }

@@ -8,8 +8,9 @@
 	import type { RideRow } from '../../../lib/ride/chunks.js';
 	import Dashboard from '../../../lib/ride/dashboard/Dashboard.svelte';
 	import type { TileContext } from '../../../lib/ride/dashboard/tiles.js';
+	import { ELSEWHERE } from '../../../lib/ride/lock.js';
 	import { REPLACED, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
-	import type { LiveFigures, RecorderState } from '../../../lib/ride/recorder.js';
+	import { RideTaken, type LiveFigures, type RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
 	import { rideSession, type RideSession } from '../../../lib/ride/session.js';
 	import ShareSheet from '../../../lib/ride/ShareSheet.svelte';
@@ -25,6 +26,8 @@
 	let session = $state<RideSession>();
 	let profile = $state<Profile>();
 	let recovered = $state<RideRow>();
+	/** Another tab records or pauses a ride: this one offers nothing until that tab lets go. */
+	let elsewhere = $state(false);
 	let ready = $state(false);
 	let kind = $state('static');
 	let busy = $state(false);
@@ -54,12 +57,11 @@
 				// The layout says why there is no store.
 				if (gone || 'reason' in opened) return;
 				o = opened;
-				const s = rideSession(opened.store);
+				const s = rideSession(opened);
 				try {
 					const kept = await syncProfile(opened.store);
 					if (kept) s.profile = kept.profile;
-					// A ride already open on this page goes on; one left open by an earlier page is offered back.
-					if (!gone && get(s.recorder.state) === 'idle') recovered = await s.recorder.recoverable();
+					await look(s);
 				} catch {
 					failure = STORAGE;
 				}
@@ -76,7 +78,10 @@
 			},
 			() => undefined
 		);
-		const tick = setInterval(() => (wallClock = Date.now()), 1000);
+		const tick = setInterval(() => {
+			wallClock = Date.now();
+			if (session && !busy) void look(session).catch(() => undefined);
+		}, 1000);
 		return () => {
 			gone = true;
 			unwatch?.();
@@ -84,14 +89,26 @@
 		};
 	});
 
+	/** A ride open on this page goes on; one an earlier page left is offered back, unless another tab holds it. */
+	async function look(s: RideSession) {
+		const closed = () => ['idle', 'finished'].includes(get(s.recorder.state));
+		if (!closed()) return;
+		const there = await s.lock.elsewhere();
+		const row = await s.recorder.recoverable();
+		if (!closed()) return;
+		elsewhere = there;
+		recovered = row;
+	}
+
 	async function act(fn: (s: RideSession) => Promise<unknown>) {
 		if (!session || busy) return;
 		busy = true;
 		failure = undefined;
 		try {
 			await fn(session);
-		} catch {
-			failure = STORAGE;
+		} catch (e) {
+			if (e instanceof RideTaken) await look(session).catch(() => undefined);
+			else failure = STORAGE;
 		} finally {
 			busy = false;
 		}
@@ -205,6 +222,10 @@
 			{#if session && o}
 				<ShareSheet {session} {o} recording={$rec === 'recording'} nowMs={wallClock} />
 			{/if}
+		{:else if elsewhere}
+			<Alert.Root>
+				<Alert.Description>{ELSEWHERE}</Alert.Description>
+			</Alert.Root>
 		{:else if recovered}
 			<Card.Root>
 				<Card.Header>

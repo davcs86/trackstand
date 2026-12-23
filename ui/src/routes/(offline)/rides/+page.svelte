@@ -12,6 +12,7 @@
 	} from '../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { offline, type Offline } from '../../../lib/offline/client.js';
 	import { isUploaded, pruneFinished, resend, sampleRange, type RideRow, type SampleRow } from '../../../lib/ride/chunks.js';
+	import { ELSEWHERE } from '../../../lib/ride/lock.js';
 	import { keptProfile } from '../../../lib/ride/profile-sync.js';
 	import { rideSession } from '../../../lib/ride/session.js';
 	import { sharesOf } from '../../../lib/ride/shares.js';
@@ -22,8 +23,11 @@
 	const SHOWN = 20;
 	const STORAGE = "Couldn't save. This device's storage is not available to this app.";
 
-	/** open: the ride this page's recorder is recording or paused, which is finished before it is resent or deleted. */
-	type Pending = { row: RideRow; failed: boolean; open: boolean };
+	/**
+	 * open: the ride this page's recorder is recording or paused, which is finished before it is resent or deleted;
+	 * elsewhere: the ride another tab records or pauses.
+	 */
+	type Pending = { row: RideRow; failed: boolean; open: boolean; elsewhere: boolean };
 	type Done = { id: string; kind: RideKind; startedAt: number; summary?: RideSummary };
 
 	let o = $state<Offline>();
@@ -35,6 +39,8 @@
 	let failure = $state<string>();
 	let deleting = $state<RideRow>();
 	let askDelete = $state(false);
+	/** Whether another tab held the ride lock at the last load. */
+	let held = false;
 
 	/** Finished rides from the server not held here are kept as summaries: the newest 20 stay (chunks.ts pruneFinished). */
 	async function refreshFromServer(opened: Offline): Promise<void> {
@@ -71,7 +77,11 @@
 
 	async function load(opened: Offline): Promise<void> {
 		const rows = (await opened.store.list<RideRow>('rides')).sort((a, b) => b.startedAt - a.startedAt);
-		const open = rideSession(opened.store).openRide();
+		const session = rideSession(opened);
+		const open = session.openRide();
+		// A ride being recorded is always the newest one left open.
+		held = await session.lock.elsewhere();
+		const elsewhere = held ? rows.find((r) => r.state !== 'finished')?.id : undefined;
 		const nextPending: Pending[] = [];
 		const nextDone: Done[] = [];
 		for (const row of rows) {
@@ -85,7 +95,7 @@
 				continue;
 			}
 			const failed = (await opened.store.entries({ group: row.id, states: ['refused', 'stuck'] })).length > 0;
-			nextPending.push({ row, failed, open: row.id === open });
+			nextPending.push({ row, failed, open: row.id === open, elsewhere: row.id === elsewhere });
 		}
 		pending = nextPending;
 		done = nextDone.slice(0, SHOWN);
@@ -112,8 +122,15 @@
 				if (gone) return;
 				// Each upload, refusal or discard changes what is pending.
 				const reload = () => void load(opened).catch(() => undefined);
-				const stops = [opened.outbox.status.subscribe(reload), rideSession(opened.store).recorder.state.subscribe(reload)];
-				unsubscribe = () => stops.forEach((stop) => stop());
+				const stops = [opened.outbox.status.subscribe(reload), rideSession(opened).recorder.state.subscribe(reload)];
+				// Nothing tells this tab that another one began or ended a ride: it asks.
+				const watch = setInterval(async () => {
+					if ((await rideSession(opened).lock.elsewhere()) !== held) reload();
+				}, 1000);
+				unsubscribe = () => {
+					clearInterval(watch);
+					stops.forEach((stop) => stop());
+				};
 			},
 			() => undefined
 		);
@@ -123,14 +140,27 @@
 		};
 	});
 
+	/** Runs `fn` on a ride no tab records: one left open keeps its lock meanwhile, so that no tab resumes it. */
+	async function change(opened: Offline, row: RideRow, fn: () => Promise<void>) {
+		const session = rideSession(opened);
+		const guard = row.state !== 'finished' && session.openRide() === undefined;
+		if (guard && !(await session.lock.take())) return load(opened);
+		try {
+			await fn();
+		} finally {
+			if (guard) session.lock.release();
+		}
+		await load(opened);
+	}
+
 	async function sendAgain(row: RideRow) {
 		if (!o || busy) return;
+		const { store, outbox } = o;
 		busy = true;
 		failure = undefined;
 		try {
-			await resend(o.store, row.id);
-			await load(o);
-			void o.outbox.kick();
+			await change(o, row, () => resend(store, row.id));
+			void outbox.kick();
 		} catch {
 			failure = STORAGE;
 		} finally {
@@ -141,18 +171,20 @@
 	async function deleteRide() {
 		const row = deleting;
 		if (!o || !row || busy) return;
+		const { store } = o;
 		busy = true;
 		failure = undefined;
 		try {
-			const samples = await o.store.list<SampleRow>('samples', { range: sampleRange(row.id) });
-			const shares = await sharesOf(o.store, row.id);
-			await o.store.discard({ group: row.id });
-			await o.store.write((tx) => {
-				for (const s of samples) tx.delete('samples', [s.rideId, s.i]);
-				for (const s of shares) tx.delete('shares', s.id);
-				tx.delete('rides', row.id);
+			await change(o, row, async () => {
+				const samples = await store.list<SampleRow>('samples', { range: sampleRange(row.id) });
+				const shares = await sharesOf(store, row.id);
+				await store.discard({ group: row.id });
+				await store.write((tx) => {
+					for (const s of samples) tx.delete('samples', [s.rideId, s.i]);
+					for (const s of shares) tx.delete('shares', s.id);
+					tx.delete('rides', row.id);
+				});
 			});
-			await load(o);
 		} catch {
 			failure = STORAGE;
 		} finally {
@@ -195,7 +227,7 @@
 				<p class="text-muted-foreground">Every ride on this phone is uploaded.</p>
 			{:else}
 				<ul class="grid gap-2">
-					{#each pending as { row, failed, open } (row.id)}
+					{#each pending as { row, failed, open, elsewhere } (row.id)}
 						<li>
 							<Card.Root tier="summary">
 								<Card.Header>
@@ -209,6 +241,8 @@
 								</Card.Header>
 								{#if failed && open}
 									<Card.Content>Finish the ride first.</Card.Content>
+								{:else if failed && elsewhere}
+									<Card.Content>{ELSEWHERE}</Card.Content>
 								{:else if failed}
 									<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
 										<Button variant="outline" disabled={busy} onclick={() => sendAgain(row)}>Send again</Button>

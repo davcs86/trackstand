@@ -14,7 +14,8 @@ import {
 } from '../src/lib/gen/trackstand/v1/rides_pb';
 import { haversineM } from '../src/lib/ride/geo';
 import { pruneFinished, resend, sealChunk, type RideRow, type SampleRow } from '../src/lib/ride/chunks';
-import { createRecorder, type GpsFix, type GpsSource, type Recorder, type Timers } from '../src/lib/ride/recorder';
+import type { RideLock } from '../src/lib/ride/lock';
+import { createRecorder, RideTaken, type GpsFix, type GpsSource, type Recorder, type Timers } from '../src/lib/ride/recorder';
 import { FakeSensor, type ScriptStep } from '../src/lib/ride/sensors/fake';
 import type { Sensor } from '../src/lib/ride/sensors/sensor';
 import { computeSummary } from '../src/lib/ride/summary';
@@ -116,11 +117,32 @@ function gpsScript(parts: { fromMs: number; toMs: number; speed: number }[]): Gp
 	return out;
 }
 
+/** The ride lock as one page sees it; `other` is another page holding it, `log` what was asked of it in order. */
+class FakeLock implements RideLock {
+	other = false;
+	held = false;
+	log: string[] = [];
+	async take() {
+		this.log.push('take');
+		if (this.other) return false;
+		return (this.held = true);
+	}
+	release() {
+		this.log.push('release');
+		this.held = false;
+	}
+	async elsewhere() {
+		return this.other;
+	}
+}
+
 function setup(o: { sensors?: FakeSensor[]; gps?: FakeGps; autoPause?: boolean; store?: FakeStore } = {}) {
 	const store = o.store ?? new FakeStore(collections);
 	const clock = new Clock(o.sensors, o.gps);
+	const lock = new FakeLock();
 	const rec = createRecorder({
 		store,
+		lock,
 		now: () => clock.now,
 		setTimer: clock.timersApi,
 		sensors: writable<Sensor[]>(o.sensors ?? []),
@@ -128,7 +150,7 @@ function setup(o: { sensors?: FakeSensor[]; gps?: FakeGps; autoPause?: boolean; 
 		settings,
 		autoPause: o.autoPause ?? true
 	});
-	return { store, clock, rec };
+	return { store, clock, rec, lock };
 }
 
 const stateOf = (rec: Recorder) => {
@@ -570,4 +592,90 @@ test('a wheel back within 3 s is not in charge until its first new notification,
 	await rec.finish();
 	const d = decode(await samplesOf(store, id)).at(-1)!.distance!;
 	expect(Math.abs(d - 60 * v), `${d} m`).toBeLessThanOrEqual(1.5 * v);
+});
+
+test('Start, Resume and Finish it now take the ride lock before they write; finishing lets it go', async () => {
+	const { store, clock, rec, lock } = setup();
+	// Another tab records: nothing starts, and nothing is written.
+	lock.other = true;
+	await expect(rec.start(RideKind.STATIC, '')).rejects.toBeInstanceOf(RideTaken);
+	expect(stateOf(rec)).toBe('idle');
+	expect(store.writes).toBe(0);
+
+	lock.other = false;
+	const id = await rec.start(RideKind.STATIC, '');
+	await clock.advance(3000);
+	await rec.pause();
+	expect(lock.held).toBe(true);
+	await rec.resume();
+	await clock.advance(3000);
+	const crashed = store.snapshot();
+	await rec.finish();
+	expect(lock.held).toBe(false);
+
+	for (const act of ['resumeFrom', 'finishNow'] as const) {
+		const left = setup({ store: new FakeStore(collections, 'u1', crashed) });
+		left.lock.other = true;
+		await expect(left.rec[act](id)).rejects.toBeInstanceOf(RideTaken);
+		expect(stateOf(left.rec)).toBe('idle');
+		expect(left.store.writes).toBe(0);
+		left.lock.other = false;
+		await left.rec[act](id);
+		expect(left.lock.held).toBe(act === 'resumeFrom');
+	}
+});
+
+test('a ride another tab finished meanwhile is not resumed or finished again', async () => {
+	const { store, clock, rec } = setup();
+	const id = await rec.start(RideKind.STATIC, '');
+	await clock.advance(3000);
+	await rec.finish();
+	const after = store.snapshot();
+	// This page still shows the card it read before the other tab finished the ride.
+	for (const act of ['resumeFrom', 'finishNow'] as const) {
+		const stale = setup({ store: new FakeStore(collections, 'u1', after) });
+		await expect(stale.rec[act](id)).rejects.toBeInstanceOf(RideTaken);
+		expect(stale.lock.held).toBe(false);
+		expect(stateOf(stale.rec)).toBe('idle');
+		expect(stale.store.snapshot()).toEqual(after);
+	}
+});
+
+test('a page that finished a ride can resume one another tab left', async () => {
+	const { store, clock, rec } = setup();
+	await rec.start(RideKind.STATIC, '');
+	await clock.advance(3000);
+	await rec.finish();
+	const other = setup({ store });
+	const id = await other.rec.start(RideKind.STATIC, '');
+	await other.clock.advance(3000);
+	await rec.resumeFrom(id);
+	expect(stateOf(rec)).toBe('recording');
+});
+
+test('the ride lock is let go when the store is lost or refuses the start, recording or paused', async () => {
+	const refused = setup();
+	refused.store.broken = true;
+	await expect(refused.rec.start(RideKind.STATIC, '')).rejects.toThrow();
+	expect(refused.lock.held).toBe(false);
+
+	const recording = setup();
+	await recording.rec.start(RideKind.STATIC, '');
+	recording.store.broken = true;
+	await recording.clock.advance(1000);
+	expect(stateOf(recording.rec)).toBe('store_lost');
+	expect(recording.lock.held).toBe(false);
+
+	// A paused ride writes nothing: it is told to try the store, and goes on where the store still answers.
+	const paused = setup();
+	await paused.rec.start(RideKind.STATIC, '');
+	await paused.clock.advance(1000);
+	await paused.rec.pause();
+	await paused.rec.check();
+	expect(stateOf(paused.rec)).toBe('paused');
+	expect(paused.lock.held).toBe(true);
+	paused.store.broken = true;
+	await paused.rec.check();
+	expect(stateOf(paused.rec)).toBe('store_lost');
+	expect(paused.lock.held).toBe(false);
 });
