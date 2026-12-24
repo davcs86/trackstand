@@ -66,6 +66,7 @@ async function makeRider(page: Page) {
 test('signed out, every endpoint answers 401', async ({ request }) => {
 	expect((await request.get('/api/profile')).status()).toBe(401);
 	expect((await request.get('/api/rides/recent')).status()).toBe(401);
+	expect((await request.get(`/api/shares?ride=${id()}`)).status()).toBe(401);
 	for (const path of ['/api/shares', '/api/live', '/api/live/end']) {
 		expect((await post(request, path, {})).status(), path).toBe(401);
 	}
@@ -73,7 +74,7 @@ test('signed out, every endpoint answers 401', async ({ request }) => {
 
 test('the administrator holds no ride permission: 403, never the data', async ({ page }) => {
 	await signIn(page, person);
-	for (const path of ['/api/profile', '/api/rides/recent']) {
+	for (const path of ['/api/profile', '/api/rides/recent', `/api/shares?ride=${id()}`]) {
 		const res = await page.request.get(path);
 		expect(res.status(), path).toBe(403);
 		expect(res.headers()['cache-control']).toBe('no-store');
@@ -125,7 +126,17 @@ test('a rider reads the profile and recent rides, mints a link once, publishes a
 	// A second mint is a second link: the token is not repeated.
 	const again = await post(request, '/api/shares', { ride: minted, with_location: true });
 	expect(again.status()).toBe(200);
-	expect(((await again.json()) as { token: string }).token).not.toBe(share.token);
+	const second = (await again.json()) as { share_id: string; token: string };
+	expect(second.token).not.toBe(share.token);
+
+	// The ride's links, and nothing that opens one.
+	const links = await request.get(`/api/shares?ride=${minted.id}`);
+	expect(links.status()).toBe(200);
+	expect(links.headers()['cache-control']).toBe('no-store');
+	const { shares } = (await links.json()) as { shares: Record<string, unknown>[] };
+	expect(shares.map((s) => s.share_id).sort()).toEqual([share.share_id, second.share_id].sort());
+	for (const s of shares) expect(Object.keys(s).sort()).toEqual(['created_at', 'expires_at', 'share_id', 'with_location']);
+	expect((await request.get('/api/shares?ride=short')).status()).toBe(404);
 
 	const live = await post(request, '/api/live', {
 		ride_id: minted.id,

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Alert, Button, Card, FormActions, RadioGroup, Sheet } from '@hom3lab/tenant-kit-ui';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { Offline } from '../offline/client.js';
 	import { RideKind } from '../gen/trackstand/v1/rides_pb.js';
 	import type { RideRow } from './chunks.js';
 	import type { RideSession } from './session.js';
-	import { liveLinks, MAX_LIVE_LINKS, mintShare, revokeShare, type MintFailure, type ShareRow } from './shares.js';
+	import { learnShares, liveLinks, MAX_LIVE_LINKS, mintShare, revokeShare, type MintFailure, type ShareRow } from './shares.js';
 	import { clockTime } from './when.js';
 
 	// Sharing a ride in progress (design § 9). The token lives only in this component's state, until Done or another
@@ -37,12 +37,32 @@
 		addEventListener('online', update);
 		addEventListener('offline', update);
 		// A revoke the server applied removes its row: read the links again whenever the outbox moves.
-		const stop = o.outbox.status.subscribe(() => void session.reloadShares().catch(() => undefined));
+		const stop = o.outbox.status.subscribe(() => {
+			void session.reloadShares().catch(() => undefined);
+			if (unread) untrack(readLinks);
+		});
 		return () => {
 			removeEventListener('online', update);
 			removeEventListener('offline', update);
 			stop();
 		};
+	});
+
+	/** The server has not said which links the ride has: one whose answer was lost is on no list of this phone. */
+	let unread = true;
+	let reading: Promise<void> | undefined;
+	/** Asked again while it has no answer: as the sheet opens or closes, once the phone is online, and as the outbox moves. */
+	function readLinks(): Promise<void> | undefined {
+		const id = session.openRide();
+		if (!online || id === undefined) return;
+		return (reading ??= learnShares(session.store, id)
+			.then(() => ((unread = false), session.reloadShares()))
+			.catch(() => void (unread = true))
+			.finally(() => (reading = undefined)));
+	}
+	$effect(() => {
+		void open;
+		if (online) void untrack(readLinks);
 	});
 
 	const withLocation = $derived(route && shows === 'location');
@@ -55,6 +75,7 @@
 	function sentenceFor(refusal: MintFailure): string {
 		if (refusal === 'finished') return 'A link can’t be made for this ride: it has finished.';
 		if (refusal === 'failed') return 'Couldn’t make a link. Try again.';
+		if (refusal === 'no_answer') return 'No answer. A link may have been made. If it is in the list, revoke it and make a new one.';
 		if (revoking.length > 0) return 'A link is still being revoked. Try again when it is gone from the list.';
 		return `This ride has ${MAX_LIVE_LINKS} live links, and this phone lists ${live.length} of them.${live.length > 0 ? ' Revoke one of these to make a new one.' : ''}`;
 	}
@@ -70,12 +91,19 @@
 			const ride = await session.store.read<RideRow>('rides', id);
 			const got = ride ? await mintShare(session.store, ride, withLocation) : 'failed';
 			await session.reloadShares();
-			if (typeof got === 'string') failure = sentenceFor(got);
-			else {
+			if (typeof got !== 'string') {
 				link = `${location.origin}/share?t=${got.token}`;
 				await tick();
 				sendButton?.focus();
+				return;
 			}
+			if (got !== 'too_many') failure = sentenceFor(got);
+			// The list that an earlier question brings may be older than this answer.
+			await reading;
+			unread = true;
+			await readLinks();
+			// With all of them on the list, the sheet itself says that one must go.
+			if (got === 'too_many' && live.length < MAX_LIVE_LINKS) failure = sentenceFor(got);
 		} catch {
 			failure = sentenceFor('failed');
 		} finally {

@@ -70,6 +70,7 @@ test('a new link stays until Done, the links are told apart, and Revoke all ends
 
 test('a refusal says which one it is', async ({ page, context }) => {
 	await ride(page, context);
+	await page.route('**/api/shares?ride=*', (route) => route.abort('failed'));
 	await button(page, 'Share this ride').click();
 	const asked = page.waitForRequest('**/api/shares');
 	await button(page, 'Create link').click();
@@ -82,9 +83,16 @@ test('a refusal says which one it is', async ({ page, context }) => {
 	await button(page, 'Create link').click();
 	const alert = sheet(page).getByRole('alert');
 	await expect(alert).toHaveText('This ride has 5 live links, and this phone lists 1 of them. Revoke one of these to make a new one.');
+	// Once the server says which they are, each can be revoked here.
+	await page.unroute('**/api/shares?ride=*');
+	await page.keyboard.press('Escape');
+	await expect(sheet(page)).toHaveCount(0);
+	await button(page, 'Share this ride').click();
+	await expect(sheet(page).getByText('This ride has 5 live links. Revoke one to make another.', { exact: true })).toBeVisible();
+	await expect(sheet(page).getByText(/^Made \d\d:\d\d, figures only$/)).toHaveCount(5);
 
 	await page.route('**/offline/outbox', (route) => route.abort('failed'));
-	await button(page, 'Revoke').click();
+	await button(page, 'Revoke').first().click();
 	await expect(sheet(page).getByText('Figures only: Revoking')).toBeVisible();
 	await button(page, 'Create link').click();
 	await expect(alert).toHaveText('A link is still being revoked. Try again when it is gone from the list.');
@@ -94,7 +102,61 @@ test('a refusal says which one it is', async ({ page, context }) => {
 	await button(page, 'Create link').click();
 	await expect(alert).toHaveText("A link can’t be made for this ride: it has finished.");
 	await page.unroute('**/api/shares');
-	await page.route('**/api/shares', (route) => route.abort('failed'));
+	await page.route('**/api/shares', (route) => route.fulfill({ status: 403, json: { message: 'no' } }));
 	await button(page, 'Create link').click();
 	await expect(alert).toHaveText("Couldn’t make a link. Try again.");
+	await page.unroute('**/api/shares');
+	await page.keyboard.press('Escape');
+	await finishRide(page);
+});
+
+const NO_ANSWER = 'No answer. A link may have been made. If it is in the list, revoke it and make a new one.';
+
+test('a link whose answer is lost is listed and can be revoked, also once the signal is back', async ({ page, context }) => {
+	await ride(page, context);
+	const made = sheet(page).getByText(/^Made \d\d:\d\d, figures only$/);
+	const alert = sheet(page).getByRole('alert');
+	const tokens: string[] = [];
+	/** The server makes the link, and its answer never comes. */
+	const lose = (as: 'nothing' | 'a proxy') =>
+		page.route('**/api/shares', async (route) => {
+			tokens.push(((await (await route.fetch()).json()) as { token: string }).token);
+			await (as === 'nothing' ? route.abort('failed') : route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' }));
+		}, { times: 1 });
+	const shows = async (token: string) => (await context.request.get(`/share?t=${token}`)).status();
+
+	await button(page, 'Share this ride').click();
+	await lose('nothing');
+	await button(page, 'Create link').click();
+	await expect(alert).toHaveText(NO_ANSWER);
+	await expect(made).toHaveCount(1);
+	await lose('a proxy');
+	await button(page, 'Create link').click();
+	await expect(alert).toHaveText(NO_ANSWER);
+	await expect(made).toHaveCount(2);
+	expect(await Promise.all(tokens.map(shows))).toEqual([200, 200]);
+
+	// The list has no answer either: it is asked for again.
+	await page.route('**/api/shares?ride=*', (route) => route.abort('failed'));
+	await lose('nothing');
+	await button(page, 'Create link').click();
+	await expect(alert).toHaveText(NO_ANSWER);
+	await expect(made).toHaveCount(2);
+	await page.unroute('**/api/shares?ride=*');
+	await page.keyboard.press('Escape');
+	await expect(sheet(page)).toHaveCount(0);
+	await button(page, 'Share this ride').click();
+	await expect(made).toHaveCount(3);
+
+	await button(page, 'Revoke all').click();
+	await expect(made).toHaveCount(0);
+	await expect(sheet(page).getByText(/Revoking$/)).toHaveCount(0, { timeout: 15_000 });
+	expect(await Promise.all(tokens.map(shows))).toEqual([404, 404, 404]);
+	// Neither do they come back.
+	await page.keyboard.press('Escape');
+	await button(page, 'Share this ride').click();
+	await page.waitForTimeout(500);
+	await expect(made).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await finishRide(page);
 });
