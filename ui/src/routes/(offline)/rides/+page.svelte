@@ -26,6 +26,7 @@
 	const SHOWN = 20;
 	/** No cause: the shell's alert gives it (PATTERNS P15). */
 	const FAILED = 'Couldn’t save.';
+	const NOT_READ = 'Couldn’t read the rides on this phone.';
 
 	/**
 	 * failed: only "Send again" uploads it; open: the ride this page's recorder is recording or paused, which is finished
@@ -93,6 +94,8 @@
 	}
 
 	async function load(opened: Offline): Promise<void> {
+		const kept = await keptProfile(opened.store);
+		units = kept?.profile.units === Units.IMPERIAL ? 'imperial' : 'metric';
 		const rows = (await opened.store.list<RideRow>('rides')).sort((a, b) => b.startedAt - a.startedAt);
 		const session = rideSession(opened);
 		const open = session.openRide();
@@ -118,7 +121,9 @@
 		}
 		pending = nextPending;
 		done = nextDone.slice(0, SHOWN);
+		if (failure === NOT_READ) failure = undefined;
 	}
+	const read = (opened: Offline) => load(opened).catch(() => void (failure = NOT_READ));
 
 	$effect(() => {
 		let gone = false;
@@ -127,20 +132,13 @@
 			async (opened) => {
 				if (gone || 'reason' in opened) return;
 				o = opened;
-				try {
-					const kept = await keptProfile(opened.store);
-					units = kept?.profile.units === Units.IMPERIAL ? 'imperial' : 'metric';
-					await load(opened);
-					ready = true;
-					await refreshFromServer(opened);
-					if (!gone) await load(opened);
-				} catch {
-					failure = FAILED;
-					ready = true;
-				}
+				await read(opened);
+				ready = true;
+				await refreshFromServer(opened).catch(() => undefined);
+				if (!gone) await read(opened);
 				if (gone) return;
 				// Each upload, refusal or discard changes what is pending.
-				const reload = () => void load(opened).catch(() => undefined);
+				const reload = () => void read(opened);
 				const stops = [opened.outbox.status.subscribe(reload), rideSession(opened).recorder.state.subscribe(reload)];
 				// Nothing tells this tab that another one began or ended a ride: it asks.
 				const watch = setInterval(async () => {
@@ -163,13 +161,13 @@
 	async function change(opened: Offline, row: RideRow, fn: () => Promise<void>) {
 		const guard = row.state !== 'finished' && rideSession(opened).openRide() === undefined;
 		mine = guard ? rideLock(opened.identity.userId) : undefined;
-		if (mine && !(await mine.take())) return load(opened);
+		if (mine && !(await mine.take())) return read(opened);
 		try {
 			await fn();
 		} finally {
 			mine?.release();
 		}
-		await load(opened);
+		await read(opened);
 	}
 
 	async function sendAgain(row: RideRow) {
@@ -229,6 +227,8 @@
 	{/if}
 	{#if !ready}
 		<Spinner />
+	{:else if failure === NOT_READ && pending.length === 0 && done.length === 0}
+		<!-- Whether there are any is not known. -->
 	{:else if pending.length === 0 && done.length === 0}
 		<EmptyState title="No rides on this phone yet">
 			<Button href="/ride">Start a ride</Button>

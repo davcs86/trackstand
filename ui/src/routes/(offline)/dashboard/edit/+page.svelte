@@ -15,6 +15,7 @@
 	const SAVED = 'Saved on this phone. It will be sent when you’re back online.';
 	/** No cause: the shell's alert gives it (PATTERNS P15). */
 	const FAILED = 'Couldn’t save.';
+	const NOT_LOADED = 'Couldn’t load your settings.';
 
 	const route = $derived(page.url.searchParams.get('kind') === 'route');
 	const kindWords = $derived(route ? 'Route rides' : 'Static rides');
@@ -47,7 +48,7 @@
 				try {
 					profile = (await syncProfile(opened.store))?.profile;
 				} catch {
-					failure = FAILED;
+					failure = NOT_LOADED;
 				}
 				if (gone) return;
 				store = opened.store;
@@ -107,7 +108,9 @@
 			{/if}
 			{#if !layout}
 				{@render failed()}
-				<Alert.Root><Alert.Description>Connect once to load your settings.</Alert.Description></Alert.Root>
+				{#if !failure}
+					<Alert.Root><Alert.Description>Connect once to load your settings.</Alert.Description></Alert.Root>
+				{/if}
 			{:else}
 				<DashboardEditor bind:layout {example} />
 				{@render failed()}

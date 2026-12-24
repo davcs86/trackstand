@@ -220,6 +220,45 @@ test('a toast lies over neither Pause, Finish nor Menu', async ({ page, context 
 	await finish(page);
 });
 
+test('an open ride is there at once when the signal is dead: its settings are asked for behind it', async ({ page, context }) => {
+	await ride(page, context);
+	await button(page, 'Menu').click();
+	await menu(page).getByRole('link', { name: 'Settings', exact: true }).click();
+	await expect(heading(page, 'Settings')).toBeVisible();
+	// The phone still says that it has a connection, and no answer comes.
+	let asked = 0;
+	await page.route('**/api/profile', () => new Promise(() => void asked++));
+	const back = primary(page).filter({ visible: true }).getByRole('link', { name: 'Ride', exact: true });
+	await back.click();
+	await expect(button(page, 'Pause')).toBeVisible({ timeout: 1_000 });
+	await expect(button(page, 'Finish')).toBeVisible();
+	await expect(page.locator('section[aria-label="Dashboard"] dl > div').first()).toBeVisible();
+	expect(asked).toBe(1);
+	// The settings that come later are taken: the ride is drawn with them.
+	await page.unroute('**/api/profile');
+	await page.route('**/api/profile', async (route) => {
+		const res = await route.fetch();
+		await new Promise((resolve) => setTimeout(resolve, 1_500));
+		await route.fulfill({ response: res, json: { ...(await res.json()), units: 'UNITS_IMPERIAL' } });
+	});
+	await button(page, 'Menu').click();
+	await menu(page).getByRole('link', { name: 'Settings', exact: true }).click();
+	await back.click();
+	await expect(button(page, 'Pause')).toBeVisible({ timeout: 1_000 });
+	await expect(page.getByText('Speed, km/h')).toBeVisible();
+	await expect(page.getByText('Speed, mph')).toBeVisible();
+	await page.unroute('**/api/profile');
+
+	// A ride that the page before left open is offered as soon.
+	await page.route('**/api/profile', () => new Promise(() => undefined));
+	page.once('dialog', (d) => void d.accept());
+	await page.reload();
+	await expect(button(page, 'Finish it now')).toBeVisible({ timeout: 3_000 });
+	await button(page, 'Resume').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await finish(page);
+});
+
 test('the figures are readable at arm’s length: 40 px in a small tile, more in a larger one, labels 15 px', async ({ page, context }) => {
 	await ride(page, context);
 	const size = (text: RegExp) =>

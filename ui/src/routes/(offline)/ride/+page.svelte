@@ -19,7 +19,8 @@
 	import { appName } from '../../../lib/app.js';
 	import { Units, type Profile } from '../../../lib/gen/trackstand/v1/profile_pb.js';
 	import { RideKind } from '../../../lib/gen/trackstand/v1/rides_pb.js';
-	import { offline, type Offline } from '../../../lib/offline/client.js';
+	import { offline, storageLost, type Offline } from '../../../lib/offline/client.js';
+	import { lostSentence } from '../../../lib/offline/storage-lost.js';
 	import type { RideRow } from '../../../lib/ride/chunks.js';
 	import { nav } from '../../../lib/nav.js';
 	import { MOVING_ON } from '../../../lib/ride/cue-runner.js';
@@ -27,7 +28,7 @@
 	import type { TileContext } from '../../../lib/ride/dashboard/tiles.js';
 	import FinishedRide from '../../../lib/ride/FinishedRide.svelte';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
-	import { REPLACED, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
+	import { keptProfile, REPLACED, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
 	import { RideTaken, type LiveFigures, type Lost, type Missed, type Pause, type RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
 	import { rideShell, SIGN_IN_AFTER } from '../../../lib/ride/screen.js';
@@ -46,6 +47,8 @@
 	const SETTLE_MS = 700;
 	/** No cause: the shell's alert gives it (PATTERNS P15). */
 	const FAILED = 'Couldn’t save.';
+	const NOT_LOADED = 'Couldn’t load your settings.';
+	const NOT_READ = 'Couldn’t read the rides on this phone.';
 
 	let o = $state<Offline>();
 	let session = $state<RideSession>();
@@ -105,17 +108,33 @@
 				if (gone || 'reason' in opened) return;
 				o = opened;
 				const s = rideSession(opened);
+				const show = () => {
+					if (gone) return;
+					profile = s.profile;
+					session = s;
+					ready = true;
+				};
+				// A ride that is open, here or left so, is shown from what this phone has; only a new one waits for the server's
+				// settings.
+				if (s.openRide() !== undefined) show();
+				else {
+					try {
+						s.profile ??= (await keptProfile(opened.store))?.profile;
+						await look(s);
+						if (recovered || elsewhere) show();
+					} catch {
+						// The two reads below say what failed.
+					}
+				}
 				try {
 					const kept = await syncProfile(opened.store);
 					if (kept) s.profile = kept.profile;
-					await look(s);
 				} catch {
-					failure = FAILED;
+					failure = NOT_LOADED;
 				}
+				await look(s).catch(() => (failure = NOT_READ));
 				if (gone) return;
-				profile = s.profile;
-				session = s;
-				ready = true;
+				show();
 				// Another device saved settings first: the server's are taken and said so.
 				unwatch = watchStaleProfile(opened, (kept) => {
 					s.profile = kept.profile;
@@ -145,6 +164,7 @@
 		if (!closed()) return;
 		elsewhere = there;
 		recovered = row;
+		if (failure === NOT_READ) failure = undefined;
 	}
 
 	/** `taken`: what the screen says when another tab has the ride by then. */
@@ -270,7 +290,9 @@
 </script>
 
 {#snippet begin()}
-	{#if !profile}
+	{#if !profile && failure === NOT_LOADED}
+		<!-- The alert above says it. -->
+	{:else if !profile}
 		<Alert.Root>
 			<Alert.Description>Connect once to load your settings.</Alert.Description>
 		</Alert.Root>
@@ -312,6 +334,13 @@
 {/snippet}
 
 {#snippet alerts()}
+	{#if shell.bare && $storageLost}
+		<!-- The shell's own alert lies under the ride. -->
+		<Alert.Root variant="destructive">
+			<Alert.Description>{lostSentence($storageLost)}</Alert.Description>
+			<Button variant="outline" onclick={() => location.reload()}>Reload</Button>
+		</Alert.Root>
+	{/if}
 	{#if replaced}
 		<Alert.Root>
 			<Alert.Description>{REPLACED}</Alert.Description>
