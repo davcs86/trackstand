@@ -5,7 +5,7 @@ import { create } from '@bufbuild/protobuf';
 import type { Store } from '@hom3lab/tenant-kit-ui/offline';
 import { get, writable } from 'svelte/store';
 import { Units, type Profile } from '../gen/trackstand/v1/profile_pb';
-import { left, storageLost, type Offline } from '../offline/client';
+import { hold, left, storageLost, type Offline } from '../offline/client';
 import { RideKind, RideSettingsSchema } from '../gen/trackstand/v1/rides_pb';
 import { rideActive } from './active';
 import type { RideRow } from './chunks';
@@ -21,8 +21,20 @@ import { holdWakeLock } from './wake';
 
 const now = () => performance.timeOrigin + performance.now();
 
+const UPDATE_WAITS = 'An update is ready. You can apply it after your ride.';
+
 /** The recorder lives in the page: a reload, a closed tab or a typed address ends it, so the browser asks first. */
 const askBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault();
+
+/** The browser asks before the page is left, and no update of the app reloads it, until the returned function is called. */
+function keepPage(): () => void {
+	const release = hold(UPDATE_WAITS);
+	addEventListener('beforeunload', askBeforeLeaving);
+	return () => {
+		removeEventListener('beforeunload', askBeforeLeaving);
+		release();
+	};
+}
 
 export class RideSession {
 	/** The profile new rides take their settings from; the page sets it once read. */
@@ -40,6 +52,9 @@ export class RideSession {
 	/** The open ride's links as this phone keeps them; reloadShares reads them again. */
 	readonly shares = writable<ShareRow[]>([]);
 	private releaseWake: (() => void) | undefined;
+	private releasePage: (() => void) | undefined;
+	/** Recording or paused, as this session last heard. */
+	private open = false;
 	private stopLive: (() => void) | undefined;
 
 	constructor(
@@ -95,10 +110,8 @@ export class RideSession {
 			seen = n;
 		});
 		const unwatch = storageLost.subscribe((lost) => {
-			if (!lost) return;
-			// The storage alert's own Reload is the way on.
-			removeEventListener('beforeunload', askBeforeLeaving);
-			void this.recorder.check();
+			this.guard();
+			if (lost) void this.recorder.check();
 		});
 	}
 
@@ -152,16 +165,24 @@ export class RideSession {
 		return s === 'recording' || s === 'paused' ? this.rideId : undefined;
 	}
 
+	/** An open ride keeps its page. A lost store lets go, because the storage alert's own Reload is the way on then. */
+	private guard(): void {
+		if (this.open && !get(storageLost)) this.releasePage ??= keepPage();
+		else {
+			this.releasePage?.();
+			this.releasePage = undefined;
+		}
+	}
+
 	private follow(s: RecorderState): void {
-		const open = s === 'recording' || s === 'paused';
-		rideActive.set(open);
+		this.open = s === 'recording' || s === 'paused';
+		rideActive.set(this.open);
 		this.feed(s);
-		if (open) {
-			if (!get(storageLost)) addEventListener('beforeunload', askBeforeLeaving);
+		this.guard();
+		if (this.open) {
 			this.releaseWake ??= holdWakeLock();
 			if (this.kind === RideKind.ROUTE) this.gps.start();
 		} else {
-			removeEventListener('beforeunload', askBeforeLeaving);
 			this.releaseWake?.();
 			this.releaseWake = undefined;
 			this.gps.stop();

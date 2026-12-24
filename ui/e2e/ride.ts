@@ -15,7 +15,7 @@ export async function openForm(page: Page, path: string) {
 	await page.waitForLoadState('networkidle');
 }
 
-export const SAVED = "Saved on this phone. It will be sent when you're back online.";
+export const SAVED = "Saved on this phone. It will be sent when you’re back online.";
 export const WHEEL_MM = 2000;
 
 /** The administrator (the e2e person) adds a rider; their profile is saved with a confirmed wheel when confirmed. */
@@ -28,15 +28,9 @@ export async function makeRider(context: BrowserContext, rider: Rider, confirmed
 	await add.getByLabel('Username').fill(rider.username);
 	await add.getByLabel('Password', { exact: true }).fill(rider.password);
 	await add.getByLabel('Repeat the password').fill(rider.password);
-	await add.getByRole('button', { name: 'Create user' }).click();
+	await add.getByRole('checkbox', { name: 'rider', exact: true }).check();
+	await add.getByRole('button', { name: 'Add user', exact: true }).click();
 	await expect(add).toBeHidden();
-	await page.getByRole('button', { name: `Edit roles for ${rider.username}`, exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: `Roles for ${rider.username}` });
-	const box = dialog.getByRole('checkbox', { name: 'rider', exact: true });
-	await box.click();
-	await expect(box).toBeChecked();
-	await page.keyboard.press('Escape');
-	await expect(dialog).toBeHidden();
 	await signOut(page.request);
 	if (confirmed) {
 		await signIn(page, rider);
@@ -115,6 +109,13 @@ export async function workerActive(page: Page) {
 	});
 }
 
+/** Registers a second build of the worker, which waits as an update of the app does. */
+export const newerWorkerWaits = (page: Page) =>
+	page.evaluate(async () => {
+		const reg = await navigator.serviceWorker.register('/service-worker.js?e2e=newer', { type: 'module' });
+		while (reg.waiting?.state !== 'installed') await new Promise((resolve) => setTimeout(resolve, 50));
+	});
+
 /** The header's sync status, by the words it shows. */
 export const status = (page: Page, words: string | RegExp) => page.getByRole('link', { name: words });
 
@@ -124,7 +125,7 @@ export async function finishRide(page: Page) {
 	const ask = page.getByRole('alertdialog', { name: 'Finish this ride?' });
 	await ask.getByRole('button', { name: 'Finish', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Start a new ride', exact: true })).toBeVisible();
-	await expect(page.getByText(/^(Uploaded$|Saved on this phone\. It will be sent when you're back online\.)/)).toBeVisible();
+	await expect(page.getByText(/^(Uploaded$|Saved on this phone\. It will be sent when you’re back online\.)/)).toBeVisible();
 }
 
 /** Moves the page's fake clock (page.clock.install) a second at a time, so the recorder ticks once each. */

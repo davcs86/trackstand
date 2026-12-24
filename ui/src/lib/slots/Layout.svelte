@@ -93,6 +93,7 @@
 			<SyncStatus
 				status={sync.status}
 				href={sync.href}
+				onopen={sync.open}
 				deferSignIn={$rideActive ? "Sign in after your ride. It's saved on this phone." : undefined}
 			/>
 		{/if}

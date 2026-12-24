@@ -57,15 +57,9 @@ async function makeRider(page: Page) {
 	await add.getByLabel('Username').fill(rider.username);
 	await add.getByLabel('Password', { exact: true }).fill(rider.password);
 	await add.getByLabel('Repeat the password').fill(rider.password);
-	await add.getByRole('button', { name: 'Create user' }).click();
+	await add.getByRole('checkbox', { name: 'rider', exact: true }).check();
+	await add.getByRole('button', { name: 'Add user', exact: true }).click();
 	await expect(add).toBeHidden();
-	await page.getByRole('button', { name: `Edit roles for ${rider.username}`, exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: `Roles for ${rider.username}` });
-	const box = dialog.getByRole('checkbox', { name: 'rider', exact: true });
-	await box.click();
-	await expect(box).toBeChecked();
-	await page.keyboard.press('Escape');
-	await expect(dialog).toBeHidden();
 	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
 }
 
