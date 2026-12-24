@@ -22,6 +22,9 @@ Roles (`api/acl/roles.yaml`, and the manifest's `roles`): `rider` (`ride:read`, 
 ride, profile and share row carries its `user_id`, and every handler filters by the caller's: ownership is a column
 check in the handler, tested per RPC, not a grant.
 
+Account lists the devices a person is signed in on and signs one, or all the others, out: the kit's own list (owner,
+2026-12-24).
+
 ## 2. Data
 
 Server (SQLite, tenant migration stream):
@@ -50,6 +53,13 @@ Growth: about 150–250 KB per ride-hour compressed. A rider with 150 hours a ye
 The ride screen (`(offline)/ride`) is a state machine persisted on every change: `idle` → `recording` ⇄ `paused` →
 `finished`. Pause is a button; on route rides it is also automatic below 1 km/h for 5 s (a profile switch).
 
+- **Pause and Finish** (owner, 2026-12-24). Pause, and Resume in its place, is the filled button; Finish beside it is
+  outlined. Finish asks first: "Finish this ride?", with the distance and the ride time so far, "Finish" and "Keep
+  riding". The recording goes on until the answer.
+- **A paused ride looks different** (owner, 2026-12-24). The title is "Paused", a line says "Paused since 10:42. Nothing
+  is recorded." or, for the automatic pause, "Paused. Goes on when you move.", the tiles are grey, and speed, heart rate,
+  cadence and power show a dash. The ride time and the clock go on; everything else stands still. A rider who rides on
+  in a pause made by hand reads and hears "You are moving. Resume?"
 - **Tick.** Once a second the recorder merges the newest value of each source into a sample and appends it to
   `samples`. Every 60 s, in one `store.write` (kit § 4), it seals those samples into a chunk and enqueues
   `AppendRideChunk`. Starting enqueues `CreateRide`; finishing seals the last partial chunk and enqueues
@@ -197,8 +207,9 @@ server version it was edited from and is refused (`stale_profile`) when the serv
 takes the server's and says "Your settings were changed on another device. Those are shown now." A week-old queued
 edit therefore cannot overwrite a newer one.
 
-Digits are large and high-contrast inside the kit's palette and tokens; the design system's rules apply, and the
-ride screens fall under its `(offline)` exception (kit § 7).
+Digits are as large as their tile lets them be on one line (owner, 2026-12-24), up to 48 px in a 1×1 tile, 64 px in a
+2×1 and 96 px in a 2×2, with 15 px labels, and high-contrast inside the kit's palette and tokens; the design system's
+rules apply, and the ride screens fall under its `(offline)` exception (kit § 7).
 
 ## 9. Sharing a ride in progress
 
