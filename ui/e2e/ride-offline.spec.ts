@@ -19,12 +19,14 @@ import {
 	SAVED,
 	seconds,
 	status,
+	upload,
 	workerActive
 } from './ride';
 import { viewport, WIDTHS } from './views';
 
 // The ride screen and the rides on this phone (design § 3, § 6): recorded with the network gone, through a reload,
-// uploaded once; Start refused without settings; a refused upload sent again.
+// uploaded once; Start refused without settings, a static ride's until the wheel size is confirmed; a refused upload
+// sent again.
 test.describe.configure({ mode: 'serial' });
 test.use({ extraHTTPHeaders: ownAddress('ride-offline') });
 
@@ -79,7 +81,7 @@ test('the production build leaves the test fakes out; the e2e build has them', a
 	}
 });
 
-test('Start is refused without settings fetched on this phone, and until the wheel size is set', async ({
+test('Start is refused without settings fetched on this phone', async ({
 	page,
 	context
 }) => {
@@ -101,11 +103,66 @@ test('Start is refused without settings fetched on this phone, and until the whe
 	await expect(page.getByText('Connect once to load your settings.')).toBeHidden();
 	// No sensor is added yet in a build without the fakes' config.
 	await expect(page.getByText('No sensors yet')).toBeVisible();
+});
 
-	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+test('a new rider starts a route ride at once, on GPS alone; a static ride asks for the wheel size, offline too', async ({
+	page,
+	context
+}) => {
+	await fakeSensors(context, FAKES);
 	await openRide(page, unconfirmed);
-	await expect(page.getByRole('link', { name: 'Set your wheel size first' })).toHaveAttribute('href', '/settings');
+	const question = page.getByRole('heading', { name: 'Wheel 2105 mm (700×25C)', exact: true });
+	await expect(question).toBeVisible();
 	await expect(start(page)).toBeDisabled();
+
+	await page.getByRole('radio', { name: /^Route/ }).check();
+	await expect(question).toBeHidden();
+	await expect(page.getByRole('link', { name: 'confirm your wheel size' })).toHaveAttribute('href', '/settings#wheel');
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect(page.getByText('Speed and distance come from GPS on this ride: your wheel size was not confirmed when it started.')).toBeVisible();
+	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(3);
+	const route = await onDevice(page);
+	expect(route.rides[0].gpsOnly).toBe(true);
+	// No GPS here, and a wheel that turns: nothing is better than a wrong distance.
+	expect(route.samples.filter((s) => s.sample.distance !== undefined)).toEqual([]);
+	await finishRide(page);
+	await page.getByRole('button', { name: 'Start a new ride', exact: true }).click();
+
+	await page.getByRole('radio', { name: /^Static/ }).check();
+	await context.setOffline(true);
+	await page.getByRole('button', { name: 'Change', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: 'Wheel size' });
+	const size = sheet.getByLabel('Wheel size (mm)');
+	await expect(size).toHaveValue('2105');
+	await sheet.getByLabel('Tyre').selectOption('Another size');
+	await expect(size).toHaveValue('');
+	await size.fill('999');
+	await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(sheet.getByText('Enter a whole number from 1000 to 3000')).toBeVisible();
+	await sheet.getByLabel('Tyre').selectOption('700×28C, 2136 mm');
+	await expect(size).toHaveValue('2136');
+	await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(sheet).toBeHidden();
+	await expect(start(page)).toBeFocused();
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect
+		.poll(async () => (await onDevice(page)).samples.filter((s) => s.rideId !== route.rides[0].id && (s.sample.distance ?? 0) > 0).length)
+		.toBeGreaterThan(1);
+	await finishRide(page);
+	await context.setOffline(false);
+	const stored = async () => (await (await page.request.get('/api/profile')).json()) as { wheel_mm: number; wheel_confirmed?: boolean; updated_at?: string };
+	await expect.poll(async () => (await stored()).wheel_mm).toBe(2136);
+
+	// The size that is there is confirmed with one tap.
+	const { updated_at, ...profile } = await stored();
+	await upload(page.request, [{ method: 'SaveProfile', body: { profile: { ...profile, wheel_confirmed: false }, base_updated_at: updated_at } }]);
+	await page.reload();
+	await page.getByRole('button', { name: 'Use this', exact: true }).click();
+	await expect(start(page)).toBeFocused();
+	await expect.poll(async () => (await stored()).wheel_confirmed).toBe(true);
+	expect((await stored()).wheel_mm).toBe(2136);
 });
 
 test('a ride recorded offline goes on after a reload, and reaches the server exactly once', async ({

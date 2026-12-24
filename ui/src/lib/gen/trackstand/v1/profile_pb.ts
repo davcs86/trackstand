@@ -192,7 +192,7 @@ export type Profile = Message<"trackstand.v1.Profile"> & {
   wheelMm: number;
 
   /**
-   * The rider has saved a wheel size once; Start is refused until then.
+   * The rider has confirmed a wheel size. Until then a static ride cannot start, and a route ride counts GPS alone.
    *
    * @generated from field: bool wheel_confirmed = 3;
    */

@@ -122,20 +122,24 @@ test('changing units converts the distance cue interval and keeps its meaning', 
 	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('10');
 });
 
-test('saving the wheel size lets Start through on the ride screen', async ({ page }) => {
+test('saving the wheel size in Settings lets a static ride start', async ({ page }) => {
 	await signIn(page, newcomer);
+	const start = page.getByRole('button', { name: 'Start', exact: true });
+	const question = page.getByRole('button', { name: 'Use this', exact: true });
 	await page.goto('/ride');
-	await expect(page.getByRole('link', { name: 'Set your wheel size first' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
+	await page.getByRole('radio', { name: /^Static/ }).check();
+	await expect(question).toBeVisible();
+	await expect(start).toBeDisabled();
 
-	await page.getByRole('link', { name: 'Set your wheel size first' }).click();
+	await openForm(page, '/settings');
 	await page.getByLabel('Wheel size (mm)').fill('2105');
 	await saveIn(page, 'wheel');
 	await expect(page.getByText('Wheel saved')).toBeVisible();
 
 	await page.goto('/ride');
-	await expect(page.getByRole('link', { name: 'Set your wheel size first' })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
+	await page.getByRole('radio', { name: /^Static/ }).check();
+	await expect(start).toBeEnabled();
+	await expect(question).toHaveCount(0);
 });
 
 test('a privacy change shows on a live share at its next refresh', async ({ browser, page }) => {

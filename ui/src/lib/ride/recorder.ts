@@ -73,6 +73,8 @@ export type RecorderDeps = {
 	sensors: Readable<Sensor[]>;
 	gps?: GpsSource;
 	settings: RideSettings;
+	/** Whether the rider confirmed the wheel size in `settings`. */
+	wheelConfirmed: boolean;
 	autoPause: boolean;
 };
 
@@ -141,7 +143,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 
 	function listen(): void {
 		// The circumference is the one the ride was started under (a recovered ride keeps its own).
-		sources = new Sources(settings.wheelMm / 1000, ride!.kind === RideKind.ROUTE);
+		sources = new Sources(ride!.gpsOnly ? undefined : settings.wheelMm / 1000, ride!.kind === RideKind.ROUTE);
 		sources.listen(deps.sensors, deps.gps);
 	}
 
@@ -365,6 +367,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 				name,
 				startedAt: now,
 				settings: toJson(RideSettingsSchema, settings),
+				gpsOnly: kind === RideKind.ROUTE && !deps.wheelConfirmed,
 				state: 'recording'
 			};
 			const msg = createRideMessage(row);

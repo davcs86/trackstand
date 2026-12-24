@@ -41,6 +41,8 @@ export class RideSession {
 	profile: Profile | undefined;
 	/** The open ride's kind: GPS runs only for a route ride. */
 	kind: RideKind = RideKind.STATIC;
+	/** The open ride counts no wheel (RideRow.gpsOnly). */
+	gpsOnly = false;
 	/** The ride this session started or resumed; open while the recorder is recording or paused. */
 	rideId: string | undefined;
 	readonly gps = new GpsSource();
@@ -79,6 +81,9 @@ export class RideSession {
 			get settings() {
 				const p = session.profile;
 				return create(RideSettingsSchema, p ? { wheelMm: p.wheelMm, zoneFloors: p.zoneFloors } : {});
+			},
+			get wheelConfirmed() {
+				return session.profile?.wheelConfirmed ?? false;
 			},
 			get autoPause() {
 				return session.profile?.autoPause ?? false;
@@ -125,6 +130,7 @@ export class RideSession {
 
 	async start(kind: RideKind): Promise<string> {
 		this.kind = kind;
+		this.gpsOnly = kind === RideKind.ROUTE && !this.profile?.wheelConfirmed;
 		// The recorder reports 'recording' before it hands back the id: the feed starts once the id is known.
 		this.rideId = undefined;
 		this.shares.set([]);
@@ -136,6 +142,7 @@ export class RideSession {
 
 	resumeFrom(row: RideRow): Promise<void> {
 		this.kind = row.kind;
+		this.gpsOnly = row.gpsOnly ?? false;
 		this.rideId = row.id;
 		this.cues.begin('Ride resumed');
 		this.shares.set([]);

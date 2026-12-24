@@ -136,7 +136,7 @@ class FakeLock implements RideLock {
 	}
 }
 
-function setup(o: { sensors?: FakeSensor[]; gps?: FakeGps; autoPause?: boolean; store?: FakeStore } = {}) {
+function setup(o: { sensors?: FakeSensor[]; gps?: FakeGps; autoPause?: boolean; store?: FakeStore; wheelConfirmed?: boolean } = {}) {
 	const store = o.store ?? new FakeStore(collections);
 	const clock = new Clock(o.sensors, o.gps);
 	const lock = new FakeLock();
@@ -148,6 +148,7 @@ function setup(o: { sensors?: FakeSensor[]; gps?: FakeGps; autoPause?: boolean; 
 		sensors: writable<Sensor[]>(o.sensors ?? []),
 		gps: o.gps,
 		settings,
+		wheelConfirmed: o.wheelConfirmed ?? true,
 		autoPause: o.autoPause ?? true
 	});
 	return { store, clock, rec, lock };
@@ -558,6 +559,34 @@ test('a wheel sensor back from a drop another source covered adds nothing for th
 	await b.rec.finish();
 	const db = decode(await samplesOf(b.store, idB)).at(-1)!.distance!;
 	expect(Math.abs(db - 60 * v), `static: ${db} m`).toBeLessThanOrEqual(1.5 * v);
+});
+
+test('a route ride begun with no confirmed wheel counts GPS alone, to its end and after a page load', async () => {
+	const v = 5; // the true speed; the unconfirmed circumference would make 7 m/s of the wheel's turns
+	const turns = () => [
+		new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 60_000, revsPerS: 7 / CIRC, part: 'wheel' })),
+		new FakeSensor('p', 'Power', 'power', revScript({ fromMs: 0, toMs: 60_000, revsPerS: 7 / CIRC, part: 'wheel', hz: 2048 }))
+	];
+	const gps = (fromMs: number) => new FakeGps(gpsScript([{ fromMs, toMs: 60_000, speed: v }]));
+	const a = setup({ sensors: turns(), gps: gps(0), wheelConfirmed: false });
+	const id = await a.rec.start(RideKind.ROUTE, '');
+	await a.clock.advance(30_000);
+	// The rider confirms the wheel meanwhile: what this ride has counted so far, it goes on counting.
+	const b = setup({ sensors: turns(), gps: gps(30_000), store: a.store, wheelConfirmed: true });
+	b.clock.now = a.clock.now;
+	await b.rec.resumeFrom(id);
+	await b.clock.advance(30_000);
+	await b.rec.finish();
+	const all = decode(await samplesOf(a.store, id));
+	expect(all.map((s) => s.speed).filter((s) => s !== undefined && Math.abs(s - v) > 0.1)).toEqual([]);
+	expect(Math.abs(all.at(-1)!.distance! - 60 * v)).toBeLessThanOrEqual(2 * v);
+
+	// With the wheel confirmed before, the same ride counts the wheel's turns.
+	const c = setup({ sensors: turns(), gps: gps(0) });
+	const wheeled = await c.rec.start(RideKind.ROUTE, '');
+	await c.clock.advance(60_000);
+	await c.rec.finish();
+	expect(decode(await samplesOf(c.store, wheeled)).at(-1)!.distance!).toBeGreaterThan(58 * 7);
 });
 
 test('a double Start tap starts one ride with one timer', async () => {

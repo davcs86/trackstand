@@ -116,7 +116,7 @@ export const actions: Actions = {
 			};
 		}),
 
-	// One field; saving it is the rider's confirmation of the wheel (the ride screen refuses Start until then).
+	// One field; saving it is the rider's confirmation of the wheel (the ride screen asks a static ride for it before Start).
 	wheel: (event) =>
 		save(event, 'wheel', (form) => {
 			const { wheelMm, errors } = parseWheel(form);

@@ -41,8 +41,9 @@
 
 		<SettingsCard
 			section="wheel"
+			id="wheel"
 			title="Wheel"
-			description="The rolling circumference of your wheel with its tyre. Saving it confirms it: a ride cannot start before."
+			description="The rolling circumference of your wheel with its tyre. Saving it confirms it: a static ride asks for that before it starts."
 			version={data.version}
 			form={mine('wheel')}
 			fields={{ wheel_mm: 'Wheel size' }}

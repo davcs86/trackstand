@@ -130,7 +130,7 @@ message Profile {
     gte: 1000
     lte: 3000
   }];
-  // The rider has saved a wheel size once; Start is refused until then.
+  // The rider has confirmed a wheel size. Until then a static ride cannot start, and a route ride counts GPS alone.
   bool wheel_confirmed = 3;
   uint32 max_hr = 4 [(buf.validate.field).uint32 = {
     gte: 100

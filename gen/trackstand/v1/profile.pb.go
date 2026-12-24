@@ -592,7 +592,7 @@ type Profile struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Units   Units                  `protobuf:"varint,1,opt,name=units,proto3,enum=trackstand.v1.Units" json:"units,omitempty"`
 	WheelMm uint32                 `protobuf:"varint,2,opt,name=wheel_mm,json=wheelMm,proto3" json:"wheel_mm,omitempty"`
-	// The rider has saved a wheel size once; Start is refused until then.
+	// The rider has confirmed a wheel size. Until then a static ride cannot start, and a route ride counts GPS alone.
 	WheelConfirmed bool   `protobuf:"varint,3,opt,name=wheel_confirmed,json=wheelConfirmed,proto3" json:"wheel_confirmed,omitempty"`
 	MaxHr          uint32 `protobuf:"varint,4,opt,name=max_hr,json=maxHr,proto3" json:"max_hr,omitempty"`
 	// The five heart-rate zone floors in bpm, ascending.

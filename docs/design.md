@@ -64,7 +64,11 @@ The ride screen (`(offline)/ride`) is a state machine persisted on every change:
   (discards the ride's entries and enqueues the three kinds afresh) and "Delete from this phone".
 - **Settings.** A ride needs the rider's profile (wheel size, zones). The app fetches it at every online start;
   "Start" is refused on a browser that has never fetched it: "Connect once to load your settings." A wrong default
-  would make a ride's distance wrong for good.
+  would make a ride's distance wrong for good, so the rider confirms the wheel size once (owner, 2026-12-24). A static
+  ride has no other measure and asks before it starts, on the ride screen: "Wheel 2105 mm (700×25C)" with "Use this" and
+  "Change" (common tyres, or a number), saved like every setting, offline too. A route ride starts at once. Begun with no
+  confirmed wheel it counts no wheel, a wheel sensor's or a power meter's: speed and distance come from GPS for the whole
+  ride, also when the rider confirms the size on the way or the page loads again, and the screen says so by the sensors.
 - **Session.** The kit's default session is 12 h; trackstand sets 30 days, sliding, so a rider who uses the app
   weekly is not signed out between rides. A session that still ends mid-ride stops uploads and sharing, never recording. While a
   ride is recording the kit's "Sign in" action is deferred ("Sign in after your ride. It's saved on this phone."),
@@ -103,7 +107,8 @@ A `Sensor` interface per kind with one Web Bluetooth implementation and one scri
   never leave it).
 - **Drop-outs.** On a disconnect the recorder retries with backoff for the rest of the ride, shows the sensor as
   lost on the dashboard, and speaks it (§ 5).
-- **Which speed.** Wheel sensor, else a power meter's wheel data, else GPS (route rides only). A static ride with no
+- **Which speed.** Wheel sensor, else a power meter's wheel data, else GPS (route rides only; GPS alone when one began
+  with no confirmed wheel size, § 3). A static ride with no
   wheel source records time, cadence, heart rate and power, and shows no speed or distance.
 - Distance from wheel revolutions × the profile's circumference; from GPS by great-circle steps between fixes of
   30 m accuracy or better, ignoring jumps a bike cannot make. GPS speed is taken from the fix when supplied (Chrome)

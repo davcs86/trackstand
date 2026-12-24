@@ -134,7 +134,7 @@ export async function seconds(page: Page, n: number) {
 }
 
 export type DeviceSample = { rideId: string; i: number; seq?: number; sample: { tMs?: number; gap?: boolean; distance?: number } };
-export type DeviceRide = { id: string; state: string; chunkCount?: number; summary?: { distanceM?: number; elapsedS?: number } };
+export type DeviceRide = { id: string; state: string; gpsOnly?: boolean; chunkCount?: number; summary?: { distanceM?: number; elapsedS?: number } };
 export type DeviceEntry = { method: string; state: string; group?: string; userId: string };
 export type DeviceShare = { id: string; rideId: string };
 

@@ -29,6 +29,8 @@ export type RideRow = {
 	name: string;
 	startedAt: number;
 	settings: JsonValue;
+	/** A route ride begun before the rider confirmed a wheel size: speed and distance come from GPS alone, to its end. */
+	gpsOnly?: boolean;
 	state: RideState;
 	endedAt?: number;
 	/** Set at finish: the chunks FinishRide names. */
