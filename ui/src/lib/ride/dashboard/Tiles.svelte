@@ -5,8 +5,7 @@
 	import { TileSize, type Tile } from '../../gen/trackstand/v1/profile_pb.js';
 	import { DASH, ems, tileName, tileShown, tileUnit, type TileContext } from './tiles.js';
 
-	// One page of tiles: the ride screen's, and the editor's preview of it.
-	// over: drawn in front of a tile, which it can fill with "absolute inset-0".
+	// One page of tiles. over: drawn in front of a tile, which it can fill with "absolute inset-0".
 	// fill: on a phone the rows share the height of what holds them, and the columns follow the way it is turned.
 	let {
 		tiles,

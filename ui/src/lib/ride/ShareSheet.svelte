@@ -8,10 +8,8 @@
 	import { liveLinks, MAX_LIVE_LINKS, mintShare, revokeShare, type MintFailure, type ShareRow } from './shares.js';
 	import { clockTime } from './when.js';
 
-	// Sharing a ride in progress (design § 9), in a sheet: mint a link while recording and online, see it once, revoke
-	// it. The token lives only in this component's state until Done, so a closed sheet does not lose the link; it is
-	// never stored, logged or put in an attribute.
-	// The page holds it for the whole ride and opens it; Done or a change of ride ends the link.
+	// Sharing a ride in progress (design § 9). The token lives only in this component's state, until Done or another
+	// ride, so a closed sheet does not lose the link; it is never stored, logged or put in an attribute.
 	let {
 		open = $bindable(false),
 		session,

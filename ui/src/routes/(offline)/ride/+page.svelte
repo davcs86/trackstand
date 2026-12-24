@@ -37,9 +37,8 @@
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
 	import { clockTime, when } from '../../../lib/ride/when.js';
 
-	// The ride screen (design § 3): Start, the rider's dashboard (§ 8), Pause and Finish, and the recovery of a ride left open.
-	// Everything it shows comes from this phone: the profile kept by profile-sync.ts and the recorder's store. On a phone
-	// an open ride has the whole window: one line, the tiles, and Pause and Finish, which never leave it.
+	// The ride screen (design § 3). Everything it shows comes from this phone: the profile kept by profile-sync.ts and
+	// the recorder's store. On a phone an open ride has the whole window, and Pause and Finish never leave it.
 	const shell = rideShell();
 	const SESSION_WARN_MS = 4 * 3600_000;
 	const DASH = '—';
