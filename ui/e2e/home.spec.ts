@@ -93,3 +93,38 @@ test('a ride on the phone keeps Ride and On this phone in reach of somebody who 
 	await expect.poll(() => entries(page)).toEqual(['Account']);
 	await expect(status(page, 'Synced')).toBeVisible();
 });
+
+test.describe('without JavaScript', () => {
+	test.use({ javaScriptEnabled: false });
+
+	for (const [width, height] of [[390, 844], [1280, 800], [568, 320]])
+		test(`Ride leads on to the pages that work, at ${width} by ${height}`, async ({ page }) => {
+			await page.setViewportSize({ width, height });
+			await signIn(page, rider);
+			await expect(page).toHaveURL('/ride');
+			const notice = page.locator('noscript > p');
+			await expect(notice).toHaveText('This screen needs JavaScript');
+			const links = page.locator('noscript > nav a');
+			await expect(links).toHaveText(['History', 'Settings', 'Account']);
+			const card = (await notice.boundingBox())!;
+			for (const link of await links.all()) {
+				await expect(link).toBeInViewport({ ratio: 1 });
+				const box = (await link.boundingBox())!;
+				expect(box.height).toBeGreaterThanOrEqual(44);
+				expect(box.y).toBeGreaterThanOrEqual(card.y + card.height);
+			}
+			for (const name of ['History', 'Settings', 'Account']) {
+				await page.goto('/ride');
+				await links.filter({ hasText: name }).click();
+				await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
+			}
+			await page.goto('/rides');
+			await expect(links).toHaveText(['History', 'Settings', 'Account']);
+		});
+
+	test('somebody who does not ride is led to their own pages alone', async ({ page }) => {
+		await signIn(page, person);
+		await page.goto('/ride');
+		await expect(page.locator('noscript > nav a')).toHaveText(['Account']);
+	});
+});
