@@ -230,9 +230,9 @@ ride screens fall under its `(offline)` exception (kit § 7).
     its last fix is drawn either.
   - A ride shorter than the two distances together shows no track.
   The sheet that mints the link says what a viewer will see. The page sends `noindex` and § 7's `Referrer-Policy`.
-- **Privacy settings** (in the rider's profile, under Account): the start distance and the end distance, each 0 to
-  5000 m (default 500; 0 turns that end's hiding off), and the link expiry in hours, 1 to 24 (default 24). The
-  distances are read when the page is drawn, so tightening them applies to links already out; the expiry is fixed
-  when a link is minted.
+- **Privacy settings** (in the rider's profile, under Settings; owner, 2026-12-24: before, they were under Account,
+  where a card still leads to them): the start distance and the end distance, each 0 to 5000 m (default 500; 0 turns
+  that end's hiding off), and the link expiry in hours, 1 to 24 (default 24). The distances are read when the page is
+  drawn, so tightening them applies to links already out; the expiry is fixed when a link is minted.
 - **The token is in the query, not the path**, and still works without JavaScript.
 - Sharing needs the phone online. Offline, "Share this ride" is disabled with that sentence.

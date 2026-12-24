@@ -29,9 +29,9 @@ const mark = (page: Page) => page.evaluate(() => void ((window as { __same?: boo
 const same = (page: Page) => page.evaluate(() => (window as { __same?: boolean }).__same === true);
 const STALE = 'Your settings were changed on another device. Check this card and save again.';
 
-async function open(page: Page, who: Rider, path = '/settings') {
+async function open(page: Page, who: Rider) {
 	await signIn(page, who);
-	await openForm(page, path);
+	await openForm(page, '/settings');
 	await mark(page);
 }
 
@@ -156,39 +156,39 @@ for (const javaScriptEnabled of [true, false])
 	});
 
 test('Sharing privacy is sent in place too, with its answers in the card', async ({ page, context }) => {
-	await open(page, rider, '/account');
+	await open(page, rider);
 	await page.getByLabel('A new link lasts (hours)').fill('25');
-	await saveIn(page, 'privacy.save');
-	const summary = card(page, 'privacy.save').getByRole('alert');
+	await saveIn(page, 'privacy');
+	const summary = card(page, 'privacy').getByRole('alert');
 	await expect(summary.getByRole('link')).toHaveText(['A new link lasts: a whole number of hours from 1 to 24']);
 	await page.getByLabel('A new link lasts (hours)').fill('5');
-	await saveIn(page, 'privacy.save');
+	await saveIn(page, 'privacy');
 	await expect(toast(page, 'Sharing privacy saved')).toBeVisible();
 	await expect(summary).toHaveCount(0);
 
 	const other = await context.newPage();
-	await openForm(other, '/account');
+	await openForm(other, '/settings');
 	await other.getByLabel('A new link lasts (hours)').fill('3');
-	await saveIn(other, 'privacy.save');
+	await saveIn(other, 'privacy');
 	await expect(toast(other, 'Sharing privacy saved')).toBeVisible();
 	await page.getByLabel('Hide from the start (m)').fill('700');
-	await saveIn(page, 'privacy.save');
-	await expect(card(page, 'privacy.save').getByText(STALE)).toBeVisible();
+	await saveIn(page, 'privacy');
+	await expect(card(page, 'privacy').getByText(STALE)).toBeVisible();
 	await expect(page.getByLabel('A new link lasts (hours)')).toHaveValue('3');
 	await expect(page.getByLabel('Hide from the start (m)')).toHaveValue('700');
-	await saveIn(page, 'privacy.save');
+	await saveIn(page, 'privacy');
 	await expect(page.getByText(STALE)).toHaveCount(0);
 	expect(await same(page)).toBe(true);
 });
 
-for (const [path, section, field, name] of [
-	['/settings', 'wheel', 'Wheel size (mm)', 'Wheel'],
-	['/account', 'privacy.save', 'Hide from the start (m)', 'Sharing privacy']
+for (const [section, field, name] of [
+	['wheel', 'Wheel size (mm)', 'Wheel'],
+	['privacy', 'Hide from the start (m)', 'Sharing privacy']
 ])
 	test(`${name}: a save that fails keeps the page and what was typed, and says beside its button what happened`, async ({ page, context }) => {
-		await open(page, rider, path);
+		await open(page, rider);
 		const alert = card(page, section).getByRole('alert');
-		const post = `**${path}?/${section}*`;
+		const post = `**/settings?/${section}*`;
 		await page.getByLabel(field).fill('2300');
 
 		await context.setOffline(true);
@@ -241,15 +241,12 @@ test('a ride goes on while Settings and Sharing privacy are saved', async ({ pag
 	await mark(page);
 	const link = (name: string) => page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name, exact: true });
 	await link('Settings').click();
-	const names = { units: 'Units', wheel: 'Wheel', heart: 'Heart rate', autopause: 'Auto-pause', cues: 'Spoken cues' };
+	const names = { units: 'Units', wheel: 'Wheel', heart: 'Heart rate', autopause: 'Auto-pause', privacy: 'Sharing privacy', cues: 'Spoken cues' };
 	for (const [section, name] of Object.entries(names)) {
 		await saveIn(page, section);
 		await expect(toast(page, `${name} saved`)).toBeVisible();
 	}
 	await page.getByRole('button', { name: 'Set from maximum heart rate' }).click();
-	await link('Account').click();
-	await saveIn(page, 'privacy.save');
-	await expect(toast(page, 'Sharing privacy saved')).toBeVisible();
 	expect(await same(page)).toBe(true);
 	const before = (await onDevice(page)).samples.length;
 	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(before + 1);

@@ -1,12 +1,13 @@
 import { clone, create } from '@bufbuild/protobuf';
 import { toHttpError } from '@hom3lab/tenant-kit-server';
-import { fail } from '@sveltejs/kit';
-import { CueRulesSchema, ProfileSchema, Units, type Profile } from '../../../lib/gen/trackstand/v1/profile_pb.js';
+import { error, fail } from '@sveltejs/kit';
+import { CueRulesSchema, PrivacySchema, ProfileSchema, Units, type Profile } from '../../../lib/gen/trackstand/v1/profile_pb.js';
 import { parseCues, READOUT_METRICS } from '../../../lib/ride/cue-form.js';
 import {
 	isStale,
 	parseAutoPause,
 	parseHeartRate,
+	parsePrivacy,
 	parseUnits,
 	parseWheel,
 	refusalMessage,
@@ -20,7 +21,12 @@ import {
 import { rides } from '../../../lib/server/json.js';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
+/** Sharing privacy (design § 9) is for people who can share. */
+const canShare = async (event: { locals: App.Locals }) =>
+	(await event.locals.user)?.permissions.includes('share:write') ?? false;
+
 export const load: PageServerLoad = async (event) => {
+	const shares = await canShare(event);
 	try {
 		const { profile } = await rides(event).getProfile({});
 		const cues = profile?.cues;
@@ -41,7 +47,14 @@ export const load: PageServerLoad = async (event) => {
 				readoutOn: cues?.readoutOn ?? false,
 				readoutEveryMin: cues?.readoutEveryMin ?? 5,
 				readoutMetrics: READOUT_METRICS.filter((m) => cues?.readoutMetrics.includes(m.metric)).map((m) => m.value)
-			}
+			},
+			privacy: shares
+				? {
+						startHideM: profile?.privacy?.startHideM ?? 500,
+						endHideM: profile?.privacy?.endHideM ?? 500,
+						linkExpiryH: profile?.privacy?.linkExpiryH ?? 24
+					}
+				: undefined
 		};
 	} catch (err) {
 		throw toHttpError(err);
@@ -144,7 +157,15 @@ export const actions: Actions = {
 		save(event, 'autopause', (form) => ({
 			errors: {},
 			apply: (p) => void (p.autoPause = parseAutoPause(form))
-		}))
+		})),
+
+	privacy: async (event) => {
+		if (!(await canShare(event))) error(404, 'Not found');
+		return save(event, 'privacy', (form) => {
+			const { privacy, errors } = parsePrivacy(form);
+			return { errors, apply: (p) => void (p.privacy = create(PrivacySchema, privacy)) };
+		});
+	}
 };
 
 /** The text fields and the ticked boxes as the browser posted them, to show again beside a message. */

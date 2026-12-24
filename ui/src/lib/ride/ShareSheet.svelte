@@ -194,6 +194,11 @@
 					figures. No track and no position. They also see when the ride is paused.
 				{/if}
 			</p>
+			{#if withLocation}
+				<a href="/settings#sharing-privacy" class="flex min-h-11 items-center justify-self-start font-semibold underline">
+					Sharing privacy in Settings
+				</a>
+			{/if}
 			<Button disabled={busy} onclick={mint}>Create link</Button>
 		{/if}
 

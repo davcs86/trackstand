@@ -9,6 +9,7 @@
 	// One card of Settings: its own form, action and answer. form is the page's answer when it is this card's.
 	let {
 		section,
+		id,
 		title,
 		description,
 		version,
@@ -17,6 +18,8 @@
 		children
 	}: {
 		section: string;
+		/** Where a link leads to this card. */
+		id?: string;
 		title: string;
 		description?: string;
 		version: string;
@@ -28,7 +31,7 @@
 	const card = untrack(() => new CardForm(title, () => form));
 </script>
 
-<form method="POST" action="?/{section}" novalidate use:enhance={card.submit}>
+<form {id} method="POST" action="?/{section}" novalidate use:enhance={card.submit}>
 	<input type="hidden" name="version" value={version} />
 	<Card.Root>
 		<Card.Header>

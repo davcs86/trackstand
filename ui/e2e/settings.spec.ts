@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, person, signIn } from './env';
-import { makeRider, newRider, openForm } from './ride';
+import { fakeSensors, finishRide, makeRider, newRider, openForm } from './ride';
 import { sharedRouteRide } from './share';
 
-// The settings screens (design § 3, § 9): units, wheel, heart rate and auto-pause under /settings, and the privacy
-// section of the account page. Sent in place (settings-in-place.spec.ts), and plain form posts with JavaScript off.
+// The settings screens (design § 3, § 9): units, wheel, heart rate, auto-pause and sharing privacy under
+// /settings. Sent in place (settings-in-place.spec.ts), and plain form posts with JavaScript off.
 test.describe.configure({ mode: 'serial' });
 const HEADERS = ownAddress('settings');
 test.use({ extraHTTPHeaders: HEADERS });
@@ -38,11 +38,10 @@ test('out-of-bound values are refused with the field’s own message, and nothin
 	await expect(page.locator('#max_hr-error')).toHaveText('Enter a whole number from 100 to 230');
 	await expect(page.locator('#zone_floor_3-error')).toHaveText('Each zone must start above the one before');
 
-	await openForm(page, '/account');
 	await page.getByLabel('Hide from the start (m)').fill('5001');
 	await page.getByLabel('Hide before the end (m)').fill('-1');
 	await page.getByLabel('A new link lasts (hours)').fill('25');
-	await saveIn(page, 'privacy.save');
+	await saveIn(page, 'privacy');
 	await expect(page.locator('#start_hide_m-error')).toHaveText('Enter a whole number of metres from 0 to 5000');
 	await expect(page.locator('#end_hide_m-error')).toHaveText('Enter a whole number of metres from 0 to 5000');
 	await expect(page.locator('#link_expiry_h-error')).toHaveText('Enter a whole number of hours from 1 to 24');
@@ -80,11 +79,10 @@ test('every section saves with JavaScript off', async ({ browser }) => {
 	await expect(page.getByText('Saved.')).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'Pause automatically when stopped' })).not.toBeChecked();
 
-	await openForm(page, '/account');
 	await page.getByLabel('Hide from the start (m)').fill('0');
 	await page.getByLabel('Hide before the end (m)').fill('250');
 	await page.getByLabel('A new link lasts (hours)').fill('6');
-	await saveIn(page, 'privacy.save');
+	await saveIn(page, 'privacy');
 	await expect(page.getByText('Saved.')).toBeVisible();
 	await expect(page.getByLabel('Hide from the start (m)')).toHaveValue('0');
 	await expect(page.getByLabel('Hide before the end (m)')).toHaveValue('250');
@@ -152,13 +150,13 @@ test('a privacy change shows on a live share at its next refresh', async ({ brow
 	};
 	// A second save's toast replaces the first one's: the answer says which save is done.
 	const savePrivacy = async () => {
-		const answer = page.waitForResponse((r) => r.url().includes('?/privacy.save'));
-		await saveIn(page, 'privacy.save');
+		const answer = page.waitForResponse((r) => r.url().includes('?/privacy'));
+		await saveIn(page, 'privacy');
 		expect(((await (await answer).json()) as { type: string }).type).toBe('success');
 		await expect(page.getByText('Sharing privacy saved').last()).toBeVisible();
 	};
 	const nothingHidden = await (async () => {
-		await openForm(page, '/account');
+		await openForm(page, '/settings');
 		await page.getByLabel('Hide from the start (m)').fill('0');
 		await page.getByLabel('Hide before the end (m)').fill('0');
 		await savePrivacy();
@@ -179,12 +177,43 @@ test('a privacy change shows on a live share at its next refresh', async ({ brow
 	await viewer.close();
 });
 
-test('the privacy section is for people who can share: an administrator does not see it', async ({ page }) => {
+test('Account still leads to Sharing privacy, and the sheet that makes a link does too', async ({ browser, page, context }) => {
+	const field = (p: Page) => p.getByLabel('Hide from the start (m)');
+	await signIn(page, rider);
+	await page.goto('/account');
+	const card = page.locator('[data-account-section="privacy"]');
+	await expect(card.getByText('Sharing privacy is in Settings now.')).toBeVisible();
+	await card.getByRole('link', { name: 'Open Settings', exact: true }).click();
+	await expect(page).toHaveURL('/settings#sharing-privacy');
+	await expect(field(page)).toBeInViewport();
+
+	await fakeSensors(context, { wheelRevsPerS: 4 });
+	await page.goto('/ride');
+	await page.getByRole('radio', { name: /^Route/ }).check();
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await page.getByRole('button', { name: 'Share this ride', exact: true }).click();
+	await page.getByRole('radio', { name: 'Figures and the track on a map' }).check();
+	await page.getByRole('link', { name: 'Sharing privacy in Settings', exact: true }).click();
+	await expect(page).toHaveURL('/settings#sharing-privacy');
+	await expect(field(page)).toBeInViewport();
+	await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Ride', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	await finishRide(page);
+
+	const noScript = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS, javaScriptEnabled: false });
+	const plain = await noScript.newPage();
+	await signIn(plain, rider);
+	await plain.goto('/account');
+	await plain.getByRole('link', { name: 'Open Settings', exact: true }).click();
+	await expect(field(plain)).toBeVisible();
+	await noScript.close();
+});
+
+test('sharing privacy is for people who can share: an administrator does not see it', async ({ page }) => {
 	await signIn(page, person);
 	await openForm(page, '/account');
 	await expect(page.getByRole('heading', { name: 'Sharing privacy' })).toHaveCount(0);
-	await expect(page.getByLabel('Hide from the start (m)')).toHaveCount(0);
-	const res = await page.request.post('/account?/privacy.save', { headers: { origin, 'x-sveltekit-action': 'true' }, form: { start_hide_m: '1', end_hide_m: '1', link_expiry_h: '1', version: '' } });
+	const res = await page.request.post('/settings?/privacy', { headers: { origin, 'x-sveltekit-action': 'true' }, form: { start_hide_m: '1', end_hide_m: '1', link_expiry_h: '1', version: '' } });
 	expect(res.status()).toBe(404);
 });
 
@@ -208,14 +237,14 @@ test('a wheel save from an older copy is refused and the settings changed elsewh
 
 test('a privacy save from an older copy is refused and the settings changed elsewhere are shown', async ({ page, context }) => {
 	await signIn(page, rider);
-	await openForm(page, '/account');
+	await openForm(page, '/settings');
 	const other = await context.newPage();
-	await openForm(other, '/account');
+	await openForm(other, '/settings');
 	await other.getByLabel('A new link lasts (hours)').fill('3');
-	await saveIn(other, 'privacy.save');
+	await saveIn(other, 'privacy');
 	await expect(other.getByText('Sharing privacy saved')).toBeVisible();
 	await page.getByLabel('A new link lasts (hours)').fill('9');
-	await saveIn(page, 'privacy.save');
+	await saveIn(page, 'privacy');
 	await expect(page.getByText(STALE)).toBeVisible();
 	await expect(page.getByLabel('A new link lasts (hours)')).toHaveValue('3');
 	await other.close();
