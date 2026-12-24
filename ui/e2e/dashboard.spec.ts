@@ -74,6 +74,27 @@ test('a new rider sees the default dashboard of each ride kind', async ({ page }
 	await expect.poll(() => editorTiles(page, 1)).toEqual(['Speed', 'Distance', 'Ride time', 'Heart rate', 'Ascent', 'Track']);
 });
 
+test('text at 200 %: every button of the editor has its words, inside its card and the window', async ({ page }) => {
+	await signIn(page, unedited);
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await openEditor(page);
+		await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+		await tileGroup(page, 1, 1);
+		expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBe(0);
+		const cut = await page.getByRole('main').evaluate((main) => {
+			const card = main.querySelector('[data-slot="card"]')!.getBoundingClientRect();
+			return Array.from(main.querySelectorAll('[data-slot="card"] :is(button, select)'))
+				.filter((el) => {
+					const { left, right } = el.getBoundingClientRect();
+					return left < card.left || right > card.right || (el.matches('button') && el.scrollWidth > el.clientWidth + 1);
+				})
+				.map((el) => el.textContent!.trim());
+		});
+		expect.soft(cut, `${width}`).toEqual([]);
+	}
+});
+
 test('every edit is a button: add, resize, move, remove tiles and pages, then one Save', async ({ page }) => {
 	await signIn(page, rider);
 	await workerActive(page);
