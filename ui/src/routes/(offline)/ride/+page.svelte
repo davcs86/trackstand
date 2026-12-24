@@ -1,31 +1,54 @@
 <script lang="ts">
-	import { Alert, AlertDialog, Button, Card, PageHeader, RadioGroup, Spinner, Toggle } from '@hom3lab/tenant-kit-ui';
+	import {
+		Alert,
+		AlertDialog,
+		Button,
+		Card,
+		EmptyState,
+		FormActions,
+		Page,
+		PageHeader,
+		RadioGroup,
+		Sheet,
+		Spinner,
+		SyncStatus,
+		Toggle,
+		type ButtonSize
+	} from '@hom3lab/tenant-kit-ui';
 	import { get, readable } from 'svelte/store';
 	import { appName } from '../../../lib/app.js';
 	import { Units, type Profile } from '../../../lib/gen/trackstand/v1/profile_pb.js';
 	import { RideKind } from '../../../lib/gen/trackstand/v1/rides_pb.js';
-	import { offline, type Offline } from '../../../lib/offline/client.js';
+	import { offline, storageLost, type Offline } from '../../../lib/offline/client.js';
+	import { lostSentence } from '../../../lib/offline/storage-lost.js';
 	import type { RideRow } from '../../../lib/ride/chunks.js';
+	import { nav } from '../../../lib/nav.js';
 	import { MOVING_ON } from '../../../lib/ride/cue-runner.js';
 	import Dashboard from '../../../lib/ride/dashboard/Dashboard.svelte';
 	import type { TileContext } from '../../../lib/ride/dashboard/tiles.js';
 	import FinishedRide from '../../../lib/ride/FinishedRide.svelte';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
-	import { REPLACED, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
+	import { keptProfile, REPLACED, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
 	import { RideTaken, type LiveFigures, type Lost, type Missed, type Pause, type RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
+	import { rideShell, SIGN_IN_AFTER } from '../../../lib/ride/screen.js';
 	import { rideSession, type RideSession } from '../../../lib/ride/session.js';
+	import { liveLinks, type ShareRow } from '../../../lib/ride/shares.js';
 	import ShareSheet from '../../../lib/ride/ShareSheet.svelte';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
 	import { clockTime, when } from '../../../lib/ride/when.js';
 
-	// The ride screen (design § 3): Start, the rider's dashboard (§ 8), Pause and Finish, and the recovery of a ride left open.
-	// Everything it shows comes from this phone: the profile kept by profile-sync.ts and the recorder's store.
+	// The ride screen (design § 3). Everything it shows comes from this phone: the profile kept by profile-sync.ts and
+	// the recorder's store. On a phone an open ride has the whole window, and Pause and Finish never leave it.
+	const shell = rideShell();
 	const SESSION_WARN_MS = 4 * 3600_000;
 	const DASH = '—';
 	/** A tap this soon after the buttons changed was meant for the ones before. */
 	const SETTLE_MS = 700;
-	const STORAGE = "Couldn't save. This device's storage is not available to this app.";
+	/** No cause: the shell's alert gives it (PATTERNS P15). */
+	const FAILED = 'Couldn’t save.';
+	const NOT_LOADED = 'Couldn’t load your settings.';
+	const NOT_READ = 'Couldn’t read the rides on this phone.';
 
 	let o = $state<Offline>();
 	let session = $state<RideSession>();
@@ -41,6 +64,11 @@
 	let finished = $state<string>();
 	/** "Finish this ride?" is open. */
 	let asking = $state(false);
+	/** The sheet to share the ride from, and on a phone the Menu. */
+	let sharing = $state(false);
+	let menu = $state(false);
+	/** The dashboard's page, kept when the phone is turned. */
+	let dashboardPage = $state(0);
 	let settling = $state(false);
 	let wallClock = $state(Date.now());
 	let replaced = $state(false);
@@ -51,12 +79,15 @@
 	const nothingMissed = readable<Missed | undefined>(undefined);
 	const notLost = readable<Lost | undefined>(undefined);
 	const notPaused = readable<Pause | undefined>(undefined);
+	const notShared = readable<ShareRow[]>([]);
 	const rec = $derived(session?.recorder.state ?? noState);
 	const figures = $derived(session?.recorder.figures ?? noFigures);
 	const paused = $derived(session?.recorder.paused ?? notPaused);
 	const lost = $derived(session?.recorder.lost ?? notLost);
 	const missed = $derived(session?.recorder.missed ?? nothingMissed);
 	const muted = $derived(session?.cues.muted ?? notMuted);
+	const shares = $derived(session?.shares ?? notShared);
+	const links = $derived(liveLinks($shares, wallClock).length);
 	const open = $derived($rec === 'recording' || $rec === 'paused');
 	const units: UnitName = $derived(profile?.units === Units.IMPERIAL ? 'imperial' : 'metric');
 	const hasWorker = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
@@ -64,6 +95,8 @@
 	const sessionShort = $derived(expiresAt !== undefined && expiresAt - wallClock < SESSION_WARN_MS);
 	// Without a sensor a static ride records nothing but its time.
 	const kind = $derived(chosen ?? ($sensors.length === 0 ? 'route' : 'static'));
+	// Only a new ride needs the role: one that is on this phone can still be finished.
+	const records = $derived(o?.identity.permissions.includes('ride:write') ?? false);
 	const canStart = $derived(ready && !busy && !recovered && profile !== undefined && profile.wheelConfirmed);
 
 	$effect(() => {
@@ -75,17 +108,33 @@
 				if (gone || 'reason' in opened) return;
 				o = opened;
 				const s = rideSession(opened);
+				const show = () => {
+					if (gone) return;
+					profile = s.profile;
+					session = s;
+					ready = true;
+				};
+				// A ride that is open, here or left so, is shown from what this phone has; only a new one waits for the server's
+				// settings.
+				if (s.openRide() !== undefined) show();
+				else {
+					try {
+						s.profile ??= (await keptProfile(opened.store))?.profile;
+						await look(s);
+						if (recovered || elsewhere) show();
+					} catch {
+						// The two reads below say what failed.
+					}
+				}
 				try {
 					const kept = await syncProfile(opened.store);
 					if (kept) s.profile = kept.profile;
-					await look(s);
 				} catch {
-					failure = STORAGE;
+					failure = NOT_LOADED;
 				}
+				await look(s).catch(() => (failure = NOT_READ));
 				if (gone) return;
-				profile = s.profile;
-				session = s;
-				ready = true;
+				show();
 				// Another device saved settings first: the server's are taken and said so.
 				unwatch = watchStaleProfile(opened, (kept) => {
 					s.profile = kept.profile;
@@ -115,6 +164,7 @@
 		if (!closed()) return;
 		elsewhere = there;
 		recovered = row;
+		if (failure === NOT_READ) failure = undefined;
 	}
 
 	/** `taken`: what the screen says when another tab has the ride by then. */
@@ -128,7 +178,7 @@
 			if (e instanceof RideTaken) {
 				failure = taken;
 				await look(session).catch(() => undefined);
-			} else failure = STORAGE;
+			} else failure = FAILED;
 		} finally {
 			busy = false;
 		}
@@ -181,7 +231,8 @@
 	});
 
 	$effect(() => {
-		if (!open) asking = false;
+		if (!open) asking = sharing = false;
+		if (!shell.bare) menu = false;
 	});
 
 	const soFar = $derived.by(() => {
@@ -198,6 +249,20 @@
 		return () => stops.forEach((stop) => stop());
 	});
 	const noSensor = $derived(!$sensors.some((sensor) => sensorStates[sensor.id] === 'connected'));
+
+	const heading = $derived($rec === 'recording' ? 'Recording' : $rec === 'paused' ? 'Paused' : 'Ride');
+	/** The other pages a rider may want on the way: the shell, with the tab that leads back, is there again. */
+	const others = $derived(
+		// On this phone is there for the open ride itself, also when its rider is none any more.
+		nav.filter(
+			(e) => e.href !== '/ride' && (e.href === '/rides' || e.permission === undefined || o?.identity.permissions.includes(e.permission))
+		)
+	);
+
+	function share() {
+		menu = false;
+		sharing = true;
+	}
 
 	const layout = $derived(session?.kind === RideKind.ROUTE ? profile?.routeLayout : profile?.staticLayout);
 	const tileContext = $derived.by((): TileContext | undefined => {
@@ -224,163 +289,251 @@
 	});
 </script>
 
-{#snippet mute()}
-	<Toggle pressed={$muted} onPressedChange={(on) => session?.cues.setMuted(on)}>
-		{#if $muted}<span aria-hidden="true">✓</span>{/if}
-		Mute cues
-	</Toggle>
+{#snippet begin()}
+	{#if !profile && failure === NOT_LOADED}
+		<!-- The alert above says it. -->
+	{:else if !profile}
+		<Alert.Root>
+			<Alert.Description>Connect once to load your settings.</Alert.Description>
+		</Alert.Root>
+	{:else if !profile.wheelConfirmed}
+		<Alert.Root>
+			<Alert.Description>
+				<a href="/settings" class="font-semibold underline">Set your wheel size first</a>
+			</Alert.Description>
+		</Alert.Root>
+	{/if}
+	{#if sessionShort}
+		<Alert.Root>
+			<Alert.Description>
+				Your session ends in less than 4 hours, before a long ride would be sent.
+				<a href="/login?next=%2Fride" class="font-semibold underline">Sign in first</a>
+			</Alert.Description>
+		</Alert.Root>
+	{/if}
+	{#if !hasWorker}
+		<Alert.Root>
+			<Alert.Description>Open this screen before you lose signal.</Alert.Description>
+		</Alert.Root>
+	{/if}
+	<RadioGroup.Root name="kind" legend="Kind of ride" bind:value={() => kind, (v) => (chosen = v)}>
+		<RadioGroup.Item
+			value="static"
+			description={noSensor
+				? 'On a trainer. No sensor connected: this ride records its time only.'
+				: 'On a trainer: speed and distance from the wheel sensor'}
+		>
+			Static
+		</RadioGroup.Item>
+		<RadioGroup.Item value="route" description="Outdoors: GPS position and a drawn track">Route</RadioGroup.Item>
+	</RadioGroup.Root>
+	<Button disabled={!canStart} onclick={start}>Start</Button>
+	{#if profile}
+		<a href="/dashboard/edit?kind={kind}" class="flex min-h-11 items-center font-semibold underline">Edit dashboard</a>
+	{/if}
+{/snippet}
+
+{#snippet alerts()}
+	{#if shell.bare && $storageLost}
+		<!-- The shell's own alert lies under the ride. -->
+		<Alert.Root variant="destructive">
+			<Alert.Description>{lostSentence($storageLost)}</Alert.Description>
+			<Button variant="outline" onclick={() => location.reload()}>Reload</Button>
+		</Alert.Root>
+	{/if}
+	{#if replaced}
+		<Alert.Root>
+			<Alert.Description>{REPLACED}</Alert.Description>
+		</Alert.Root>
+	{/if}
+	{#if failure}
+		<Alert.Root variant="destructive">
+			<Alert.Description>{failure}</Alert.Description>
+		</Alert.Root>
+	{/if}
+{/snippet}
+
+{#snippet pauses()}
+	{#if $paused}
+		<Alert.Root class="flex min-h-12 flex-wrap items-center justify-between gap-2 font-semibold">
+			{#if $paused.auto}
+				<p>Paused. Goes on when you move.</p>
+			{:else if $paused.moving}
+				<p>{MOVING_ON}</p>
+				<Button disabled={busy} onclick={resume}>Resume</Button>
+			{:else}
+				<p>Paused since {clockTime($paused.since)}. Nothing is recorded.</p>
+			{/if}
+		</Alert.Root>
+	{/if}
+	{#if $missed && clockTime($missed.from) !== clockTime($missed.to)}
+		<p class="text-(length:--font-size-secondary)">
+			Not recorded from {clockTime($missed.from)} to {clockTime($missed.to)}. The time counts, the distance does not.
+		</p>
+	{/if}
+{/snippet}
+
+{#snippet controls(size: ButtonSize)}
+	{#if $rec === 'recording'}
+		<Button {size} disabled={busy} onclick={() => act((s) => s.recorder.pause())}>Pause</Button>
+	{:else}
+		<Button {size} disabled={busy} onclick={resume}>Resume</Button>
+	{/if}
+	<Button {size} variant="outline" disabled={busy} onclick={() => (asking = true)}>Finish</Button>
+{/snippet}
+
+{#snippet extras()}
+	<div class="flex flex-wrap items-center gap-2">
+		<Toggle pressed={$muted} onPressedChange={(on) => session?.cues.setMuted(on)}>Mute cues</Toggle>
+		{#if open}
+			<Button variant="outline" onclick={share}>Share this ride</Button>
+			{#if links > 0}<p>{links} live {links === 1 ? 'link' : 'links'}</p>{/if}
+		{/if}
+	</div>
+	<section aria-labelledby="sensors" class="grid gap-2">
+		<h2 id="sensors" class="text-(length:--font-size-section) font-(--heading-weight)">Sensors</h2>
+		{#if open && session?.kind === RideKind.ROUTE}
+			<p><span class="text-muted-foreground">GPS:</span> {gpsWords}</p>
+		{/if}
+		{#if $sensors.length === 0}
+			<p><span aria-hidden="true">{DASH}</span> No sensors yet</p>
+		{:else}
+			<ul class="grid gap-1">
+				{#each $sensors as sensor (sensor.id)}
+					<li>{sensor.name}: {sensorWords[sensorStates[sensor.id] ?? 'connecting']}</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
 {/snippet}
 
 <svelte:head>
 	<title>Ride · {appName}</title>
 </svelte:head>
 
-<PageHeader
-	title={$rec === 'recording' ? 'Recording' : $rec === 'paused' ? 'Paused' : 'Ride'}
-	description={o && !open ? `Signed in as ${o.identity.username}` : undefined}
-/>
-
-<div class="grid gap-4 {settling ? 'pointer-events-none' : ''}">
-	{#if !ready}
-		<Spinner />
-	{:else}
-		{#if replaced}
-			<Alert.Root>
-				<Alert.Description>{REPLACED}</Alert.Description>
-			</Alert.Root>
-		{/if}
-		{#if failure}
-			<Alert.Root variant="destructive">
-				<Alert.Description>{failure}</Alert.Description>
-			</Alert.Root>
-		{/if}
-
-		{#if $rec === 'store_lost'}
-			<Alert.Root variant="destructive">
-				<Alert.Title>Recording stopped{$lost ? ` at ${clockTime($lost.at)}` : ''}.</Alert.Title>
-				<Alert.Description>
-					What was recorded is kept on this phone.
-					{#if $lost?.full}Free some space, then reload to go on with this ride.{/if}
-				</Alert.Description>
-				<Button variant="outline" class="mt-2 justify-self-start" onclick={() => location.reload()}>Reload</Button>
-			</Alert.Root>
-		{:else if open}
-			{#if $paused}
-				<Alert.Root class="flex min-h-12 flex-wrap items-center justify-between gap-2 font-semibold">
-					{#if $paused.auto}
-						<p>Paused. Goes on when you move.</p>
-					{:else if $paused.moving}
-						<p>{MOVING_ON}</p>
-						<Button disabled={busy} onclick={resume}>Resume</Button>
-					{:else}
-						<p>Paused since {clockTime($paused.since)}. Nothing is recorded.</p>
-					{/if}
-				</Alert.Root>
-			{/if}
-			{#if $missed && clockTime($missed.from) !== clockTime($missed.to)}
-				<p class="text-(length:--font-size-secondary)">
-					Not recorded from {clockTime($missed.from)} to {clockTime($missed.to)}. The time counts, the distance does not.
-				</p>
-			{/if}
+{#if shell.bare && open}
+	<!-- Only the middle scrolls: Pause and Finish stand where they are, whatever stands above them. Gaps in px: they do not
+		grow with the text, which needs the room. -->
+	<div
+		class="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-[8px] bg-background pt-[max(8px,env(safe-area-inset-top))] pr-[max(16px,env(safe-area-inset-right))] pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] landscape:grid-cols-[minmax(0,1fr)_9rem] landscape:grid-rows-[auto_minmax(0,1fr)] landscape:gap-x-[16px] {settling
+			? 'pointer-events-none'
+			: ''}"
+	>
+		<div
+			class="flex min-h-12 flex-wrap items-center gap-x-3 text-(length:--font-size-section) max-[359px]:gap-x-2 max-[359px]:text-(length:--font-size-body) landscape:col-span-2"
+		>
+			<h1 class="font-(--heading-weight)">{heading}</h1>
+			<p class="tabular-nums">
+				<span class="sr-only">Ride time </span>{formatDuration(($figures?.elapsedMs ?? 0) / 1000)}
+			</p>
+			<div class="ml-auto flex items-center gap-2">
+				{#if shell.sync}
+					<!-- The kit's status without its words, which a screen reader still reads. -->
+					<span
+						class="contents [&_:is(a,button)]:size-(--control-height) [&_:is(a,button)]:shrink-0 [&_:is(a,button)]:gap-0 [&_:is(a,button)]:px-0 [&_:is(a,button)]:text-[0px] [&_svg]:size-5"
+					>
+						<SyncStatus status={shell.sync.status} href={shell.sync.href} onopen={shell.sync.open} deferSignIn={SIGN_IN_AFTER} />
+					</span>
+				{/if}
+				<Button variant="outline" aria-haspopup="dialog" onclick={() => (menu = true)}>Menu</Button>
+			</div>
+		</div>
+		<div class="flex min-h-0 flex-col gap-[8px] overflow-y-auto *:shrink-0">
+			{@render alerts()}
+			{@render pauses()}
 			{#if layout && tileContext}
-				<Dashboard {layout} context={tileContext} />
+				<Dashboard {layout} context={tileContext} bind:index={dashboardPage} fill />
 			{/if}
-			{#if session?.kind === RideKind.ROUTE}
-				<p class="text-(length:--font-size-secondary)"><span class="text-muted-foreground">GPS:</span> {gpsWords}</p>
-			{/if}
-			<div class="grid grid-cols-2 gap-4">
-				{#if $rec === 'recording'}
-					<Button disabled={busy} onclick={() => act((s) => s.recorder.pause())}>Pause</Button>
-				{:else}
-					<Button disabled={busy} onclick={resume}>Resume</Button>
-				{/if}
-				<Button variant="outline" disabled={busy} onclick={() => (asking = true)}>Finish</Button>
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
-				{@render mute()}
-				{#if session && o}
-					<ShareSheet {session} {o} recording={$rec === 'recording'} nowMs={wallClock} />
-				{/if}
-			</div>
-		{:else if elsewhere}
-			<Alert.Root>
-				<Alert.Description>{ELSEWHERE}</Alert.Description>
-			</Alert.Root>
-		{:else if recovered}
-			<Card.Root>
-				<Card.Header>
-					<Card.Title level={2}>A ride on this phone was not finished</Card.Title>
-					<Card.Description>
-						Started {when(recovered.startedAt)}. Resume it, or finish it at its last
-						second.
-					</Card.Description>
-				</Card.Header>
-				<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-					<Button disabled={busy} onclick={resumeRecovered}>Resume</Button>
-					<Button variant="outline" disabled={busy} onclick={finishRecovered}>Finish it now</Button>
-				</Card.Footer>
-			</Card.Root>
-		{:else if finished && o}
-			<FinishedRide {o} id={finished} {units} />
-			<Button onclick={() => (finished = undefined)}>Start a new ride</Button>
+		</div>
+		<div
+			class="grid grid-cols-2 gap-[16px] *:px-[8px] landscape:-m-[4px] landscape:flex landscape:min-h-0 landscape:flex-col landscape:overflow-y-auto landscape:p-[4px] landscape:*:shrink-0 landscape:*:first:mt-auto"
+		>
+			{@render controls('lg')}
+		</div>
+	</div>
+
+	<Sheet.Root bind:open={menu}>
+		<Sheet.Content>
+			<Sheet.Header><Sheet.Title>Menu</Sheet.Title></Sheet.Header>
+			{@render extras()}
+			<nav aria-labelledby="goes-on" class="grid gap-1">
+				<h2 id="goes-on" class="text-(length:--font-size-section) font-(--heading-weight)">The ride goes on</h2>
+				{#each others as { href, label, icon: Icon } (href)}
+					<a {href} class="flex min-h-(--control-height) items-center gap-3 rounded-(--radius-control) font-semibold hover:bg-accent">
+						<Icon aria-hidden="true" class="size-5" />{label}
+					</a>
+				{/each}
+			</nav>
+		</Sheet.Content>
+	</Sheet.Root>
+{:else}
+	<Page.Root class={settling ? 'pointer-events-none' : ''}>
+		<PageHeader title={heading} />
+		{#if !ready}
+			<Spinner />
 		{:else}
-			{#if !profile}
-				<Alert.Root>
-					<Alert.Description>Connect once to load your settings.</Alert.Description>
-				</Alert.Root>
-			{:else if !profile.wheelConfirmed}
-				<Alert.Root>
-					<Alert.Description>
-						<a href="/settings" class="font-semibold underline">Set your wheel size first</a>
-					</Alert.Description>
-				</Alert.Root>
+			{@render alerts()}
+			{#if open}
+				{@render pauses()}
+				{#if layout && tileContext}
+					<Dashboard {layout} context={tileContext} bind:index={dashboardPage} />
+				{/if}
 			{/if}
-			{#if sessionShort}
-				<Alert.Root>
-					<Alert.Description>
-						Your session ends in less than 4 hours, before a long ride would be sent.
-						<a href="/login?next=%2Fride" class="font-semibold underline">Sign in first</a>
-					</Alert.Description>
-				</Alert.Root>
-			{/if}
-			{#if !hasWorker}
-				<Alert.Root>
-					<Alert.Description>Open this screen before you lose signal.</Alert.Description>
-				</Alert.Root>
-			{/if}
-			<RadioGroup.Root name="kind" legend="Kind of ride" bind:value={() => kind, (v) => (chosen = v)}>
-				<RadioGroup.Item
-					value="static"
-					description={noSensor
-						? 'On a trainer. No sensor connected: this ride records its time only.'
-						: 'On a trainer: speed and distance from the wheel sensor'}
-				>
-					Static
-				</RadioGroup.Item>
-				<RadioGroup.Item value="route" description="Outdoors: GPS position and a drawn track">Route</RadioGroup.Item>
-			</RadioGroup.Root>
-			<Button disabled={!canStart} onclick={start}>Start</Button>
-			{#if profile}
-				<a href="/dashboard/edit?kind={kind}" class="flex min-h-11 items-center font-semibold underline">Edit dashboard</a>
+			<Page.Main>
+				{#if $rec === 'store_lost'}
+					<Alert.Root variant="destructive">
+						<Alert.Title>Recording stopped{$lost ? ` at ${clockTime($lost.at)}` : ''}.</Alert.Title>
+						<Alert.Description>
+							What was recorded is kept on this phone.
+							{#if $lost?.full}Free some space, then reload to go on with this ride.{/if}
+						</Alert.Description>
+						<Button variant="outline" class="mt-2 justify-self-start" onclick={() => location.reload()}>Reload</Button>
+					</Alert.Root>
+				{:else if open}
+					<div class="grid grid-cols-2 gap-4">{@render controls('default')}</div>
+				{:else if elsewhere}
+					<Alert.Root>
+						<Alert.Description>{ELSEWHERE}</Alert.Description>
+					</Alert.Root>
+				{:else if recovered}
+					<Card.Root>
+						<Card.Header>
+							<Card.Title level={2}>A ride on this phone was not finished</Card.Title>
+							<Card.Description>
+								Started {when(recovered.startedAt)}. Resume it, or finish it at its last
+								second.
+							</Card.Description>
+						</Card.Header>
+						<Card.Footer>
+							<FormActions class="w-full">
+								<Button disabled={busy} onclick={resumeRecovered}>Resume</Button>
+								<Button variant="outline" disabled={busy} onclick={finishRecovered}>Finish it now</Button>
+							</FormActions>
+						</Card.Footer>
+					</Card.Root>
+				{:else if finished && o}
+					<FinishedRide {o} id={finished} {units} />
+					<Button onclick={() => (finished = undefined)}>Start a new ride</Button>
+				{:else if !records}
+					<EmptyState title="Recording is for riders">
+						{#if o?.identity.permissions.includes('tenantkit_users:read')}
+							<Button href="/admin/users">Users</Button>
+						{/if}
+					</EmptyState>
+				{:else}
+					{@render begin()}
+				{/if}
+			</Page.Main>
+			{#if records || open}
+				<Page.Aside>{@render extras()}</Page.Aside>
 			{/if}
 		{/if}
+	</Page.Root>
+{/if}
 
-		{#if !open}<div>{@render mute()}</div>{/if}
-
-		<section aria-labelledby="sensors" class="grid gap-2">
-			<h2 id="sensors" class="text-(length:--font-size-section) font-(--heading-weight)">Sensors</h2>
-			{#if $sensors.length === 0}
-				<p><span aria-hidden="true">{DASH}</span> No sensors yet</p>
-			{:else}
-				<ul class="grid gap-1">
-					{#each $sensors as sensor (sensor.id)}
-						<li>{sensor.name}: {sensorWords[sensorStates[sensor.id] ?? 'connecting']}</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-	{/if}
-</div>
+{#if session && o && open}
+	<ShareSheet bind:open={sharing} {session} {o} recording={$rec === 'recording'} nowMs={wallClock} />
+{/if}
 
 <AlertDialog.Root bind:open={asking}>
 	<AlertDialog.Content>
@@ -389,8 +542,8 @@
 			<AlertDialog.Description class="tabular-nums">{soFar}</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer class={settling ? 'pointer-events-none' : ''}>
-			<AlertDialog.Cancel>Keep riding</AlertDialog.Cancel>
 			<Button disabled={busy} onclick={finish}>Finish</Button>
+			<AlertDialog.Cancel>Keep riding</AlertDialog.Cancel>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

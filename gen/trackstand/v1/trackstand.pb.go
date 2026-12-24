@@ -25,7 +25,7 @@ var File_trackstand_v1_trackstand_proto protoreflect.FileDescriptor
 
 const file_trackstand_v1_trackstand_proto_rawDesc = "" +
 	"\n" +
-	"\x1etrackstand/v1/trackstand.proto\x12\rtrackstand.v1\x1a\x1ftenantkit/auth/v1/options.proto\x1a\x1btrackstand/v1/profile.proto\x1a\x19trackstand/v1/rides.proto\x1a\x1atrackstand/v1/shares.proto2\xa1\f\n" +
+	"\x1etrackstand/v1/trackstand.proto\x12\rtrackstand.v1\x1a\x1ftenantkit/auth/v1/options.proto\x1a\x1btrackstand/v1/profile.proto\x1a\x19trackstand/v1/rides.proto\x1a\x1atrackstand/v1/shares.proto2\x87\r\n" +
 	"\x11TrackstandService\x12g\n" +
 	"\n" +
 	"CreateRide\x12 .trackstand.v1.CreateRideRequest\x1a!.trackstand.v1.CreateRideResponse\"\x14\x8a\xb5\x18\f\n" +
@@ -58,6 +58,9 @@ const file_trackstand_v1_trackstand_proto_rawDesc = "" +
 	"\vSaveProfile\x12!.trackstand.v1.SaveProfileRequest\x1a\".trackstand.v1.SaveProfileResponse\"\x17\x8a\xb5\x18\x0f\n" +
 	"\rprofile:write\x9a\xb5\x18\x00\x12a\n" +
 	"\tMintShare\x12\x1f.trackstand.v1.MintShareRequest\x1a .trackstand.v1.MintShareResponse\"\x11\x8a\xb5\x18\r\n" +
+	"\vshare:write\x12d\n" +
+	"\n" +
+	"ListShares\x12 .trackstand.v1.ListSharesRequest\x1a!.trackstand.v1.ListSharesResponse\"\x11\x8a\xb5\x18\r\n" +
 	"\vshare:write\x12k\n" +
 	"\vRevokeShare\x12!.trackstand.v1.RevokeShareRequest\x1a\".trackstand.v1.RevokeShareResponse\"\x15\x8a\xb5\x18\r\n" +
 	"\vshare:write\x9a\xb5\x18\x00\x12g\n" +
@@ -79,25 +82,27 @@ var file_trackstand_v1_trackstand_proto_goTypes = []any{
 	(*GetProfileRequest)(nil),       // 8: trackstand.v1.GetProfileRequest
 	(*SaveProfileRequest)(nil),      // 9: trackstand.v1.SaveProfileRequest
 	(*MintShareRequest)(nil),        // 10: trackstand.v1.MintShareRequest
-	(*RevokeShareRequest)(nil),      // 11: trackstand.v1.RevokeShareRequest
-	(*PublishLiveRequest)(nil),      // 12: trackstand.v1.PublishLiveRequest
-	(*EndLiveRequest)(nil),          // 13: trackstand.v1.EndLiveRequest
-	(*GetSharedRideRequest)(nil),    // 14: trackstand.v1.GetSharedRideRequest
-	(*CreateRideResponse)(nil),      // 15: trackstand.v1.CreateRideResponse
-	(*AppendRideChunkResponse)(nil), // 16: trackstand.v1.AppendRideChunkResponse
-	(*FinishRideResponse)(nil),      // 17: trackstand.v1.FinishRideResponse
-	(*ListRidesResponse)(nil),       // 18: trackstand.v1.ListRidesResponse
-	(*GetRideTotalsResponse)(nil),   // 19: trackstand.v1.GetRideTotalsResponse
-	(*GetRideResponse)(nil),         // 20: trackstand.v1.GetRideResponse
-	(*RenameRideResponse)(nil),      // 21: trackstand.v1.RenameRideResponse
-	(*DeleteRideResponse)(nil),      // 22: trackstand.v1.DeleteRideResponse
-	(*GetProfileResponse)(nil),      // 23: trackstand.v1.GetProfileResponse
-	(*SaveProfileResponse)(nil),     // 24: trackstand.v1.SaveProfileResponse
-	(*MintShareResponse)(nil),       // 25: trackstand.v1.MintShareResponse
-	(*RevokeShareResponse)(nil),     // 26: trackstand.v1.RevokeShareResponse
-	(*PublishLiveResponse)(nil),     // 27: trackstand.v1.PublishLiveResponse
-	(*EndLiveResponse)(nil),         // 28: trackstand.v1.EndLiveResponse
-	(*GetSharedRideResponse)(nil),   // 29: trackstand.v1.GetSharedRideResponse
+	(*ListSharesRequest)(nil),       // 11: trackstand.v1.ListSharesRequest
+	(*RevokeShareRequest)(nil),      // 12: trackstand.v1.RevokeShareRequest
+	(*PublishLiveRequest)(nil),      // 13: trackstand.v1.PublishLiveRequest
+	(*EndLiveRequest)(nil),          // 14: trackstand.v1.EndLiveRequest
+	(*GetSharedRideRequest)(nil),    // 15: trackstand.v1.GetSharedRideRequest
+	(*CreateRideResponse)(nil),      // 16: trackstand.v1.CreateRideResponse
+	(*AppendRideChunkResponse)(nil), // 17: trackstand.v1.AppendRideChunkResponse
+	(*FinishRideResponse)(nil),      // 18: trackstand.v1.FinishRideResponse
+	(*ListRidesResponse)(nil),       // 19: trackstand.v1.ListRidesResponse
+	(*GetRideTotalsResponse)(nil),   // 20: trackstand.v1.GetRideTotalsResponse
+	(*GetRideResponse)(nil),         // 21: trackstand.v1.GetRideResponse
+	(*RenameRideResponse)(nil),      // 22: trackstand.v1.RenameRideResponse
+	(*DeleteRideResponse)(nil),      // 23: trackstand.v1.DeleteRideResponse
+	(*GetProfileResponse)(nil),      // 24: trackstand.v1.GetProfileResponse
+	(*SaveProfileResponse)(nil),     // 25: trackstand.v1.SaveProfileResponse
+	(*MintShareResponse)(nil),       // 26: trackstand.v1.MintShareResponse
+	(*ListSharesResponse)(nil),      // 27: trackstand.v1.ListSharesResponse
+	(*RevokeShareResponse)(nil),     // 28: trackstand.v1.RevokeShareResponse
+	(*PublishLiveResponse)(nil),     // 29: trackstand.v1.PublishLiveResponse
+	(*EndLiveResponse)(nil),         // 30: trackstand.v1.EndLiveResponse
+	(*GetSharedRideResponse)(nil),   // 31: trackstand.v1.GetSharedRideResponse
 }
 var file_trackstand_v1_trackstand_proto_depIdxs = []int32{
 	0,  // 0: trackstand.v1.TrackstandService.CreateRide:input_type -> trackstand.v1.CreateRideRequest
@@ -111,27 +116,29 @@ var file_trackstand_v1_trackstand_proto_depIdxs = []int32{
 	8,  // 8: trackstand.v1.TrackstandService.GetProfile:input_type -> trackstand.v1.GetProfileRequest
 	9,  // 9: trackstand.v1.TrackstandService.SaveProfile:input_type -> trackstand.v1.SaveProfileRequest
 	10, // 10: trackstand.v1.TrackstandService.MintShare:input_type -> trackstand.v1.MintShareRequest
-	11, // 11: trackstand.v1.TrackstandService.RevokeShare:input_type -> trackstand.v1.RevokeShareRequest
-	12, // 12: trackstand.v1.TrackstandService.PublishLive:input_type -> trackstand.v1.PublishLiveRequest
-	13, // 13: trackstand.v1.TrackstandService.EndLive:input_type -> trackstand.v1.EndLiveRequest
-	14, // 14: trackstand.v1.TrackstandService.GetSharedRide:input_type -> trackstand.v1.GetSharedRideRequest
-	15, // 15: trackstand.v1.TrackstandService.CreateRide:output_type -> trackstand.v1.CreateRideResponse
-	16, // 16: trackstand.v1.TrackstandService.AppendRideChunk:output_type -> trackstand.v1.AppendRideChunkResponse
-	17, // 17: trackstand.v1.TrackstandService.FinishRide:output_type -> trackstand.v1.FinishRideResponse
-	18, // 18: trackstand.v1.TrackstandService.ListRides:output_type -> trackstand.v1.ListRidesResponse
-	19, // 19: trackstand.v1.TrackstandService.GetRideTotals:output_type -> trackstand.v1.GetRideTotalsResponse
-	20, // 20: trackstand.v1.TrackstandService.GetRide:output_type -> trackstand.v1.GetRideResponse
-	21, // 21: trackstand.v1.TrackstandService.RenameRide:output_type -> trackstand.v1.RenameRideResponse
-	22, // 22: trackstand.v1.TrackstandService.DeleteRide:output_type -> trackstand.v1.DeleteRideResponse
-	23, // 23: trackstand.v1.TrackstandService.GetProfile:output_type -> trackstand.v1.GetProfileResponse
-	24, // 24: trackstand.v1.TrackstandService.SaveProfile:output_type -> trackstand.v1.SaveProfileResponse
-	25, // 25: trackstand.v1.TrackstandService.MintShare:output_type -> trackstand.v1.MintShareResponse
-	26, // 26: trackstand.v1.TrackstandService.RevokeShare:output_type -> trackstand.v1.RevokeShareResponse
-	27, // 27: trackstand.v1.TrackstandService.PublishLive:output_type -> trackstand.v1.PublishLiveResponse
-	28, // 28: trackstand.v1.TrackstandService.EndLive:output_type -> trackstand.v1.EndLiveResponse
-	29, // 29: trackstand.v1.TrackstandService.GetSharedRide:output_type -> trackstand.v1.GetSharedRideResponse
-	15, // [15:30] is the sub-list for method output_type
-	0,  // [0:15] is the sub-list for method input_type
+	11, // 11: trackstand.v1.TrackstandService.ListShares:input_type -> trackstand.v1.ListSharesRequest
+	12, // 12: trackstand.v1.TrackstandService.RevokeShare:input_type -> trackstand.v1.RevokeShareRequest
+	13, // 13: trackstand.v1.TrackstandService.PublishLive:input_type -> trackstand.v1.PublishLiveRequest
+	14, // 14: trackstand.v1.TrackstandService.EndLive:input_type -> trackstand.v1.EndLiveRequest
+	15, // 15: trackstand.v1.TrackstandService.GetSharedRide:input_type -> trackstand.v1.GetSharedRideRequest
+	16, // 16: trackstand.v1.TrackstandService.CreateRide:output_type -> trackstand.v1.CreateRideResponse
+	17, // 17: trackstand.v1.TrackstandService.AppendRideChunk:output_type -> trackstand.v1.AppendRideChunkResponse
+	18, // 18: trackstand.v1.TrackstandService.FinishRide:output_type -> trackstand.v1.FinishRideResponse
+	19, // 19: trackstand.v1.TrackstandService.ListRides:output_type -> trackstand.v1.ListRidesResponse
+	20, // 20: trackstand.v1.TrackstandService.GetRideTotals:output_type -> trackstand.v1.GetRideTotalsResponse
+	21, // 21: trackstand.v1.TrackstandService.GetRide:output_type -> trackstand.v1.GetRideResponse
+	22, // 22: trackstand.v1.TrackstandService.RenameRide:output_type -> trackstand.v1.RenameRideResponse
+	23, // 23: trackstand.v1.TrackstandService.DeleteRide:output_type -> trackstand.v1.DeleteRideResponse
+	24, // 24: trackstand.v1.TrackstandService.GetProfile:output_type -> trackstand.v1.GetProfileResponse
+	25, // 25: trackstand.v1.TrackstandService.SaveProfile:output_type -> trackstand.v1.SaveProfileResponse
+	26, // 26: trackstand.v1.TrackstandService.MintShare:output_type -> trackstand.v1.MintShareResponse
+	27, // 27: trackstand.v1.TrackstandService.ListShares:output_type -> trackstand.v1.ListSharesResponse
+	28, // 28: trackstand.v1.TrackstandService.RevokeShare:output_type -> trackstand.v1.RevokeShareResponse
+	29, // 29: trackstand.v1.TrackstandService.PublishLive:output_type -> trackstand.v1.PublishLiveResponse
+	30, // 30: trackstand.v1.TrackstandService.EndLive:output_type -> trackstand.v1.EndLiveResponse
+	31, // 31: trackstand.v1.TrackstandService.GetSharedRide:output_type -> trackstand.v1.GetSharedRideResponse
+	16, // [16:32] is the sub-list for method output_type
+	0,  // [0:16] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

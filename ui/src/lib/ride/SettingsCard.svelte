@@ -4,6 +4,7 @@
 	import { enhance } from '$app/forms';
 	import CardAnswer from './CardAnswer.svelte';
 	import { CardForm, type CardAnswer as Answer } from './card-form.svelte.js';
+	import SaveProblem from './SaveProblem.svelte';
 
 	// One card of Settings: its own form, action and answer. form is the page's answer when it is this card's.
 	let {
@@ -13,20 +14,18 @@
 		version,
 		form,
 		fields,
-		around,
 		children
 	}: {
 		section: string;
 		title: string;
 		description?: string;
 		version: string;
-		form?: Answer | null;
+		form?: Answer;
 		fields?: Record<string, string>;
-		around?: () => (() => Promise<void> | void) | void;
 		children: Snippet<[CardForm, Record<string, string>]>;
 	} = $props();
 
-	const card = untrack(() => new CardForm(title, form, around));
+	const card = untrack(() => new CardForm(title, () => form));
 </script>
 
 <form method="POST" action="?/{section}" novalidate use:enhance={card.submit}>
@@ -39,9 +38,10 @@
 		<Card.Content class="flex flex-col gap-3.5">
 			<CardAnswer {card} {fields} />
 			{@render children(card, card.answer?.errors ?? {})}
+			<SaveProblem told={card.failure} />
 		</Card.Content>
 		<Card.Footer>
-			<Button type="submit" variant="outline" size="sm" aria-busy={card.busy}>Save</Button>
+			<Button type="submit" variant="outline" size="sm">Save</Button>
 		</Card.Footer>
 	</Card.Root>
 </form>

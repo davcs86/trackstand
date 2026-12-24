@@ -36,6 +36,34 @@ export const TILE_KINDS: { kind: TileKind; name: string }[] = [
 
 export const tileName = (kind: TileKind): string => TILE_KINDS.find((k) => k.kind === kind)?.name ?? 'Tile';
 
+/** What a tile's number counts, whether it has one now or not; undefined for a time, a zone and what is no number. */
+export function tileUnit(kind: TileKind, units: Units): string | undefined {
+	const of = (formatted: string) => formatted.split(' ')[1];
+	switch (kind) {
+		case TileKind.SPEED:
+		case TileKind.AVG_SPEED:
+		case TileKind.MAX_SPEED:
+			return of(formatSpeed(0, units));
+		case TileKind.DISTANCE:
+			return of(formatDistance(0, units));
+		case TileKind.HEART_RATE:
+			return 'bpm';
+		case TileKind.CADENCE:
+			return 'rpm';
+		case TileKind.POWER:
+		case TileKind.POWER_3S:
+			return 'W';
+		case TileKind.ASCENT:
+			return of(formatAscent(0, units));
+		default:
+			return undefined;
+	}
+}
+
+/** How wide a number is in its own font size: tabular digits, narrow marks, and the dash. */
+export const ems = (text: string): number =>
+	[...text].reduce((sum, c) => sum + (/\d/.test(c) ? 0.635 : /[.:]/.test(c) ? 0.31 : 1), 0);
+
 export const TILE_SIZES: { size: TileSize; name: string }[] = [
 	{ size: TileSize.TILE_SIZE_1X1, name: 'Small' },
 	{ size: TileSize.TILE_SIZE_2X1, name: 'Wide' },
@@ -58,11 +86,15 @@ export type TileContext = {
 
 export type TileShown =
 	| { show: 'value'; value: string }
+	/** Words in place of a number: the zone. */
+	| { show: 'words'; value: string }
 	| { show: 'missing'; source: string }
 	| { show: 'track'; points: TrackInput[] }
 	| { show: 'sensors'; rows: SensorRow[] };
 
 const value = (v: string): TileShown => ({ show: 'value', value: v });
+/** The number of "28.8 km/h"; its unit stands beside the tile's name. */
+const number = (formatted: string): TileShown => value(formatted.split(' ')[0]);
 const missing = (source: string): TileShown => ({ show: 'missing', source });
 
 /** The mean of the newest three samples that carry power, rounded; undefined when none does. */
@@ -127,13 +159,13 @@ export function tileShown(kind: TileKind, ctx: TileContext): TileShown {
 	const speedSource = ctx.rideKind === RideKind.ROUTE ? 'GPS' : 'Speed sensor';
 	switch (kind) {
 		case TileKind.SPEED:
-			return s?.speed == null ? missing(speedSource) : value(formatSpeed(s.speed, units));
+			return s?.speed == null ? missing(speedSource) : number(formatSpeed(s.speed, units));
 		case TileKind.AVG_SPEED:
-			return !hadSpeed(figures.samples) ? missing(speedSource) : value(formatSpeed(sum.avgSpeed, units));
+			return !hadSpeed(figures.samples) ? missing(speedSource) : number(formatSpeed(sum.avgSpeed, units));
 		case TileKind.MAX_SPEED:
-			return !hadSpeed(figures.samples) ? missing(speedSource) : value(formatSpeed(sum.maxSpeed, units));
+			return !hadSpeed(figures.samples) ? missing(speedSource) : number(formatSpeed(sum.maxSpeed, units));
 		case TileKind.DISTANCE:
-			return !sum.hasDistance ? missing(speedSource) : value(formatDistance(sum.distanceM, units));
+			return !sum.hasDistance ? missing(speedSource) : number(formatDistance(sum.distanceM, units));
 		case TileKind.RIDE_TIME:
 			return value(formatDuration(figures.elapsedMs / 1000));
 		case TileKind.MOVING_TIME:
@@ -143,17 +175,17 @@ export function tileShown(kind: TileKind, ctx: TileContext): TileShown {
 			return value(`${pad(d.getHours())}:${pad(d.getMinutes())}`);
 		}
 		case TileKind.HEART_RATE:
-			return s?.hr == null ? missing('Heart rate sensor') : value(`${s.hr} bpm`);
+			return s?.hr == null ? missing('Heart rate sensor') : value(String(s.hr));
 		case TileKind.HR_ZONE:
-			return s?.hr == null ? missing('Heart rate sensor') : value(zoneWords(ctx.zoneFloors, s.hr));
+			return s?.hr == null ? missing('Heart rate sensor') : { show: 'words', value: zoneWords(ctx.zoneFloors, s.hr) };
 		case TileKind.CADENCE:
-			return s?.cadence == null ? missing('Cadence sensor') : value(`${s.cadence} rpm`);
+			return s?.cadence == null ? missing('Cadence sensor') : value(String(s.cadence));
 		case TileKind.POWER:
-			return s?.power == null ? missing('Power meter') : value(`${s.power} W`);
+			return s?.power == null ? missing('Power meter') : value(String(s.power));
 		case TileKind.POWER_3S:
-			return s?.power == null ? missing('Power meter') : value(`${power3s(figures.samples)} W`);
+			return s?.power == null ? missing('Power meter') : value(String(power3s(figures.samples)));
 		case TileKind.ASCENT:
-			return !sum.hasAscent ? missing('GPS') : value(formatAscent(sum.ascentM, units));
+			return !sum.hasAscent ? missing('GPS') : number(formatAscent(sum.ascentM, units));
 		case TileKind.TRACK: {
 			const points = trackPoints(figures.samples);
 			return points.length === 0 ? missing('GPS') : { show: 'track', points };

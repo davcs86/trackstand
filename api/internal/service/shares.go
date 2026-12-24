@@ -62,6 +62,19 @@ func (s *Service) MintShare(ctx context.Context, req *connect.Request[apiv1.Mint
 		ExpiresAt: timestamppb.New(time.Unix(expires.Unix(), 0))}), nil
 }
 
+func (s *Service) ListShares(ctx context.Context, req *connect.Request[apiv1.ListSharesRequest]) (*connect.Response[apiv1.ListSharesResponse], error) {
+	shares, err := store.LiveShares(ctx, s.db.Reader(), userID(ctx), req.Msg.GetRideId(), time.Now())
+	if err != nil {
+		return nil, s.internal(ctx, "list shares", err)
+	}
+	res := &apiv1.ListSharesResponse{}
+	for _, l := range shares {
+		res.Shares = append(res.Shares, &apiv1.Share{ShareId: l.ID, WithLocation: l.WithLocation,
+			CreatedAt: timestamppb.New(l.CreatedAt), ExpiresAt: timestamppb.New(l.ExpiresAt)})
+	}
+	return connect.NewResponse(res), nil
+}
+
 func (s *Service) RevokeShare(ctx context.Context, req *connect.Request[apiv1.RevokeShareRequest]) (*connect.Response[apiv1.RevokeShareResponse], error) {
 	// Replay-marked: every write goes through tx, and nothing outside it may happen here, or a replay repeats it.
 	res, err := rpc.ReplayTx(ctx, func(tx *sql.Tx) (*apiv1.RevokeShareResponse, error) {

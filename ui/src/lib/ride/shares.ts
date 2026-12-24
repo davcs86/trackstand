@@ -2,9 +2,10 @@
 // is shown once by the sheet that minted it and kept nowhere. A revoke goes through the outbox in its own group,
 // share:<id>, so "Send again" on the ride (which discards the ride's group) never drops it.
 import { create, fromJson, toJson, type JsonValue } from '@bufbuild/protobuf';
-import { timestampDate } from '@bufbuild/protobuf/wkt';
+import { timestampDate, timestampMs } from '@bufbuild/protobuf/wkt';
 import type { Entry, Store, WriteTx } from '@hom3lab/tenant-kit-ui/offline';
 import {
+	ListSharesResponseSchema,
 	MintShareRequestSchema,
 	MintShareResponseSchema,
 	RevokeShareRequestSchema
@@ -16,6 +17,7 @@ import { createRideMessage, sampleRange, type RideRow, type SampleRow } from './
 export type ShareRow = { id: string; rideId: string; withLocation: boolean; expiresAt: number; madeAt?: number; revoked?: boolean };
 
 export const MAX_LIVE_LINKS = 5;
+const LIST_TIMEOUT_MS = 5_000;
 export const revokeShareMethod = { procedure: `/${TrackstandService.typeName}/RevokeShare`, input: RevokeShareRequestSchema };
 export const shareGroup = (id: string) => `share:${id}`;
 
@@ -38,8 +40,11 @@ export async function deleteRide(store: Store, rideId: string): Promise<void> {
 }
 
 export type Minted = { row: ShareRow; token: string };
-/** too_many: the server counts 5 live links; finished: it knows the ride as finished; failed: no answer, or another one. */
-export type MintFailure = 'too_many' | 'finished' | 'failed';
+/**
+ * too_many: the server counts 5 live links; finished: it knows the ride as finished; no_answer: it may have made the
+ * link, whose token is lost; failed: another refusal.
+ */
+export type MintFailure = 'too_many' | 'finished' | 'no_answer' | 'failed';
 
 const REFUSALS: Record<string, MintFailure> = { too_many_shares: 'too_many', ride_finished: 'finished' };
 
@@ -55,17 +60,17 @@ export async function mintShare(store: Store, ride: RideRow, withLocation: boole
 			body: JSON.stringify(toJson(MintShareRequestSchema, request, { useProtoFieldName: true }))
 		});
 	} catch {
-		return 'failed';
+		return 'no_answer';
 	}
 	if (!res.ok) {
 		const { name } = (await res.json().catch(() => ({}))) as { name?: string };
-		return (name && REFUSALS[name]) || 'failed';
+		return (name && REFUSALS[name]) || (res.status >= 500 ? 'no_answer' : 'failed');
 	}
 	let answer;
 	try {
 		answer = fromJson(MintShareResponseSchema, (await res.json()) as JsonValue, { ignoreUnknownFields: true });
 	} catch {
-		return 'failed';
+		return 'no_answer';
 	}
 	const row: ShareRow = {
 		id: answer.shareId,
@@ -74,8 +79,36 @@ export async function mintShare(store: Store, ride: RideRow, withLocation: boole
 		expiresAt: answer.expiresAt ? timestampDate(answer.expiresAt).getTime() : 0,
 		madeAt: Date.now()
 	};
-	await store.write((tx) => tx.put('shares', row));
+	// A store that refuses the row does not take the link away: learnShares finds it later.
+	await store.write((tx) => tx.put('shares', row)).catch(() => undefined);
 	return { row, token: answer.token };
+}
+
+/**
+ * Keeps a row of each live link of the ride that the server has and this phone does not know, as when its answer was
+ * lost. Rejects when the server does not say.
+ */
+export async function learnShares(store: Store, rideId: string): Promise<void> {
+	// Also those of before the question: a revoke applied meanwhile took its row away, and must not bring it back.
+	const known = new Set((await sharesOf(store, rideId)).map((r) => r.id));
+	const res = await fetch(`/api/shares?ride=${rideId}`, {
+		credentials: 'same-origin',
+		headers: { accept: 'application/json' },
+		signal: AbortSignal.timeout(LIST_TIMEOUT_MS)
+	});
+	if (!res.ok) throw new Error(`the links of a ride answered ${res.status}`);
+	const { shares } = fromJson(ListSharesResponseSchema, (await res.json()) as JsonValue, { ignoreUnknownFields: true });
+	for (const r of await sharesOf(store, rideId)) known.add(r.id);
+	const rows: ShareRow[] = shares
+		.filter((s) => !known.has(s.shareId))
+		.map((s) => ({
+			id: s.shareId,
+			rideId,
+			withLocation: s.withLocation,
+			expiresAt: s.expiresAt ? timestampMs(s.expiresAt) : 0,
+			...(s.createdAt && { madeAt: timestampMs(s.createdAt) })
+		}));
+	if (rows.length > 0) await store.write((tx) => rows.forEach((r) => tx.put('shares', r)));
 }
 
 /** Marks the link revoked and queues RevokeShare in one write: the feed stops counting it at once. */

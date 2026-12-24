@@ -4,12 +4,13 @@
 	import { enhance } from '$app/forms';
 	import CardAnswer from '../ride/CardAnswer.svelte';
 	import { CardForm } from '../ride/card-form.svelte.js';
+	import SaveProblem from '../ride/SaveProblem.svelte';
 
 	// Sharing privacy (design § 9): what a share link hides and how long a new one lives. Sent in place, or as a plain
 	// form post without JavaScript; the account page hands it what the section's load and its own action returned.
 	let { data, form = undefined }: { data: any; form?: any } = $props(); // eslint-disable-line @typescript-eslint/no-explicit-any
 
-	const card = untrack(() => new CardForm('Sharing privacy', form));
+	const card = untrack(() => new CardForm('Sharing privacy', () => form ?? undefined));
 	const errors = $derived(card.answer?.errors ?? {});
 </script>
 
@@ -20,8 +21,8 @@
 		fields={{ start_hide_m: 'Hide from the start', end_hide_m: 'Hide before the end', link_expiry_h: 'A new link lasts' }}
 	/>
 	<p class="text-(length:--font-size-secondary-sm) text-muted-foreground">
-		A share link never draws the first and last stretch of your ride. 0 turns that end's hiding off. The distances are read when
-		the page is drawn, so tightening them applies to links already out. The expiry is fixed when a link is minted.
+		A share link never draws the first and last stretch of your ride. 0 turns that end’s hiding off. A change of
+		the two distances also counts for links you already sent. A change of the hours counts only for new links.
 	</p>
 	<Field id="start_hide_m" label="Hide from the start (m)" error={errors.start_hide_m}>
 		{#snippet children(control)}
@@ -38,5 +39,6 @@
 			<Input {...control} name="link_expiry_h" inputmode="numeric" autocomplete="off" value={card.value('link_expiry_h', data.linkExpiryH)} />
 		{/snippet}
 	</Field>
-	<Button type="submit" variant="outline" size="sm" class="justify-self-start" aria-busy={card.busy}>Save</Button>
+	<SaveProblem told={card.failure} />
+	<Button type="submit" variant="outline" size="sm" class="justify-self-start">Save</Button>
 </form>

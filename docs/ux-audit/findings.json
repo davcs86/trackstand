@@ -1288,6 +1288,22 @@
    "kit": false,
    "works": "It asks for a reload, which is what helps.",
    "verdict": "A second alert below it blames the storage."
+  },
+  {
+   "id": "ride-menu",
+   "title": "Ride: the menu of a ride",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "works": "Everything a rider needs now and then is one tap away, and the figures keep the whole screen.",
+   "verdict": "New with the fixes; it takes the place of the links and buttons that stood around the figures."
+  },
+  {
+   "id": "ride-asking",
+   "title": "Ride: Finish asks",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "works": "The question names the distance and the time, and Keep riding is as large as Finish.",
+   "verdict": "New with the fixes; before, one tap ended the ride (TS-04)."
   }
  ],
  "findings": [
@@ -1374,7 +1390,8 @@
    "same_as": [
     "KIT-58"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. Held sideways, a phone always shows four columns; on a window 568 px wide the ride time is then about 16 px high."
   },
   {
    "id": "TS-03",
@@ -1399,7 +1416,8 @@
     "ride-paused-moving": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written, on tenant kit 1.7.0."
   },
   {
    "id": "TS-04",
@@ -1449,7 +1467,7 @@
    },
    "same_as": [],
    "status": "open",
-   "resolution": "Built: the finished ride is shown. Open: \"Add a sensor\", which waits for sensor support in the app."
+   "resolution": "The finished ride is shown (first round). Open: \"Add a sensor\" waits until the app can connect sensors."
   },
   {
    "id": "TS-06",
@@ -1530,7 +1548,8 @@
    "same_as": [
     "KIT-24"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. The sync sheet has no link to On this phone: the kit’s sheet takes no link from the app yet."
   },
   {
    "id": "TS-08",
@@ -1549,8 +1568,8 @@
    "same_as": [
     "KIT-23"
    ],
-   "status": "open",
-   "resolution": "Tried and taken back: the kit’s own generated tests ask for the present first page (KIT-23)."
+   "status": "fixed",
+   "resolution": "Built: home leads a rider to Ride and an administrator to Users."
   },
   {
    "id": "TS-09",
@@ -1569,7 +1588,8 @@
     "ride-admin": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built. An administrator who does not ride sees only More in the phone’s tab bar, because the kit marks none of its own entries as a tab. Noted for the next kit version."
   },
   {
    "id": "TS-10",
@@ -1628,7 +1648,8 @@
     "ride-detail-delete-err-submit": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written, on tenant kit 1.7.0."
   },
   {
    "id": "TS-13",
@@ -1742,7 +1763,8 @@
    "same_as": [
     "KIT-06"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built for a phone. On a wide window the dashboard keeps four columns, because question 7 has no answer."
   },
   {
    "id": "TS-15",
@@ -1765,8 +1787,8 @@
     "ride-share-copied": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Built: sharing in a sheet, and the link stays there until Done. Open: the place in the menu, which waits for TS-02."
+   "status": "fixed",
+   "resolution": "Built as written, on tenant kit 1.7.0."
   },
   {
    "id": "TS-16",
@@ -1872,7 +1894,8 @@
    "same_as": [
     "KIT-07"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written, on tenant kit 1.7.0."
   },
   {
    "id": "TS-21",
@@ -1946,7 +1969,8 @@
     "history-deleted": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written, on tenant kit 1.7.0."
   },
   {
    "id": "TS-25",
@@ -2258,7 +2282,8 @@
    "same_as": [
     "KIT-05"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written, on tenant kit 1.7.0."
   },
   {
    "id": "TS-39",
@@ -2341,7 +2366,8 @@
     "ride-detail-map-failed": "all"
    },
    "same_as": [],
-   "status": "open"
+   "status": "open",
+   "resolution": "The app’s own sentences have typographic apostrophes, and a test keeps them. Open: the kit’s own sentences stay straight."
   },
   {
    "id": "TS-43",
@@ -2362,8 +2388,9 @@
    "same_as": [
     "KIT-51"
    ],
-   "status": "open",
-   "here": "In trackstand: \"Finish your ride first\" (TS-68) opens in the same place, above the More sheet."
+   "status": "fixed",
+   "here": "In trackstand: \"Finish your ride first\" (TS-68) opens in the same place, above the More sheet.",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-44",
@@ -2389,7 +2416,8 @@
    "same_as": [
     "KIT-33"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-45",
@@ -2452,7 +2480,8 @@
    "same_as": [
     "KIT-01"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-46",
@@ -2477,8 +2506,9 @@
    "same_as": [
     "KIT-03"
    ],
-   "status": "open",
-   "here": "In trackstand: TS-71 says what this app’s copy of the file adds during a ride."
+   "status": "fixed",
+   "here": "In trackstand: TS-71 says what this app’s copy of the file adds during a ride.",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-47",
@@ -2499,8 +2529,9 @@
    "same_as": [
     "KIT-52"
    ],
-   "status": "open",
-   "here": "In trackstand: ride/+page.svelte and dashboard/edit/+page.svelte keep the outcome (\"Couldn’t save.\") and drop the cause, which the kit’s alert then gives."
+   "status": "fixed",
+   "here": "In trackstand: ride/+page.svelte and dashboard/edit/+page.svelte keep the outcome (\"Couldn’t save.\") and drop the cause, which the kit’s alert then gives.",
+   "resolution": "Came with tenant kit 1.7.0, with the app’s own part built."
   },
   {
    "id": "TS-48",
@@ -2561,7 +2592,8 @@
    "same_as": [
     "KIT-04"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-49",
@@ -2598,7 +2630,8 @@
    "same_as": [
     "KIT-06"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-50",
@@ -2619,7 +2652,8 @@
    "same_as": [
     "KIT-09"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-51",
@@ -2641,8 +2675,9 @@
    "same_as": [
     "KIT-07"
    ],
-   "status": "open",
-   "here": "In trackstand: the label stays, since the offline design fixes it as an owner decision; the button wraps."
+   "status": "fixed",
+   "here": "In trackstand: the label stays, since the offline design fixes it as an owner decision; the button wraps.",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-52",
@@ -2664,7 +2699,8 @@
    "same_as": [
     "KIT-53"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-53",
@@ -2687,8 +2723,9 @@
    "same_as": [
     "KIT-54"
    ],
-   "status": "open",
-   "here": "In trackstand: lib/slots/Layout.svelte passes the new `open` on to SyncStatus, or nothing changes."
+   "status": "fixed",
+   "here": "In trackstand: lib/slots/Layout.svelte passes the new `open` on to SyncStatus, or nothing changes.",
+   "resolution": "Came with tenant kit 1.7.0, with the app’s own part built."
   },
   {
    "id": "TS-54",
@@ -2709,7 +2746,8 @@
    "same_as": [
     "KIT-59"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-55",
@@ -2727,7 +2765,8 @@
    "same_as": [
     "KIT-28"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-56",
@@ -2748,8 +2787,9 @@
    "same_as": [
     "KIT-55"
    ],
-   "status": "open",
-   "here": "In trackstand: the sentence is this app’s and stays in lib/slots/Layout.svelte, which passes `open` on (TS-53). On a phone during a ride this status is not drawn, and the icon button of TS-02 takes its place."
+   "status": "fixed",
+   "here": "In trackstand: the sentence is this app’s and stays in lib/slots/Layout.svelte, which passes `open` on (TS-53). On a phone during a ride this status is not drawn, and the icon button of TS-02 takes its place.",
+   "resolution": "Came with tenant kit 1.7.0, with the app’s own part built."
   },
   {
    "id": "TS-57",
@@ -2770,7 +2810,8 @@
    "same_as": [
     "KIT-56"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-58",
@@ -2790,7 +2831,8 @@
    "same_as": [
     "KIT-11"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-59",
@@ -2808,7 +2850,8 @@
    "same_as": [
     "KIT-48"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-60",
@@ -2827,7 +2870,8 @@
    "same_as": [
     "KIT-49"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-61",
@@ -2846,7 +2890,8 @@
    "same_as": [
     "KIT-36"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-62",
@@ -2865,7 +2910,8 @@
    "same_as": [
     "KIT-35"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-63",
@@ -2891,7 +2937,8 @@
    "same_as": [
     "KIT-07"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-64",
@@ -2909,7 +2956,8 @@
    "same_as": [
     "KIT-38"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-65",
@@ -2927,7 +2975,8 @@
    "same_as": [
     "KIT-41"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-66",
@@ -2950,7 +2999,8 @@
    "same_as": [
     "KIT-40"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-67",
@@ -2971,8 +3021,8 @@
    "same_as": [
     "KIT-57"
    ],
-   "status": "open",
-   "resolution": "Built: the browser asks before the page is left, and the ride says from when to when nothing was recorded. Open: \"Update ready\" during a ride (KIT-57, KIT-75). /ride still asks after a page load, because question 2 has no answer."
+   "status": "fixed",
+   "resolution": "Built. The browser asks before the page is left, the ride says from when to when nothing was recorded, and an update of the app waits until the ride has finished. After a page load /ride still asks before it goes on, because question 2 has no answer."
   },
   {
    "id": "TS-68",
@@ -3043,7 +3093,8 @@
    "same_as": [
     "KIT-03"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written, on tenant kit 1.7.0."
   },
   {
    "id": "TS-72",
@@ -3062,7 +3113,8 @@
    "same_as": [
     "KIT-61"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Built as written, on tenant kit 1.7.0."
   },
   {
    "id": "TS-73",
@@ -3122,8 +3174,9 @@
    "same_as": [
     "KIT-57"
    ],
-   "status": "open",
-   "here": "In trackstand: lib/ride/session.ts takes the hold when a ride starts or resumes, with \"An update is ready. You can apply it after your ride.\", and releases it when the ride is finished or $storageLost is set."
+   "status": "fixed",
+   "here": "In trackstand: lib/ride/session.ts takes the hold when a ride starts or resumes, with \"An update is ready. You can apply it after your ride.\", and releases it when the ride is finished or $storageLost is set.",
+   "resolution": "Came with tenant kit 1.7.0: an update of the app waits while a ride is open, and the app says so."
   },
   {
    "id": "TS-76",
@@ -3143,7 +3196,8 @@
    "same_as": [
     "KIT-61"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-77",
@@ -3163,7 +3217,8 @@
    "same_as": [
     "KIT-64"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-78",
@@ -3186,7 +3241,8 @@
    "same_as": [
     "KIT-42"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-79",
@@ -3207,7 +3263,8 @@
    "same_as": [
     "KIT-10"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-80",
@@ -3232,7 +3289,8 @@
    "same_as": [
     "KIT-12"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-81",
@@ -3269,7 +3327,8 @@
    "same_as": [
     "KIT-13"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-82",
@@ -3299,7 +3358,8 @@
    "same_as": [
     "KIT-15"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-83",
@@ -3329,7 +3389,8 @@
    "same_as": [
     "KIT-16"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-84",
@@ -3355,7 +3416,8 @@
    "same_as": [
     "KIT-17"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-85",
@@ -3373,7 +3435,8 @@
    "same_as": [
     "KIT-19"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-86",
@@ -3393,7 +3456,8 @@
    "same_as": [
     "KIT-20"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-87",
@@ -3412,7 +3476,8 @@
    "same_as": [
     "KIT-21"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-88",
@@ -3430,7 +3495,8 @@
    "same_as": [
     "KIT-22"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-89",
@@ -3467,8 +3533,9 @@
    "same_as": [
     "KIT-25"
    ],
-   "status": "open",
-   "here": "In trackstand: Ride, History and Settings become tabs (TS-07), so on a phone only On this phone is left to order."
+   "status": "fixed",
+   "here": "In trackstand: Ride, History and Settings become tabs (TS-07), so on a phone only On this phone is left to order.",
+   "resolution": "Came with tenant kit 1.7.0, with the app’s own part built."
   },
   {
    "id": "TS-90",
@@ -3517,7 +3584,8 @@
    "same_as": [
     "KIT-31"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-91",
@@ -3559,7 +3627,8 @@
    "same_as": [
     "KIT-34"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-93",
@@ -3583,7 +3652,8 @@
    "same_as": [
     "KIT-37"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-94",
@@ -3602,7 +3672,8 @@
    "same_as": [
     "KIT-43"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-95",
@@ -3637,8 +3708,9 @@
    "same_as": [
     "KIT-45"
    ],
-   "status": "open",
-   "here": "In trackstand: its own two dialogs have Cancel first in the source, history/[id]/+page.svelte:150 and (offline)/rides/+page.svelte:264. They change with the upgrade, or Cancel would come first at every width."
+   "status": "fixed",
+   "here": "In trackstand: its own two dialogs have Cancel first in the source, history/[id]/+page.svelte:150 and (offline)/rides/+page.svelte:264. They change with the upgrade, or Cancel would come first at every width.",
+   "resolution": "Came with tenant kit 1.7.0, with the app’s own part built."
   },
   {
    "id": "TS-96",
@@ -3658,7 +3730,8 @@
    "same_as": [
     "KIT-46"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-97",
@@ -3695,8 +3768,9 @@
    "same_as": [
     "KIT-60"
    ],
-   "status": "open",
-   "here": "In trackstand: startUrl is \"/ride\". A person who only administers lands there too and finds the link to Users of TS-09."
+   "status": "fixed",
+   "here": "In trackstand: startUrl is \"/ride\". A person who only administers lands there too and finds the link to Users of TS-09.",
+   "resolution": "Built: the installed app opens on Ride, also without a connection."
   },
   {
    "id": "TS-99",
@@ -3717,7 +3791,8 @@
    "same_as": [
     "KIT-50"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-100",
@@ -3758,7 +3833,8 @@
    "same_as": [
     "KIT-62"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-101",
@@ -3776,8 +3852,9 @@
    "same_as": [
     "KIT-63"
    ],
-   "status": "open",
-   "here": "In trackstand: slots/account.ts lists the section. Owner question: does this app take the kit’s list of signed-in devices?"
+   "status": "fixed",
+   "here": "In trackstand: slots/account.ts lists the section. Owner question: does this app take the kit’s list of signed-in devices?",
+   "resolution": "Built with the kit’s list. The owner said yes to question 8 on 2026-12-24."
   },
   {
    "id": "TS-102",
@@ -3795,7 +3872,8 @@
    "same_as": [
     "KIT-66"
    ],
-   "status": "open"
+   "status": "fixed",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-103",
@@ -3814,8 +3892,9 @@
    "same_as": [
     "KIT-67"
    ],
-   "status": "open",
-   "here": "In trackstand: Settings, Sharing privacy and Delete have their own words for it (TS-12). Share this ride keeps \"Couldn’t make a link. Try again.\", which is true for the rider: the link was only in the lost answer, and the server keeps no more than its hash, so nobody can open it. What is left is that it counts towards the five and cannot be revoked on the phone; TS-35 gives the refusal a sentence that says so. The contract has no call that lists the links of a ride, and a second try cannot name the first one, so clearing it is left to a later change: an optional share_id in MintShareRequest, chosen by the phone, with which a second try renews the same link and Revoke finds it."
+   "status": "fixed",
+   "here": "In trackstand: Settings, Sharing privacy and Delete have their own words for it (TS-12). Share this ride keeps \"Couldn’t make a link. Try again.\", which is true for the rider: the link was only in the lost answer, and the server keeps no more than its hash, so nobody can open it. What is left is that it counts towards the five and cannot be revoked on the phone; TS-35 gives the refusal a sentence that says so. The contract has no call that lists the links of a ride, and a second try cannot name the first one, so clearing it is left to a later change: an optional share_id in MintShareRequest, chosen by the phone, with which a second try renews the same link and Revoke finds it.",
+   "resolution": "Came with tenant kit 1.7.0, whose own tests for it run in this app."
   },
   {
    "id": "TS-104",
@@ -3867,6 +3946,81 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written."
+  },
+  {
+   "id": "TS-107",
+   "severity": "minor",
+   "category": "accessibility",
+   "owner": "tenant",
+   "title": "The text in charts and on the small map is smaller than the design allows",
+   "evidence": "Missed by the audit and found in the pictures of the second round. The axis labels are written as 11 units of a drawing 360 units wide, so at 390 px they are about 10 px high. The design allows 11 px for the numbers of an axis and 12 px for all other text. In a small dashboard tile the north mark and the scale of the track are about 4 px.",
+   "why": "The figures of a chart cannot be read without zooming, and the scale of the small map not at all.",
+   "fix": "The labels stand beside the drawing as text of the page, which the drawing cannot shrink, at 12 px. A tile that is too small for the north mark and the scale leaves them out.",
+   "code": "ui/src/lib/components/Chart.svelte; ui/src/lib/components/TrackLine.svelte",
+   "where": {
+    "ride-detail": "all",
+    "dashboard-edit-route": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. The labels are 12 px at every width from 320 to 1280 px, and 24 px with 200 % text; before, they were 7.9 px at 320 px and 10.0 px at 390 px. The track has them too, and a small tile leaves out north and the scale. With 200 % text on a narrow phone those two can touch the drawn track."
+  },
+  {
+   "id": "TS-108",
+   "severity": "polish",
+   "category": "content",
+   "owner": "tenant",
+   "title": "Sharing privacy explains itself in a developer’s words",
+   "evidence": "Missed by the audit. \"The distances are read when the page is drawn, so tightening them applies to links already out. The expiry is fixed when a link is minted.\"",
+   "why": "A rider must work out whether a link that is already sent becomes safer.",
+   "fix": "Say which change counts for links that are already sent, and which only for new ones.",
+   "code": "ui/src/lib/account-sections.ts",
+   "where": {
+    "account": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built: \"A change of the two distances also counts for links you already sent. A change of the hours counts only for new links.\" Both were checked in the API."
+  },
+  {
+   "id": "TS-109",
+   "severity": "minor",
+   "category": "accessibility",
+   "owner": "tenant",
+   "title": "Edit dashboard is wider than the phone with 200 % text",
+   "evidence": "Missed by the audit. With 200 % text the page is 556 px wide in a window of 320 or 390 px, because the page buttons keep their words on one line.",
+   "why": "A person who needs large text has to scroll sideways to read and to reach the buttons.",
+   "fix": "The words of the page buttons wrap, and the card is never wider than the window.",
+   "code": "ui/src/lib/ride/dashboard/DashboardEditor.svelte",
+   "where": {
+    "dashboard-edit": [
+     "phone-390-light"
+    ],
+    "dashboard-edit-route": [
+     "phone-390-light"
+    ]
+   },
+   "same_as": [],
+   "status": "open",
+   "resolution": "Not built yet: it was found after the last complete test run."
+  },
+  {
+   "id": "TS-110",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A share link whose answer was lost is live, and the app does not show it",
+   "evidence": "Missed by the audit and found by the review of the second round. When the answer to Create link is lost, the sheet says \"Couldn’t make a link. Try again.\", but the server has made it. Five lost answers make five live links that the phone does not list.",
+   "why": "A link that shows where the rider is cannot be revoked until the ride has ended.",
+   "fix": "Say that a link may have been made, and ask the server which links the ride has.",
+   "code": "ui/src/lib/ride/shares.ts; proto/trackstand/v1/shares.proto",
+   "where": {
+    "ride-share-err-failed": "all",
+    "ride-share-err-limit": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built with a new method, ListShares, which gives a rider the live links of the own ride and never their secret part. A lost link is on the list and can be revoked while the ride is open. After Finish it ends by itself 15 minutes after the server learns of it."
   }
  ]
 }

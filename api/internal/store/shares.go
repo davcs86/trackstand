@@ -66,6 +66,38 @@ func MintShareTx(ctx context.Context, tx *sql.Tx, userID string, ride *trackstan
 	return nil
 }
 
+// Share is a live link as its owner may see it: the token is not stored.
+type Share struct {
+	ID           string
+	WithLocation bool
+	CreatedAt    time.Time
+	ExpiresAt    time.Time
+}
+
+// LiveShares returns the ride's unrevoked, unexpired links, oldest first; none when the ride is not the caller's.
+func LiveShares(ctx context.Context, q Querier, userID, rideID string, now time.Time) ([]Share, error) {
+	rows, err := q.QueryContext(ctx, `SELECT id, with_location, created_at, expires_at FROM shares
+		WHERE ride_id = ? AND user_id = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY created_at, id`, rideID, userID, now.Unix())
+	if err != nil {
+		return nil, fmt.Errorf("store: live shares: %w", err)
+	}
+	defer rows.Close()
+	var shares []Share
+	for rows.Next() {
+		var s Share
+		var created, expires int64
+		if err := rows.Scan(&s.ID, &s.WithLocation, &created, &expires); err != nil {
+			return nil, fmt.Errorf("store: live shares: %w", err)
+		}
+		s.CreatedAt, s.ExpiresAt = time.Unix(created, 0), time.Unix(expires, 0)
+		shares = append(shares, s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: live shares: %w", err)
+	}
+	return shares, nil
+}
+
 // RevokeShareTx revokes the caller's link; revoking it again keeps the first revoked_at and succeeds.
 func RevokeShareTx(ctx context.Context, tx *sql.Tx, userID, shareID string, now time.Time) error {
 	res, err := tx.ExecContext(ctx, `UPDATE shares SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ? AND user_id = ?`,

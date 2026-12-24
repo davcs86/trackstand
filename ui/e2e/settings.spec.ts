@@ -89,8 +89,8 @@ test('every section saves with JavaScript off', async ({ browser }) => {
 	await expect(page.getByLabel('Hide from the start (m)')).toHaveValue('0');
 	await expect(page.getByLabel('Hide before the end (m)')).toHaveValue('250');
 	await expect(page.getByLabel('A new link lasts (hours)')).toHaveValue('6');
-	await expect(page.getByText('The distances are read when the page is drawn, so tightening them applies to links already out.')).toBeVisible();
-	await expect(page.getByText('The expiry is fixed when a link is minted.')).toBeVisible();
+	await expect(page.getByText('A change of the two distances also counts for links you already sent.')).toBeVisible();
+	await expect(page.getByText('A change of the hours counts only for new links.')).toBeVisible();
 
 	const profile = (await (await context.request.get('/api/profile')).json()) as {
 		wheel_mm: number;
@@ -152,7 +152,7 @@ test('a privacy change shows on a live share at its next refresh', async ({ brow
 	};
 	// A second save's toast replaces the first one's: the answer says which save is done.
 	const savePrivacy = async () => {
-		const answer = page.waitForResponse((r) => r.url().endsWith('?/privacy.save'));
+		const answer = page.waitForResponse((r) => r.url().includes('?/privacy.save'));
 		await saveIn(page, 'privacy.save');
 		expect(((await (await answer).json()) as { type: string }).type).toBe('success');
 		await expect(page.getByText('Sharing privacy saved').last()).toBeVisible();

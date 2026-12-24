@@ -113,5 +113,5 @@ export function refusalMessage(err: unknown): string | undefined {
 	} catch {
 		field = undefined;
 	}
-	return `These settings couldn't be saved: ${field ? `the server refused ${field.replaceAll('_', ' ')}` : 'the server refused them'}.`;
+	return `These settings couldn’t be saved: ${field ? `the server refused ${field.replaceAll('_', ' ')}` : 'the server refused them'}.`;
 }

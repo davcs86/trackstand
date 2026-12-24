@@ -15,24 +15,31 @@
 	const H = 280;
 	const fit = $derived(fitTrack(points, { w: W, h: H }, units));
 	const barY = H - 12;
+	/** North and the scale only where the picture has room for them: not in a small tile of the dashboard. */
+	const MARKS = 'hidden @min-[max(6rem,180px)]:block';
 </script>
 
-<svg viewBox="0 0 {W} {H}" role="img" aria-label={label} class="w-full rounded-lg border bg-card">
-	<path
-		data-track
-		d={fit.d}
-		fill="none"
-		stroke-width="3"
-		stroke-linejoin="round"
-		stroke-linecap="round"
-		class="stroke-primary"
-	/>
-	{#if of === 'ride'}<circle cx={fit.start[0]} cy={fit.start[1]} r="6" class="fill-primary stroke-card" stroke-width="2" />{/if}
-	<rect x={fit.end[0] - 6} y={fit.end[1] - 6} width="12" height="12" class="fill-card stroke-primary" stroke-width="3" />
-	<text x={W - 10} y="20" text-anchor="end" font-size="12" class="fill-muted-foreground">N ↑</text>
-	{#if fit.scaleBar.px > 0}
-		<line x1="12" x2={12 + fit.scaleBar.px} y1={barY} y2={barY} class="stroke-foreground" stroke-width="2" />
-		<text x={12 + fit.scaleBar.px + 6} y={barY + 4} font-size="12" class="fill-muted-foreground">{fit.scaleBar.label}</text>
-	{/if}
-</svg>
+<div role="img" aria-label={label} class="@container relative">
+	<svg viewBox="0 0 {W} {H}" class="w-full rounded-lg border bg-card">
+		<path
+			data-track
+			d={fit.d}
+			fill="none"
+			stroke-width="3"
+			stroke-linejoin="round"
+			stroke-linecap="round"
+			class="stroke-primary"
+		/>
+		{#if of === 'ride'}<circle cx={fit.start[0]} cy={fit.start[1]} r="6" class="fill-primary stroke-card" stroke-width="2" />{/if}
+		<rect x={fit.end[0] - 6} y={fit.end[1] - 6} width="12" height="12" class="fill-card stroke-primary" stroke-width="3" />
+		{#if fit.scaleBar.px > 0}
+			<line x1="12" x2={12 + fit.scaleBar.px} y1={barY} y2={barY} class="stroke-foreground {MARKS}" stroke-width="2" />
+		{/if}
+	</svg>
+	<!-- Text of the page, not of the picture, which would scale it. The scale stands above its bar. -->
+	<div class="text-(length:--font-size-meta-sm) leading-4 text-muted-foreground {MARKS}">
+		<span class="absolute top-1 right-2">N ↑</span>
+		{#if fit.scaleBar.px > 0}<span class="absolute bottom-[6%] left-[3.3333%]">{fit.scaleBar.label}</span>{/if}
+	</div>
+</div>
 <p class="mt-1 text-muted-foreground text-sm">{LEGENDS[of]}</p>

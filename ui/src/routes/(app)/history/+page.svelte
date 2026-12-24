@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Card, Collapsible, PageHeader, Table } from '@hom3lab/tenant-kit-ui';
+	import { Button, Card, Collapsible, EmptyState, Page, PageHeader, Table } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../lib/app.js';
 	import { kindWord } from '../../../lib/ride/history.js';
 	import { formatDistance, formatDuration } from '../../../lib/ride/units.js';
@@ -51,10 +51,9 @@
 	</Table.Root>
 {/snippet}
 
-<PageHeader title="History" />
-
-<div class="grid grid-cols-[minmax(0,1fr)] gap-4.5 xl:mx-auto xl:w-[920px] xl:grid-cols-[448px_448px] xl:gap-x-6">
-	<div class="contents xl:flex xl:flex-col xl:gap-4.5">
+<Page.Root>
+	<PageHeader title="History" />
+	<Page.Main>
 		<WaitingRides />
 		{#if data.first && data.months.length > 0}
 			<!-- One column: the newest totals above the list, and the tables that stand beside it on a wide screen. -->
@@ -85,12 +84,13 @@
 			</div>
 		{/if}
 		{#if data.rides.length === 0}
-			<Card.Root class="border-dashed">
-				<Card.Content class="grid justify-items-start gap-3">
-					<p>{data.first ? 'No rides yet. A ride you record is listed here once it is uploaded.' : 'No older rides.'}</p>
-					{#if data.first}<Button href="/ride">Start a ride</Button>{/if}
-				</Card.Content>
-			</Card.Root>
+			{#if data.first}
+				<EmptyState title="No rides yet" description="A ride you record is listed here once it is uploaded.">
+					<Button href="/ride">Start a ride</Button>
+				</EmptyState>
+			{:else}
+				<EmptyState title="No older rides" />
+			{/if}
 		{:else}
 			<section class="grid grid-cols-[minmax(0,1fr)] gap-3" aria-labelledby="rides-title">
 				<h2 id="rides-title" class="text-(length:--font-size-section) font-(--heading-weight)">Rides</h2>
@@ -115,9 +115,9 @@
 				</nav>
 			</section>
 		{/if}
-	</div>
+	</Page.Main>
 	{#if data.first}
-		<div class="hidden xl:flex xl:flex-col xl:gap-4.5">
+		<Page.Aside class="hidden">
 			{#each groups as group (group.title)}
 				<Card.Root tier="summary">
 					<Card.Header>
@@ -127,6 +127,6 @@
 					<Card.Content>{@render table(group)}</Card.Content>
 				</Card.Root>
 			{/each}
-		</div>
+		</Page.Aside>
 	{/if}
-</div>
+</Page.Root>

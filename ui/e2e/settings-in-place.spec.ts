@@ -70,7 +70,8 @@ test('a refusal stands in its own card and names the field; another card’s sav
 	await page.getByLabel('Zone 3 starts at (bpm)').fill('50');
 	await saveIn(page, 'heart');
 	const summary = card(page, 'heart').getByRole('alert').filter({ hasText: 'Check the fields with a message.' });
-	await expect(summary).toBeFocused();
+	await expect(summary).toBeVisible();
+	await expect(page.getByLabel('Maximum heart rate (bpm)')).toBeFocused();
 	await expect(summary.getByRole('link')).toHaveText([
 		'Maximum heart rate: a whole number from 100 to 230',
 		'Zone 3: each zone must start above the one before'
@@ -180,16 +181,52 @@ test('Sharing privacy is sent in place too, with its answers in the card', async
 	expect(await same(page)).toBe(true);
 });
 
-test('a save that fails keeps the page and what was typed', async ({ page }) => {
+for (const [path, section, field, name] of [
+	['/settings', 'wheel', 'Wheel size (mm)', 'Wheel'],
+	['/account', 'privacy.save', 'Hide from the start (m)', 'Sharing privacy']
+])
+	test(`${name}: a save that fails keeps the page and what was typed, and says beside its button what happened`, async ({ page, context }) => {
+		await open(page, rider, path);
+		const alert = card(page, section).getByRole('alert');
+		const post = `**${path}?/${section}*`;
+		await page.getByLabel(field).fill('2300');
+
+		await context.setOffline(true);
+		await saveIn(page, section);
+		await expect(alert).toHaveText("Couldn't save. No connection, so this wasn't saved. Try again when you're back online.");
+		await context.setOffline(false);
+
+		await page.route(post, (route) => route.fulfill({ status: 503, body: '' }));
+		await saveIn(page, section);
+		await expect(alert).toHaveText("Couldn't save. Something went wrong on our side and this wasn't saved. Try again in a moment.");
+		await page.unroute(post);
+
+		// The save is made, and its answer is lost: the next Save starts from the version that is stored now.
+		await page.route(post, async (route) => {
+			await route.fetch({ maxRedirects: 0 });
+			await route.abort('failed');
+		});
+		await saveIn(page, section);
+		await expect(alert).toHaveText('No answer. This may not be saved. Save again.');
+		await page.unroute(post);
+		await expect(page.getByLabel(field)).toHaveValue('2300');
+		await expect(toast(page, `${name} saved`)).toHaveCount(0);
+		await page.waitForLoadState('networkidle');
+		await saveIn(page, section);
+		await expect(toast(page, `${name} saved`)).toBeVisible();
+		await expect(alert).toHaveCount(0);
+		expect(await same(page)).toBe(true);
+	});
+
+test('a save after the session has ended keeps the page and offers to sign in', async ({ page }) => {
 	await open(page, rider);
-	await page.route('**/settings?/wheel', (route) => route.abort('failed'));
-	await page.getByLabel('Wheel size (mm)').fill('2300');
+	await page.getByLabel('Wheel size (mm)').fill('2310');
+	await signOut(page.request);
 	await saveIn(page, 'wheel');
-	await expect(page.getByText("Couldn't save.")).toBeVisible();
-	await expect(page.getByLabel('Wheel size (mm)')).toHaveValue('2300');
-	await page.unroute('**/settings?/wheel');
-	await saveIn(page, 'wheel');
-	await expect(toast(page, 'Wheel saved')).toBeVisible();
+	const alert = card(page, 'wheel').getByRole('alert');
+	await expect(alert).toContainText("Couldn't save. You've been signed out, so this wasn't saved. Sign in, then save again.");
+	await expect(alert.getByRole('link', { name: 'Sign in' })).toHaveAttribute('target', '_blank');
+	await expect(page.getByLabel('Wheel size (mm)')).toHaveValue('2310');
 	expect(await same(page)).toBe(true);
 });
 
@@ -238,7 +275,7 @@ test('an answer that comes once the rider is back at the ride leaves the ride th
 	const late = async (section: string, save: () => Promise<void>, words: string) => {
 		await link('Settings').click();
 		await expect(card(page, section)).toBeVisible();
-		const answer = await holdAnswer(page, `**/settings?/${section}`);
+		const answer = await holdAnswer(page, `**/settings?/${section}*`);
 		await save();
 		await link('Ride').click();
 		await recordingHere();
@@ -259,12 +296,12 @@ test('an answer that comes once the rider is back at the ride leaves the ride th
 	await link('Settings').click();
 	await expect(card(page, 'cues')).toBeVisible();
 	await signOut(page.request);
-	const answer = await holdAnswer(page, '**/settings?/cues');
+	const answer = await holdAnswer(page, '**/settings?/cues*');
 	await saveIn(page, 'cues');
 	await link('Ride').click();
 	await recordingHere();
 	answer();
-	await expect(toast(page, 'Spoken cues not saved. Sign in, then try again.')).toBeVisible();
+	await expect(toast(page, "Couldn't save. You've been signed out, so this wasn't saved. Sign in, then save again.")).toBeVisible();
 	await recordingHere();
 	expect(errors).toEqual([]);
 });
@@ -278,7 +315,7 @@ test('what is changed while its card is being saved stays, and the next Save kee
 	const time = box(page, 'Time');
 
 	await wheel.fill('2200');
-	let answer = await holdAnswer(page, '**/settings?/wheel');
+	let answer = await holdAnswer(page, '**/settings?/wheel*');
 	await saveIn(page, 'wheel');
 	await wheel.fill('2210');
 	answer();
@@ -286,7 +323,7 @@ test('what is changed while its card is being saved stays, and the next Save kee
 	await expect(wheel).toHaveValue('2210');
 
 	await imperial.check();
-	answer = await holdAnswer(page, '**/settings?/units');
+	answer = await holdAnswer(page, '**/settings?/units*');
 	await saveIn(page, 'units');
 	await metric.check();
 	answer();
@@ -295,7 +332,7 @@ test('what is changed while its card is being saved stays, and the next Save kee
 
 	await time.check();
 	await page.locator('#time_every_min').fill('12');
-	answer = await holdAnswer(page, '**/settings?/cues');
+	answer = await holdAnswer(page, '**/settings?/cues*');
 	await saveIn(page, 'cues');
 	await time.uncheck();
 	answer();
@@ -303,7 +340,7 @@ test('what is changed while its card is being saved stays, and the next Save kee
 	await expect(time).not.toBeChecked();
 
 	await page.getByLabel('Maximum heart rate (bpm)').fill('200');
-	answer = await holdAnswer(page, '**/settings?/heart');
+	answer = await holdAnswer(page, '**/settings?/heart*');
 	await page.getByRole('button', { name: 'Set from maximum heart rate' }).click();
 	await zone3.fill('141');
 	answer();

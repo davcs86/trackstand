@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, onDevice, seconds, signOut, status, workerActive } from './ride';
+import { fakeSensors, finishRide, freeStore, holdStore, makeRider, newRider, onDevice, seconds, signOut, status, workerActive } from './ride';
 
 // Review Focus 1: the local store dies mid-ride. A second person signs in in another tab of the same browser while the
 // first tab, which cannot reach /offline/identity, is recording; its next upload is refused as another person's.
@@ -145,4 +145,98 @@ test('a paused ride whose store is left lets go of GPS and the wake lock', async
 	await expect.poll(() => held(page)).toMatchObject({ cleared: 1, released: 1 });
 	await signOut(other.request);
 	await other.close();
+});
+
+/** The next read of the profile kept on this phone fails, as a browser's storage does now and then. */
+const refuseProfileOnce = (page: Page) =>
+	page.evaluate(() => {
+		const get = IDBObjectStore.prototype.get;
+		IDBObjectStore.prototype.get = function (...args: Parameters<typeof get>) {
+			if (this.name !== 'profile') return get.apply(this, args);
+			IDBObjectStore.prototype.get = get;
+			throw new DOMException('Internal error.', 'UnknownError');
+		};
+	});
+
+test('settings that cannot be read are called that, and the ride goes on', async ({ page, context }) => {
+	await fakeSensors(context, { wheelRevsPerS: 4 });
+	await signIn(page, first);
+	await workerActive(page);
+	await page.goto('/ride');
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	const nav = page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true });
+	await nav.getByRole('link', { name: 'History', exact: true }).click();
+	await expect(heading(page, 'History')).toBeVisible();
+	await page.route('**/api/profile', (route) => route.abort('failed'));
+	await refuseProfileOnce(page);
+	await nav.getByRole('link', { name: 'Ride', exact: true }).click();
+	const alert = page.getByRole('main').getByRole('alert');
+	await expect(alert.getByText('Couldn’t load your settings.', { exact: true })).toBeVisible();
+	await expect(page.getByText('Couldn’t save.')).toHaveCount(0);
+	const before = (await onDevice(page)).samples.length;
+	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(before + 1);
+	await finishRide(page);
+
+	// The same on Edit dashboard.
+	await refuseProfileOnce(page);
+	await page.getByRole('button', { name: 'Start a new ride' }).click();
+	await page.getByRole('link', { name: 'Edit dashboard' }).click();
+	await expect(heading(page, 'Edit dashboard')).toBeVisible();
+	await expect(alert.getByText('Couldn’t load your settings.', { exact: true })).toBeVisible();
+	await expect(page.getByText(/Couldn’t save\.|Connect once/)).toHaveCount(0);
+	await page.unroute('**/api/profile');
+
+	// On this phone reads its rides.
+	await nav.getByRole('link', { name: 'Ride', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+	await page.evaluate(() => {
+		const all = IDBObjectStore.prototype.getAll;
+		IDBObjectStore.prototype.getAll = function (...args: Parameters<typeof all>) {
+			if (this.name !== 'rides' || location.pathname !== '/rides') return all.apply(this, args);
+			throw new DOMException('Internal error.', 'UnknownError');
+		};
+	});
+	await nav.getByRole('link', { name: 'On this phone', exact: true }).click();
+	await expect(alert.getByText('Couldn’t read the rides on this phone.', { exact: true })).toBeVisible();
+	await expect(page.getByText('Couldn’t save.')).toHaveCount(0);
+});
+
+test('on a phone the alert that its storage failed stands on the ride, with Reload, while the store does not answer', async ({ page, context }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await fakeSensors(context, { wheelRevsPerS: 4 });
+	await signIn(page, second);
+	await workerActive(page);
+	await page.goto('/ride');
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
+	await expect(heading(page, 'Settings')).toBeVisible();
+	// One read is refused, and the write with which the recorder then asks its store never ends.
+	await page.route('**/api/profile', (route) => route.abort('failed'));
+	await refuseProfileOnce(page);
+	await holdStore(page, 'rides');
+	await page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true }).getByRole('link', { name: 'Ride', exact: true }).click();
+	// The ride has the whole window again, over the shell's own alert; it takes no tap at first, and one would fall through.
+	await page.getByRole('button', { name: 'Menu', exact: true }).click({ trial: true });
+	const why = page.getByText("This device's storage is not available to this app.", { exact: true }).filter({ visible: true });
+	const reload = page.getByRole('button', { name: 'Reload', exact: true });
+	const onTop = (l: typeof why) =>
+		l.evaluateAll((all) =>
+			all.some((el) => {
+				const box = el.getBoundingClientRect();
+				return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+			})
+		);
+	await expect.poll(() => onTop(why)).toBe(true);
+	await expect.poll(() => onTop(reload)).toBe(true);
+	for (const name of ['Pause', 'Finish', 'Menu']) await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+
+	// The store answers again: the alert goes, and nothing of the ride is missing.
+	await freeStore(page);
+	await expect.poll(() => onTop(why)).toBe(false);
+	const kept = (await onDevice(page)).samples.map((s) => s.i).sort((a, b) => a - b);
+	expect(kept).toEqual([...kept.keys()]);
+	await finishRide(page);
 });

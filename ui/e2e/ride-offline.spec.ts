@@ -52,7 +52,7 @@ async function openRide(page: Page, who = rider) {
 	await expect(status(page, 'Synced')).toBeVisible();
 	await page.goto('/ride');
 	await expect(heading(page, 'Ride')).toBeVisible();
-	await expect(page.getByText(`Signed in as ${who.username}`)).toBeVisible();
+	await expect(start(page)).toBeVisible();
 }
 
 test('the production build leaves the test fakes out; the e2e build has them', async () => {
@@ -83,7 +83,11 @@ test('Start is refused without settings fetched on this phone, and until the whe
 	page,
 	context
 }) => {
-	await signIn(page, rider);
+	// Home is /ride, which fetches the settings: this sign-in leads elsewhere.
+	await page.goto('/login?next=%2Faccount');
+	await page.getByLabel('Username').fill(rider.username);
+	await page.getByLabel('Password').fill(rider.password);
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await workerActive(page);
 	await expect(status(page, 'Synced')).toBeVisible();
 	await context.setOffline(true);
@@ -121,10 +125,7 @@ test('a ride recorded offline goes on after a reload, and reaches the server exa
 	expect(before.rides[0].state).toBe('recording');
 	expect(before.entries.map(methodOf)).toEqual(['CreateRide', 'AppendRideChunk']);
 	expect(before.samples.length).toBeGreaterThanOrEqual(64);
-	await expect(page.getByText(/^28\.8 km\/h$/)).toBeVisible();
-	await expect(page.getByText(/^140 bpm$/)).toBeVisible();
-	await expect(page.getByText(/^90 rpm$/)).toBeVisible();
-	await expect(page.getByText(/^200 W$/)).toBeVisible();
+	for (const figure of ['28.8', '140', '90', '200']) await expect(page.getByText(figure, { exact: true })).toBeVisible();
 
 	// The page loads again from the worker with the network gone: the ride is offered back.
 	const res = await page.reload();
@@ -151,7 +152,7 @@ test('a ride recorded offline goes on after a reload, and reaches the server exa
 	const times = samples.map((s) => s.sample.tMs ?? 0);
 	expect(times.every((t, i) => i === 0 || t > times[i - 1]), `sample times ${times.join()}`).toBe(true);
 	expect(samples.length).toBeGreaterThanOrEqual(94);
-	await expect(status(page, 'Offline · 4 waiting')).toBeVisible();
+	await expect(status(page, 'Offline · 1 waiting')).toBeVisible();
 
 	await context.setOffline(false);
 	await expect(status(page, 'Synced')).toBeVisible({ timeout: 15_000 });
@@ -294,11 +295,15 @@ test('a session that ends mid-ride defers the sign-in, and the ride goes on reco
 	const refused = page.waitForResponse((r) => r.url().endsWith('/offline/outbox') && r.status() === 401);
 	await seconds(page, 61);
 	await refused;
-	await expect(page.getByText("Sign in after your ride. It's saved on this phone.")).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Sign in to sync' })).toHaveCount(0);
+	// The status is a button: it says so in the sheet, which leads nowhere.
+	await page.getByRole('button', { name: 'Sign in to sync' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Sync' });
+	await expect(sheet.getByText('Sign in after your ride. It’s saved on this phone.', { exact: true })).toBeVisible();
 	await expect(page.locator('a[href^="/login"]')).toHaveCount(0);
-	await expect(heading(page, 'Recording')).toBeVisible();
+	const { samples } = await onDevice(page);
 	await seconds(page, 2);
+	expect((await onDevice(page)).samples.length).toBeGreaterThan(samples.length);
+	await sheet.getByRole('button', { name: 'Done' }).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 });
 
@@ -347,7 +352,7 @@ for (const theme of ['light', 'dark'] as const) {
 				await axe(`Ride at ${width} px`);
 				await start(page).click();
 				await expect(heading(page, 'Recording')).toBeVisible();
-				await expect(page.getByText(/^\d+\.\d km\/h$/)).toBeVisible();
+				await expect(page.getByText(/^\d+\.\d$/).first()).toBeVisible();
 				await axe(`Ride, recording, at ${width} px`);
 				await finishRide(page);
 				await axe(`Ride, finished, at ${width} px`);

@@ -23,12 +23,9 @@
 		figures?: { average: number; highest: number; moving?: boolean };
 	} = $props();
 
-	const W = 360;
-	const H = 190;
-	const LEFT = 46;
-	const RIGHT = 10;
-	const TOP = 22;
-	const BOTTOM = 26;
+	// The line alone is scaled with the picture: the labels are text of the page beside it, at their own size.
+	const W = 304;
+	const H = 142;
 	const uid = $props.id();
 	const summaryId = `${uid}-summary`;
 
@@ -58,8 +55,8 @@
 	});
 
 	const tEnd = $derived(Math.max(1, points.at(-1)?.t ?? 1));
-	const x = (t: number) => LEFT + (t / tEnd) * (W - LEFT - RIGHT);
-	const y = (v: number) => TOP + (1 - (v - axis.from) / (axis.to - axis.from)) * (H - TOP - BOTTOM);
+	const x = (t: number) => (t / tEnd) * W;
+	const y = (v: number) => (1 - (v - axis.from) / (axis.to - axis.from)) * H;
 
 	// The usual step between points is the median; paused time is a step well beyond it.
 	const gapAfter = $derived.by(() => {
@@ -112,24 +109,34 @@
 		{#if known.length < 2}
 			<p class="text-muted-foreground">Not enough {title.toLowerCase()} readings to draw a chart.</p>
 		{:else}
-			<svg viewBox="0 0 {W} {H}" role="img" aria-label="{title} over time" aria-describedby={summaryId} class="w-full">
-				{#each axis.ticks as tick (tick)}
-					<line x1={LEFT} x2={W - RIGHT} y1={y(tick)} y2={y(tick)} class="stroke-border" stroke-width="1" />
-					<text x={LEFT - 6} y={y(tick) + 4} text-anchor="end" font-size="11" class="fill-muted-foreground">{fmt(tick)}</text>
-				{/each}
-				<text x={LEFT - 6} y="11" text-anchor="end" font-size="11" class="fill-muted-foreground">{unit}</text>
-				<text x={LEFT} y={H - 6} text-anchor="start" font-size="11" class="fill-muted-foreground">0:00</text>
-				<text x={W - RIGHT} y={H - 6} text-anchor="end" font-size="11" class="fill-muted-foreground">{formatDuration(tEnd)}</text>
-				<path
-					data-series
-					d={path}
-					fill="none"
-					stroke-width="2"
-					stroke-linejoin="round"
-					stroke-linecap="round"
-					class="stroke-primary"
-				/>
-			</svg>
+			<div
+				role="img"
+				aria-label="{title} over time"
+				aria-describedby={summaryId}
+				class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-1.5 text-(length:--font-size-meta-sm) leading-4 text-muted-foreground tabular-nums"
+			>
+				<span class="mb-3 text-right">{unit}</span>
+				<!-- The ticks stand at equal steps: spread from half a line above the plot to half a line below it. -->
+				<div class="col-start-1 -my-2 flex flex-col-reverse justify-between text-right">
+					{#each axis.ticks as tick (tick)}<span>{fmt(tick)}</span>{/each}
+				</div>
+				<svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" class="aspect-[304/142] min-h-20 w-full overflow-visible">
+					{#each axis.ticks as tick (tick)}
+						<line x1="0" x2={W} y1={y(tick)} y2={y(tick)} class="stroke-border" stroke-width="1" vector-effect="non-scaling-stroke" />
+					{/each}
+					<path
+						data-series
+						d={path}
+						fill="none"
+						stroke-width="2"
+						stroke-linejoin="round"
+						stroke-linecap="round"
+						vector-effect="non-scaling-stroke"
+						class="stroke-primary"
+					/>
+				</svg>
+				<div class="col-start-2 mt-3 flex flex-wrap gap-x-2"><span>0:00</span><span class="ml-auto">{formatDuration(tEnd)}</span></div>
+			</div>
 			<p id={summaryId} class="text-muted-foreground tabular-nums">{summary}</p>
 			<Collapsible.Root>
 				<Collapsible.Trigger>Chart data</Collapsible.Trigger>

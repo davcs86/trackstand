@@ -1,19 +1,21 @@
 <script lang="ts">
-	import { clone } from '@bufbuild/protobuf';
-	import { Alert, Button, PageHeader, Spinner, toast } from '@hom3lab/tenant-kit-ui';
+	import { clone, equals } from '@bufbuild/protobuf';
+	import { Alert, Button, Page, PageHeader, Spinner, toast } from '@hom3lab/tenant-kit-ui';
 	import { page } from '$app/state';
 	import { appName } from '../../../../lib/app.js';
 	import { LayoutSchema, Units, type Layout, type Profile } from '../../../../lib/gen/trackstand/v1/profile_pb.js';
 	import { RideKind } from '../../../../lib/gen/trackstand/v1/rides_pb.js';
-	import { offline } from '../../../../lib/offline/client.js';
+	import { hold, offline } from '../../../../lib/offline/client.js';
 	import DashboardEditor from '../../../../lib/ride/dashboard/DashboardEditor.svelte';
 	import { exampleContext } from '../../../../lib/ride/dashboard/example.js';
 	import { REPLACED, saveProfile, syncProfile, watchStaleProfile } from '../../../../lib/ride/profile-sync.js';
 
 	// "Edit dashboard" (design § 8) for one ride kind (?kind=static|route): the layout is changed here and kept on this
 	// phone with one Save, which the outbox sends as SaveProfile.
-	const SAVED = "Saved on this phone. It will be sent when you're back online.";
-	const STORAGE = "Couldn't save. This device's storage is not available to this app.";
+	const SAVED = 'Saved on this phone. It will be sent when you’re back online.';
+	/** No cause: the shell's alert gives it (PATTERNS P15). */
+	const FAILED = 'Couldn’t save.';
+	const NOT_LOADED = 'Couldn’t load your settings.';
 
 	const route = $derived(page.url.searchParams.get('kind') === 'route');
 	const kindWords = $derived(route ? 'Route rides' : 'Static rides');
@@ -46,7 +48,7 @@
 				try {
 					profile = (await syncProfile(opened.store))?.profile;
 				} catch {
-					failure = STORAGE;
+					failure = NOT_LOADED;
 				}
 				if (gone) return;
 				store = opened.store;
@@ -67,6 +69,15 @@
 		};
 	});
 
+	// An update reloads the page, and the edits would go with it.
+	const edited = $derived.by(() => {
+		const stored = layoutOf(profile, route);
+		return layout !== undefined && stored !== undefined && !equals(LayoutSchema, layout, stored);
+	});
+	$effect(() => {
+		if (edited) return hold();
+	});
+
 	async function save() {
 		if (!store || !profile || !layout || busy) return;
 		busy = true;
@@ -78,7 +89,7 @@
 			profile = next;
 			toast(SAVED);
 		} catch {
-			failure = STORAGE;
+			failure = FAILED;
 		} finally {
 			busy = false;
 		}
@@ -89,31 +100,35 @@
 	<title>Edit dashboard · {appName}</title>
 </svelte:head>
 
-<PageHeader title="Edit dashboard" description={kindWords} />
+<Page.Root width="form">
+	<PageHeader title="Edit dashboard" description={kindWords} />
 
-<div class="grid gap-4 xl:mx-auto xl:w-[448px]">
-	<!-- The kit's Tabs look, on links. -->
-	<nav aria-label="Ride kind" class="flex w-full gap-1 rounded-(--radius-control) bg-muted p-1">
-		{@render tab('static', 'Static rides', !route)}
-		{@render tab('route', 'Route rides', route)}
-	</nav>
-	{#if !ready}
-		<Spinner />
-	{:else}
-		{#if replaced}
-			<Alert.Root><Alert.Description>{REPLACED}</Alert.Description></Alert.Root>
-		{/if}
-		{#if !layout}
-			{@render failed()}
-			<Alert.Root><Alert.Description>Connect once to load your settings.</Alert.Description></Alert.Root>
+	<Page.Main>
+		<!-- The kit's Tabs look, on links. -->
+		<nav aria-label="Ride kind" class="flex w-full gap-1 rounded-(--radius-control) bg-muted p-1">
+			{@render tab('static', 'Static rides', !route)}
+			{@render tab('route', 'Route rides', route)}
+		</nav>
+		{#if !ready}
+			<Spinner />
 		{:else}
-			<DashboardEditor bind:layout {example} />
-			{@render failed()}
-			<Button disabled={busy} onclick={save}>Save</Button>
+			{#if replaced}
+				<Alert.Root><Alert.Description>{REPLACED}</Alert.Description></Alert.Root>
+			{/if}
+			{#if !layout}
+				{@render failed()}
+				{#if !failure}
+					<Alert.Root><Alert.Description>Connect once to load your settings.</Alert.Description></Alert.Root>
+				{/if}
+			{:else}
+				<DashboardEditor bind:layout {example} />
+				{@render failed()}
+				<Button disabled={busy} onclick={save}>Save</Button>
+			{/if}
+			<a href="/ride" class="flex min-h-11 items-center font-semibold underline">Back to the ride screen</a>
 		{/if}
-		<a href="/ride" class="flex min-h-11 items-center font-semibold underline">Back to the ride screen</a>
-	{/if}
-</div>
+	</Page.Main>
+</Page.Root>
 
 {#snippet failed()}
 	{#if failure}

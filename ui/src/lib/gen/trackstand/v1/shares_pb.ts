@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file trackstand/v1/shares.proto.
  */
 export const file_trackstand_v1_shares: GenFile = /*@__PURE__*/
-  fileDesc("Chp0cmFja3N0YW5kL3YxL3NoYXJlcy5wcm90bxINdHJhY2tzdGFuZC52MSL5AgoIU25hcHNob3QSEwoLcmlkZV90aW1lX3MYASABKA0SIAoKZGlzdGFuY2VfbRgCIAEoAUIHukgEEgJAAUgAiAEBEhsKBXNwZWVkGAMgASgCQge6SAQKAkABSAGIAQESDwoCaHIYBCABKA1IAogBARIUCgdjYWRlbmNlGAUgASgNSAOIAQESEgoFcG93ZXIYBiABKA1IBIgBARIrCgNsYXQYByABKAFCGbpIFhIUQAEZAAAAAACAVkApAAAAAACAVsBIBYgBARIrCgNsb24YCCABKAFCGbpIFhIUQAEZAAAAAACAZkApAAAAAACAZsBIBogBARIMCgR0X21zGAkgASgNEiMKCGFjY3VyYWN5GAogASgCQgy6SAkKB0ABLQAAAABIB4gBAUINCgtfZGlzdGFuY2VfbUIICgZfc3BlZWRCBQoDX2hyQgoKCF9jYWRlbmNlQggKBl9wb3dlckIGCgRfbGF0QgYKBF9sb25CCwoJX2FjY3VyYWN5ImEKEE1pbnRTaGFyZVJlcXVlc3QSNgoEcmlkZRgBIAEoCzIgLnRyYWNrc3RhbmQudjEuQ3JlYXRlUmlkZVJlcXVlc3RCBrpIA8gBARIVCg13aXRoX2xvY2F0aW9uGAIgASgIImQKEU1pbnRTaGFyZVJlc3BvbnNlEhAKCHNoYXJlX2lkGAEgASgJEg0KBXRva2VuGAIgASgJEi4KCmV4cGlyZXNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkgKElJldm9rZVNoYXJlUmVxdWVzdBIyCghzaGFyZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQiFQoTUmV2b2tlU2hhcmVSZXNwb25zZSJ6ChJQdWJsaXNoTGl2ZVJlcXVlc3QSMQoHcmlkZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQSMQoIc25hcHNob3QYAiABKAsyFy50cmFja3N0YW5kLnYxLlNuYXBzaG90Qga6SAPIAQEiFQoTUHVibGlzaExpdmVSZXNwb25zZSJDCg5FbmRMaXZlUmVxdWVzdBIxCgdyaWRlX2lkGAEgASgJQiC6SB3IAQFyGDIWXltBLVphLXowLTlfLV17MjIsNjR9JCIRCg9FbmRMaXZlUmVzcG9uc2UiRAoUR2V0U2hhcmVkUmlkZVJlcXVlc3QSLAoFdG9rZW4YASABKAlCHbpIGsgBAXIVMhNeW0EtWmEtejAtOV8tXXs0M30kIvsCChVHZXRTaGFyZWRSaWRlUmVzcG9uc2USEgoKcmlkZXJfbmFtZRgBIAEoCRIlCgRraW5kGAIgASgOMhcudHJhY2tzdGFuZC52MS5SaWRlS2luZBIuCgpzdGFydGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCgZzdGF0dXMYBCABKA4yGS50cmFja3N0YW5kLnYxLlJpZGVTdGF0dXMSKQoIc25hcHNob3QYBSABKAsyFy50cmFja3N0YW5kLnYxLlNuYXBzaG90Ei8KC3NuYXBzaG90X2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg13aXRoX2xvY2F0aW9uGAcgASgIEigKBXRyYWNrGAggAygLMhkudHJhY2tzdGFuZC52MS5UcmFja1BvaW50Ei8KC2ZpbmlzaGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEI+WjxnaXRodWIuY29tL2RhdmNzODYvdHJhY2tzdGFuZC9nZW4vdHJhY2tzdGFuZC92MTt0cmFja3N0YW5kdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp, file_trackstand_v1_rides]);
+  fileDesc("Chp0cmFja3N0YW5kL3YxL3NoYXJlcy5wcm90bxINdHJhY2tzdGFuZC52MSL5AgoIU25hcHNob3QSEwoLcmlkZV90aW1lX3MYASABKA0SIAoKZGlzdGFuY2VfbRgCIAEoAUIHukgEEgJAAUgAiAEBEhsKBXNwZWVkGAMgASgCQge6SAQKAkABSAGIAQESDwoCaHIYBCABKA1IAogBARIUCgdjYWRlbmNlGAUgASgNSAOIAQESEgoFcG93ZXIYBiABKA1IBIgBARIrCgNsYXQYByABKAFCGbpIFhIUQAEZAAAAAACAVkApAAAAAACAVsBIBYgBARIrCgNsb24YCCABKAFCGbpIFhIUQAEZAAAAAACAZkApAAAAAACAZsBIBogBARIMCgR0X21zGAkgASgNEiMKCGFjY3VyYWN5GAogASgCQgy6SAkKB0ABLQAAAABIB4gBAUINCgtfZGlzdGFuY2VfbUIICgZfc3BlZWRCBQoDX2hyQgoKCF9jYWRlbmNlQggKBl9wb3dlckIGCgRfbGF0QgYKBF9sb25CCwoJX2FjY3VyYWN5ImEKEE1pbnRTaGFyZVJlcXVlc3QSNgoEcmlkZRgBIAEoCzIgLnRyYWNrc3RhbmQudjEuQ3JlYXRlUmlkZVJlcXVlc3RCBrpIA8gBARIVCg13aXRoX2xvY2F0aW9uGAIgASgIImQKEU1pbnRTaGFyZVJlc3BvbnNlEhAKCHNoYXJlX2lkGAEgASgJEg0KBXRva2VuGAIgASgJEi4KCmV4cGlyZXNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkYKEUxpc3RTaGFyZXNSZXF1ZXN0EjEKB3JpZGVfaWQYASABKAlCILpIHcgBAXIYMhZeW0EtWmEtejAtOV8tXXsyMiw2NH0kIpABCgVTaGFyZRIQCghzaGFyZV9pZBgBIAEoCRIVCg13aXRoX2xvY2F0aW9uGAIgASgIEi4KCmNyZWF0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmV4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjoKEkxpc3RTaGFyZXNSZXNwb25zZRIkCgZzaGFyZXMYASADKAsyFC50cmFja3N0YW5kLnYxLlNoYXJlIkgKElJldm9rZVNoYXJlUmVxdWVzdBIyCghzaGFyZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQiFQoTUmV2b2tlU2hhcmVSZXNwb25zZSJ6ChJQdWJsaXNoTGl2ZVJlcXVlc3QSMQoHcmlkZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQSMQoIc25hcHNob3QYAiABKAsyFy50cmFja3N0YW5kLnYxLlNuYXBzaG90Qga6SAPIAQEiFQoTUHVibGlzaExpdmVSZXNwb25zZSJDCg5FbmRMaXZlUmVxdWVzdBIxCgdyaWRlX2lkGAEgASgJQiC6SB3IAQFyGDIWXltBLVphLXowLTlfLV17MjIsNjR9JCIRCg9FbmRMaXZlUmVzcG9uc2UiRAoUR2V0U2hhcmVkUmlkZVJlcXVlc3QSLAoFdG9rZW4YASABKAlCHbpIGsgBAXIVMhNeW0EtWmEtejAtOV8tXXs0M30kIvsCChVHZXRTaGFyZWRSaWRlUmVzcG9uc2USEgoKcmlkZXJfbmFtZRgBIAEoCRIlCgRraW5kGAIgASgOMhcudHJhY2tzdGFuZC52MS5SaWRlS2luZBIuCgpzdGFydGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCgZzdGF0dXMYBCABKA4yGS50cmFja3N0YW5kLnYxLlJpZGVTdGF0dXMSKQoIc25hcHNob3QYBSABKAsyFy50cmFja3N0YW5kLnYxLlNuYXBzaG90Ei8KC3NuYXBzaG90X2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg13aXRoX2xvY2F0aW9uGAcgASgIEigKBXRyYWNrGAggAygLMhkudHJhY2tzdGFuZC52MS5UcmFja1BvaW50Ei8KC2ZpbmlzaGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEI+WjxnaXRodWIuY29tL2RhdmNzODYvdHJhY2tzdGFuZC9nZW4vdHJhY2tzdGFuZC92MTt0cmFja3N0YW5kdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp, file_trackstand_v1_rides]);
 
 /**
  * Snapshot is a ride in progress as the phone last published it. Each figure is set only when its source gave one.
@@ -147,6 +147,76 @@ export const MintShareResponseSchema: GenMessage<MintShareResponse> = /*@__PURE_
   messageDesc(file_trackstand_v1_shares, 2);
 
 /**
+ * @generated from message trackstand.v1.ListSharesRequest
+ */
+export type ListSharesRequest = Message<"trackstand.v1.ListSharesRequest"> & {
+  /**
+   * @generated from field: string ride_id = 1;
+   */
+  rideId: string;
+};
+
+/**
+ * Describes the message trackstand.v1.ListSharesRequest.
+ * Use `create(ListSharesRequestSchema)` to create a new message.
+ */
+export const ListSharesRequestSchema: GenMessage<ListSharesRequest> = /*@__PURE__*/
+  messageDesc(file_trackstand_v1_shares, 3);
+
+/**
+ * Share is a link neither revoked nor expired.
+ *
+ * @generated from message trackstand.v1.Share
+ */
+export type Share = Message<"trackstand.v1.Share"> & {
+  /**
+   * @generated from field: string share_id = 1;
+   */
+  shareId: string;
+
+  /**
+   * @generated from field: bool with_location = 2;
+   */
+  withLocation: boolean;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 3;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 4;
+   */
+  expiresAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message trackstand.v1.Share.
+ * Use `create(ShareSchema)` to create a new message.
+ */
+export const ShareSchema: GenMessage<Share> = /*@__PURE__*/
+  messageDesc(file_trackstand_v1_shares, 4);
+
+/**
+ * @generated from message trackstand.v1.ListSharesResponse
+ */
+export type ListSharesResponse = Message<"trackstand.v1.ListSharesResponse"> & {
+  /**
+   * Oldest first.
+   *
+   * @generated from field: repeated trackstand.v1.Share shares = 1;
+   */
+  shares: Share[];
+};
+
+/**
+ * Describes the message trackstand.v1.ListSharesResponse.
+ * Use `create(ListSharesResponseSchema)` to create a new message.
+ */
+export const ListSharesResponseSchema: GenMessage<ListSharesResponse> = /*@__PURE__*/
+  messageDesc(file_trackstand_v1_shares, 5);
+
+/**
  * @generated from message trackstand.v1.RevokeShareRequest
  */
 export type RevokeShareRequest = Message<"trackstand.v1.RevokeShareRequest"> & {
@@ -161,7 +231,7 @@ export type RevokeShareRequest = Message<"trackstand.v1.RevokeShareRequest"> & {
  * Use `create(RevokeShareRequestSchema)` to create a new message.
  */
 export const RevokeShareRequestSchema: GenMessage<RevokeShareRequest> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_shares, 3);
+  messageDesc(file_trackstand_v1_shares, 6);
 
 /**
  * @generated from message trackstand.v1.RevokeShareResponse
@@ -174,7 +244,7 @@ export type RevokeShareResponse = Message<"trackstand.v1.RevokeShareResponse"> &
  * Use `create(RevokeShareResponseSchema)` to create a new message.
  */
 export const RevokeShareResponseSchema: GenMessage<RevokeShareResponse> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_shares, 4);
+  messageDesc(file_trackstand_v1_shares, 7);
 
 /**
  * @generated from message trackstand.v1.PublishLiveRequest
@@ -196,7 +266,7 @@ export type PublishLiveRequest = Message<"trackstand.v1.PublishLiveRequest"> & {
  * Use `create(PublishLiveRequestSchema)` to create a new message.
  */
 export const PublishLiveRequestSchema: GenMessage<PublishLiveRequest> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_shares, 5);
+  messageDesc(file_trackstand_v1_shares, 8);
 
 /**
  * @generated from message trackstand.v1.PublishLiveResponse
@@ -209,7 +279,7 @@ export type PublishLiveResponse = Message<"trackstand.v1.PublishLiveResponse"> &
  * Use `create(PublishLiveResponseSchema)` to create a new message.
  */
 export const PublishLiveResponseSchema: GenMessage<PublishLiveResponse> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_shares, 6);
+  messageDesc(file_trackstand_v1_shares, 9);
 
 /**
  * @generated from message trackstand.v1.EndLiveRequest
@@ -226,7 +296,7 @@ export type EndLiveRequest = Message<"trackstand.v1.EndLiveRequest"> & {
  * Use `create(EndLiveRequestSchema)` to create a new message.
  */
 export const EndLiveRequestSchema: GenMessage<EndLiveRequest> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_shares, 7);
+  messageDesc(file_trackstand_v1_shares, 10);
 
 /**
  * @generated from message trackstand.v1.EndLiveResponse
@@ -239,7 +309,7 @@ export type EndLiveResponse = Message<"trackstand.v1.EndLiveResponse"> & {
  * Use `create(EndLiveResponseSchema)` to create a new message.
  */
 export const EndLiveResponseSchema: GenMessage<EndLiveResponse> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_shares, 8);
+  messageDesc(file_trackstand_v1_shares, 11);
 
 /**
  * @generated from message trackstand.v1.GetSharedRideRequest
@@ -256,7 +326,7 @@ export type GetSharedRideRequest = Message<"trackstand.v1.GetSharedRideRequest">
  * Use `create(GetSharedRideRequestSchema)` to create a new message.
  */
 export const GetSharedRideRequestSchema: GenMessage<GetSharedRideRequest> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_shares, 9);
+  messageDesc(file_trackstand_v1_shares, 12);
 
 /**
  * @generated from message trackstand.v1.GetSharedRideResponse
@@ -321,5 +391,5 @@ export type GetSharedRideResponse = Message<"trackstand.v1.GetSharedRideResponse
  * Use `create(GetSharedRideResponseSchema)` to create a new message.
  */
 export const GetSharedRideResponseSchema: GenMessage<GetSharedRideResponse> = /*@__PURE__*/
-  messageDesc(file_trackstand_v1_shares, 10);
+  messageDesc(file_trackstand_v1_shares, 13);
 

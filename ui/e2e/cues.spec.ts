@@ -162,7 +162,7 @@ test('Start speaks "Ride started"; a cue is spoken while riding; mute silences t
 	await workerActive(page);
 	await expect(status(page, 'Synced')).toBeVisible();
 	await page.reload();
-	await expect(page.getByText(`Signed in as ${rider.username}`)).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 	const mute = page.getByRole('button', { name: 'Mute cues', exact: true });
 	await expect(mute).toHaveAttribute('aria-pressed', 'false');
 

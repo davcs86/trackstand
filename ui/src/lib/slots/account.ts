@@ -3,14 +3,15 @@ import { fail } from '@sveltejs/kit';
 import { PrivacySchema, ProfileSchema } from '../gen/trackstand/v1/profile_pb.js';
 import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb.js';
 import type { AccountSection } from '../account-sections.js';
+import { devicesSection } from '../devices-section.js';
 import { isStale, parsePrivacy, refusalMessage, STALE, versionFrom, versionOf } from '../ride/profile-form.js';
 import PrivacySection from './PrivacySection.svelte';
 
 export type { AccountSection };
 
 /**
- * The app's own sections of the account page, in order (AccountSection, lib/account-sections.ts): each a card after
- * the kit's, with its own load, form actions (posted as ?/<id>.<name>) and, if set, who sees it (visible).
+ * The sections of the account page after the kit's own cards, in order (AccountSection, lib/account-sections.ts): the
+ * app's Sharing privacy, then the kit's list of signed-in devices.
  */
 export const sections: AccountSection[] = [
 	{
@@ -52,5 +53,6 @@ export const sections: AccountSection[] = [
 				return { saved: true };
 			}
 		}
-	}
+	},
+	devicesSection
 ];

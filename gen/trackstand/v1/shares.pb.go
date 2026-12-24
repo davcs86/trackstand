@@ -261,6 +261,164 @@ func (x *MintShareResponse) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
+type ListSharesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RideId        string                 `protobuf:"bytes,1,opt,name=ride_id,json=rideId,proto3" json:"ride_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSharesRequest) Reset() {
+	*x = ListSharesRequest{}
+	mi := &file_trackstand_v1_shares_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSharesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSharesRequest) ProtoMessage() {}
+
+func (x *ListSharesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trackstand_v1_shares_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSharesRequest.ProtoReflect.Descriptor instead.
+func (*ListSharesRequest) Descriptor() ([]byte, []int) {
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListSharesRequest) GetRideId() string {
+	if x != nil {
+		return x.RideId
+	}
+	return ""
+}
+
+// Share is a link neither revoked nor expired.
+type Share struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ShareId       string                 `protobuf:"bytes,1,opt,name=share_id,json=shareId,proto3" json:"share_id,omitempty"`
+	WithLocation  bool                   `protobuf:"varint,2,opt,name=with_location,json=withLocation,proto3" json:"with_location,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Share) Reset() {
+	*x = Share{}
+	mi := &file_trackstand_v1_shares_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Share) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Share) ProtoMessage() {}
+
+func (x *Share) ProtoReflect() protoreflect.Message {
+	mi := &file_trackstand_v1_shares_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Share.ProtoReflect.Descriptor instead.
+func (*Share) Descriptor() ([]byte, []int) {
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *Share) GetShareId() string {
+	if x != nil {
+		return x.ShareId
+	}
+	return ""
+}
+
+func (x *Share) GetWithLocation() bool {
+	if x != nil {
+		return x.WithLocation
+	}
+	return false
+}
+
+func (x *Share) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Share) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+type ListSharesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Oldest first.
+	Shares        []*Share `protobuf:"bytes,1,rep,name=shares,proto3" json:"shares,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSharesResponse) Reset() {
+	*x = ListSharesResponse{}
+	mi := &file_trackstand_v1_shares_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSharesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSharesResponse) ProtoMessage() {}
+
+func (x *ListSharesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trackstand_v1_shares_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSharesResponse.ProtoReflect.Descriptor instead.
+func (*ListSharesResponse) Descriptor() ([]byte, []int) {
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListSharesResponse) GetShares() []*Share {
+	if x != nil {
+		return x.Shares
+	}
+	return nil
+}
+
 type RevokeShareRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ShareId       string                 `protobuf:"bytes,1,opt,name=share_id,json=shareId,proto3" json:"share_id,omitempty"`
@@ -270,7 +428,7 @@ type RevokeShareRequest struct {
 
 func (x *RevokeShareRequest) Reset() {
 	*x = RevokeShareRequest{}
-	mi := &file_trackstand_v1_shares_proto_msgTypes[3]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -282,7 +440,7 @@ func (x *RevokeShareRequest) String() string {
 func (*RevokeShareRequest) ProtoMessage() {}
 
 func (x *RevokeShareRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_shares_proto_msgTypes[3]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -295,7 +453,7 @@ func (x *RevokeShareRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeShareRequest.ProtoReflect.Descriptor instead.
 func (*RevokeShareRequest) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{3}
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RevokeShareRequest) GetShareId() string {
@@ -313,7 +471,7 @@ type RevokeShareResponse struct {
 
 func (x *RevokeShareResponse) Reset() {
 	*x = RevokeShareResponse{}
-	mi := &file_trackstand_v1_shares_proto_msgTypes[4]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -325,7 +483,7 @@ func (x *RevokeShareResponse) String() string {
 func (*RevokeShareResponse) ProtoMessage() {}
 
 func (x *RevokeShareResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_shares_proto_msgTypes[4]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -338,7 +496,7 @@ func (x *RevokeShareResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeShareResponse.ProtoReflect.Descriptor instead.
 func (*RevokeShareResponse) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{4}
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{7}
 }
 
 type PublishLiveRequest struct {
@@ -351,7 +509,7 @@ type PublishLiveRequest struct {
 
 func (x *PublishLiveRequest) Reset() {
 	*x = PublishLiveRequest{}
-	mi := &file_trackstand_v1_shares_proto_msgTypes[5]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -363,7 +521,7 @@ func (x *PublishLiveRequest) String() string {
 func (*PublishLiveRequest) ProtoMessage() {}
 
 func (x *PublishLiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_shares_proto_msgTypes[5]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -376,7 +534,7 @@ func (x *PublishLiveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishLiveRequest.ProtoReflect.Descriptor instead.
 func (*PublishLiveRequest) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{5}
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *PublishLiveRequest) GetRideId() string {
@@ -401,7 +559,7 @@ type PublishLiveResponse struct {
 
 func (x *PublishLiveResponse) Reset() {
 	*x = PublishLiveResponse{}
-	mi := &file_trackstand_v1_shares_proto_msgTypes[6]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -413,7 +571,7 @@ func (x *PublishLiveResponse) String() string {
 func (*PublishLiveResponse) ProtoMessage() {}
 
 func (x *PublishLiveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_shares_proto_msgTypes[6]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -426,7 +584,7 @@ func (x *PublishLiveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishLiveResponse.ProtoReflect.Descriptor instead.
 func (*PublishLiveResponse) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{6}
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{9}
 }
 
 type EndLiveRequest struct {
@@ -438,7 +596,7 @@ type EndLiveRequest struct {
 
 func (x *EndLiveRequest) Reset() {
 	*x = EndLiveRequest{}
-	mi := &file_trackstand_v1_shares_proto_msgTypes[7]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -450,7 +608,7 @@ func (x *EndLiveRequest) String() string {
 func (*EndLiveRequest) ProtoMessage() {}
 
 func (x *EndLiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_shares_proto_msgTypes[7]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -463,7 +621,7 @@ func (x *EndLiveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndLiveRequest.ProtoReflect.Descriptor instead.
 func (*EndLiveRequest) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{7}
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *EndLiveRequest) GetRideId() string {
@@ -481,7 +639,7 @@ type EndLiveResponse struct {
 
 func (x *EndLiveResponse) Reset() {
 	*x = EndLiveResponse{}
-	mi := &file_trackstand_v1_shares_proto_msgTypes[8]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -493,7 +651,7 @@ func (x *EndLiveResponse) String() string {
 func (*EndLiveResponse) ProtoMessage() {}
 
 func (x *EndLiveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_shares_proto_msgTypes[8]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -506,7 +664,7 @@ func (x *EndLiveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndLiveResponse.ProtoReflect.Descriptor instead.
 func (*EndLiveResponse) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{8}
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{11}
 }
 
 type GetSharedRideRequest struct {
@@ -518,7 +676,7 @@ type GetSharedRideRequest struct {
 
 func (x *GetSharedRideRequest) Reset() {
 	*x = GetSharedRideRequest{}
-	mi := &file_trackstand_v1_shares_proto_msgTypes[9]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -530,7 +688,7 @@ func (x *GetSharedRideRequest) String() string {
 func (*GetSharedRideRequest) ProtoMessage() {}
 
 func (x *GetSharedRideRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_shares_proto_msgTypes[9]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -543,7 +701,7 @@ func (x *GetSharedRideRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedRideRequest.ProtoReflect.Descriptor instead.
 func (*GetSharedRideRequest) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{9}
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetSharedRideRequest) GetToken() string {
@@ -574,7 +732,7 @@ type GetSharedRideResponse struct {
 
 func (x *GetSharedRideResponse) Reset() {
 	*x = GetSharedRideResponse{}
-	mi := &file_trackstand_v1_shares_proto_msgTypes[10]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -586,7 +744,7 @@ func (x *GetSharedRideResponse) String() string {
 func (*GetSharedRideResponse) ProtoMessage() {}
 
 func (x *GetSharedRideResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trackstand_v1_shares_proto_msgTypes[10]
+	mi := &file_trackstand_v1_shares_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -599,7 +757,7 @@ func (x *GetSharedRideResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedRideResponse.ProtoReflect.Descriptor instead.
 func (*GetSharedRideResponse) Descriptor() ([]byte, []int) {
-	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{10}
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetSharedRideResponse) GetRiderName() string {
@@ -701,7 +859,18 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\bshare_id\x18\x01 \x01(\tR\ashareId\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\x129\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"Q\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"N\n" +
+	"\x11ListSharesRequest\x129\n" +
+	"\aride_id\x18\x01 \x01(\tB \xbaH\x1d\xc8\x01\x01r\x182\x16^[A-Za-z0-9_-]{22,64}$R\x06rideId\"\xbd\x01\n" +
+	"\x05Share\x12\x19\n" +
+	"\bshare_id\x18\x01 \x01(\tR\ashareId\x12#\n" +
+	"\rwith_location\x18\x02 \x01(\bR\fwithLocation\x129\n" +
+	"\n" +
+	"created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"B\n" +
+	"\x12ListSharesResponse\x12,\n" +
+	"\x06shares\x18\x01 \x03(\v2\x14.trackstand.v1.ShareR\x06shares\"Q\n" +
 	"\x12RevokeShareRequest\x12;\n" +
 	"\bshare_id\x18\x01 \x01(\tB \xbaH\x1d\xc8\x01\x01r\x182\x16^[A-Za-z0-9_-]{22,64}$R\ashareId\"\x15\n" +
 	"\x13RevokeShareResponse\"\x8c\x01\n" +
@@ -741,41 +910,47 @@ func file_trackstand_v1_shares_proto_rawDescGZIP() []byte {
 	return file_trackstand_v1_shares_proto_rawDescData
 }
 
-var file_trackstand_v1_shares_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_trackstand_v1_shares_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_trackstand_v1_shares_proto_goTypes = []any{
 	(*Snapshot)(nil),              // 0: trackstand.v1.Snapshot
 	(*MintShareRequest)(nil),      // 1: trackstand.v1.MintShareRequest
 	(*MintShareResponse)(nil),     // 2: trackstand.v1.MintShareResponse
-	(*RevokeShareRequest)(nil),    // 3: trackstand.v1.RevokeShareRequest
-	(*RevokeShareResponse)(nil),   // 4: trackstand.v1.RevokeShareResponse
-	(*PublishLiveRequest)(nil),    // 5: trackstand.v1.PublishLiveRequest
-	(*PublishLiveResponse)(nil),   // 6: trackstand.v1.PublishLiveResponse
-	(*EndLiveRequest)(nil),        // 7: trackstand.v1.EndLiveRequest
-	(*EndLiveResponse)(nil),       // 8: trackstand.v1.EndLiveResponse
-	(*GetSharedRideRequest)(nil),  // 9: trackstand.v1.GetSharedRideRequest
-	(*GetSharedRideResponse)(nil), // 10: trackstand.v1.GetSharedRideResponse
-	(*CreateRideRequest)(nil),     // 11: trackstand.v1.CreateRideRequest
-	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
-	(RideKind)(0),                 // 13: trackstand.v1.RideKind
-	(RideStatus)(0),               // 14: trackstand.v1.RideStatus
-	(*TrackPoint)(nil),            // 15: trackstand.v1.TrackPoint
+	(*ListSharesRequest)(nil),     // 3: trackstand.v1.ListSharesRequest
+	(*Share)(nil),                 // 4: trackstand.v1.Share
+	(*ListSharesResponse)(nil),    // 5: trackstand.v1.ListSharesResponse
+	(*RevokeShareRequest)(nil),    // 6: trackstand.v1.RevokeShareRequest
+	(*RevokeShareResponse)(nil),   // 7: trackstand.v1.RevokeShareResponse
+	(*PublishLiveRequest)(nil),    // 8: trackstand.v1.PublishLiveRequest
+	(*PublishLiveResponse)(nil),   // 9: trackstand.v1.PublishLiveResponse
+	(*EndLiveRequest)(nil),        // 10: trackstand.v1.EndLiveRequest
+	(*EndLiveResponse)(nil),       // 11: trackstand.v1.EndLiveResponse
+	(*GetSharedRideRequest)(nil),  // 12: trackstand.v1.GetSharedRideRequest
+	(*GetSharedRideResponse)(nil), // 13: trackstand.v1.GetSharedRideResponse
+	(*CreateRideRequest)(nil),     // 14: trackstand.v1.CreateRideRequest
+	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
+	(RideKind)(0),                 // 16: trackstand.v1.RideKind
+	(RideStatus)(0),               // 17: trackstand.v1.RideStatus
+	(*TrackPoint)(nil),            // 18: trackstand.v1.TrackPoint
 }
 var file_trackstand_v1_shares_proto_depIdxs = []int32{
-	11, // 0: trackstand.v1.MintShareRequest.ride:type_name -> trackstand.v1.CreateRideRequest
-	12, // 1: trackstand.v1.MintShareResponse.expires_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: trackstand.v1.PublishLiveRequest.snapshot:type_name -> trackstand.v1.Snapshot
-	13, // 3: trackstand.v1.GetSharedRideResponse.kind:type_name -> trackstand.v1.RideKind
-	12, // 4: trackstand.v1.GetSharedRideResponse.started_at:type_name -> google.protobuf.Timestamp
-	14, // 5: trackstand.v1.GetSharedRideResponse.status:type_name -> trackstand.v1.RideStatus
-	0,  // 6: trackstand.v1.GetSharedRideResponse.snapshot:type_name -> trackstand.v1.Snapshot
-	12, // 7: trackstand.v1.GetSharedRideResponse.snapshot_at:type_name -> google.protobuf.Timestamp
-	15, // 8: trackstand.v1.GetSharedRideResponse.track:type_name -> trackstand.v1.TrackPoint
-	12, // 9: trackstand.v1.GetSharedRideResponse.finished_at:type_name -> google.protobuf.Timestamp
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	14, // 0: trackstand.v1.MintShareRequest.ride:type_name -> trackstand.v1.CreateRideRequest
+	15, // 1: trackstand.v1.MintShareResponse.expires_at:type_name -> google.protobuf.Timestamp
+	15, // 2: trackstand.v1.Share.created_at:type_name -> google.protobuf.Timestamp
+	15, // 3: trackstand.v1.Share.expires_at:type_name -> google.protobuf.Timestamp
+	4,  // 4: trackstand.v1.ListSharesResponse.shares:type_name -> trackstand.v1.Share
+	0,  // 5: trackstand.v1.PublishLiveRequest.snapshot:type_name -> trackstand.v1.Snapshot
+	16, // 6: trackstand.v1.GetSharedRideResponse.kind:type_name -> trackstand.v1.RideKind
+	15, // 7: trackstand.v1.GetSharedRideResponse.started_at:type_name -> google.protobuf.Timestamp
+	17, // 8: trackstand.v1.GetSharedRideResponse.status:type_name -> trackstand.v1.RideStatus
+	0,  // 9: trackstand.v1.GetSharedRideResponse.snapshot:type_name -> trackstand.v1.Snapshot
+	15, // 10: trackstand.v1.GetSharedRideResponse.snapshot_at:type_name -> google.protobuf.Timestamp
+	18, // 11: trackstand.v1.GetSharedRideResponse.track:type_name -> trackstand.v1.TrackPoint
+	15, // 12: trackstand.v1.GetSharedRideResponse.finished_at:type_name -> google.protobuf.Timestamp
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_trackstand_v1_shares_proto_init() }
@@ -791,7 +966,7 @@ func file_trackstand_v1_shares_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_trackstand_v1_shares_proto_rawDesc), len(file_trackstand_v1_shares_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

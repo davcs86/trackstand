@@ -80,6 +80,7 @@ test('On this phone keeps Send again and Delete from the ride another tab record
 	await workerActive(page);
 	await expect(status(page, 'Synced')).toBeVisible();
 	await openRide(page);
+	await expect(button(page, 'Start')).toBeEnabled();
 	await context.setOffline(true);
 	await button(page, 'Start').click();
 	await expect(heading(page, 'Recording')).toBeVisible();
@@ -191,6 +192,7 @@ test('a ride resumed on the tab that is still sending it again keeps its lock', 
 	await signIn(page, rider);
 	await workerActive(page);
 	await openRide(page);
+	await expect(button(page, 'Start')).toBeEnabled();
 	await context.setOffline(true);
 	await button(page, 'Start').click();
 	await expect(heading(page, 'Recording')).toBeVisible();
@@ -223,6 +225,7 @@ test('sending another ride again leaves the ride recorded in this tab to this ta
 	await signIn(page, rider);
 	await workerActive(page);
 	await openRide(page);
+	await expect(button(page, 'Start')).toBeEnabled();
 	await context.setOffline(true);
 	await button(page, 'Start').click();
 	await expect(heading(page, 'Recording')).toBeVisible();

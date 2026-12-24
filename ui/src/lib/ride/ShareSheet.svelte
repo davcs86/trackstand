@@ -1,24 +1,28 @@
 <script lang="ts">
-	import { Alert, Button, Card, RadioGroup, Sheet } from '@hom3lab/tenant-kit-ui';
-	import { tick } from 'svelte';
+	import { Alert, Button, Card, FormActions, RadioGroup, Sheet } from '@hom3lab/tenant-kit-ui';
+	import { tick, untrack } from 'svelte';
 	import type { Offline } from '../offline/client.js';
 	import { RideKind } from '../gen/trackstand/v1/rides_pb.js';
 	import type { RideRow } from './chunks.js';
 	import type { RideSession } from './session.js';
-	import { liveLinks, MAX_LIVE_LINKS, mintShare, revokeShare, type MintFailure, type ShareRow } from './shares.js';
+	import { learnShares, liveLinks, MAX_LIVE_LINKS, mintShare, revokeShare, type MintFailure, type ShareRow } from './shares.js';
 	import { clockTime } from './when.js';
 
-	// Sharing a ride in progress (design § 9), in a sheet: mint a link while recording and online, see it once, revoke
-	// it. The token lives only in this component's state until Done, so a closed sheet does not lose the link; it is
-	// never stored, logged or put in an attribute.
-	let { session, o, recording, nowMs }: { session: RideSession; o: Offline; recording: boolean; nowMs: number } = $props();
+	// Sharing a ride in progress (design § 9). The token lives only in this component's state, until Done or another
+	// ride, so a closed sheet does not lose the link; it is never stored, logged or put in an attribute.
+	let {
+		open = $bindable(false),
+		session,
+		o,
+		recording,
+		nowMs
+	}: { open?: boolean; session: RideSession; o: Offline; recording: boolean; nowMs: number } = $props();
 
 	const shares = $derived(session.shares);
 	const live = $derived(liveLinks($shares, nowMs));
 	const revoking = $derived($shares.filter((r) => r.revoked && r.expiresAt > nowMs));
 	const route = $derived(session.kind === RideKind.ROUTE);
 
-	let open = $state(false);
 	let sendButton = $state<HTMLElement | null>(null);
 	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
 	let shows = $state('figures');
@@ -33,12 +37,32 @@
 		addEventListener('online', update);
 		addEventListener('offline', update);
 		// A revoke the server applied removes its row: read the links again whenever the outbox moves.
-		const stop = o.outbox.status.subscribe(() => void session.reloadShares().catch(() => undefined));
+		const stop = o.outbox.status.subscribe(() => {
+			void session.reloadShares().catch(() => undefined);
+			if (unread) untrack(readLinks);
+		});
 		return () => {
 			removeEventListener('online', update);
 			removeEventListener('offline', update);
 			stop();
 		};
+	});
+
+	/** The server has not said which links the ride has: one whose answer was lost is on no list of this phone. */
+	let unread = true;
+	let reading: Promise<void> | undefined;
+	/** Asked again while it has no answer: as the sheet opens or closes, once the phone is online, and as the outbox moves. */
+	function readLinks(): Promise<void> | undefined {
+		const id = session.openRide();
+		if (!online || id === undefined) return;
+		return (reading ??= learnShares(session.store, id)
+			.then(() => ((unread = false), session.reloadShares()))
+			.catch(() => void (unread = true))
+			.finally(() => (reading = undefined)));
+	}
+	$effect(() => {
+		void open;
+		if (online) void untrack(readLinks);
 	});
 
 	const withLocation = $derived(route && shows === 'location');
@@ -49,8 +73,9 @@
 			: `Made ${clockTime(row.madeAt)}, ${what(row).toLowerCase()}`;
 
 	function sentenceFor(refusal: MintFailure): string {
-		if (refusal === 'finished') return "A link can't be made for this ride: it has finished.";
-		if (refusal === 'failed') return "Couldn't make a link. Try again.";
+		if (refusal === 'finished') return 'A link can’t be made for this ride: it has finished.';
+		if (refusal === 'failed') return 'Couldn’t make a link. Try again.';
+		if (refusal === 'no_answer') return 'No answer. A link may have been made. If it is in the list, revoke it and make a new one.';
 		if (revoking.length > 0) return 'A link is still being revoked. Try again when it is gone from the list.';
 		return `This ride has ${MAX_LIVE_LINKS} live links, and this phone lists ${live.length} of them.${live.length > 0 ? ' Revoke one of these to make a new one.' : ''}`;
 	}
@@ -66,12 +91,19 @@
 			const ride = await session.store.read<RideRow>('rides', id);
 			const got = ride ? await mintShare(session.store, ride, withLocation) : 'failed';
 			await session.reloadShares();
-			if (typeof got === 'string') failure = sentenceFor(got);
-			else {
+			if (typeof got !== 'string') {
 				link = `${location.origin}/share?t=${got.token}`;
 				await tick();
 				sendButton?.focus();
+				return;
 			}
+			if (got !== 'too_many') failure = sentenceFor(got);
+			// The list that an earlier question brings may be older than this answer.
+			await reading;
+			unread = true;
+			await readLinks();
+			// With all of them on the list, the sheet itself says that one must go.
+			if (got === 'too_many' && live.length < MAX_LIVE_LINKS) failure = sentenceFor(got);
 		} catch {
 			failure = sentenceFor('failed');
 		} finally {
@@ -104,18 +136,13 @@
 		try {
 			for (const row of rows) await revokeShare(session.store, row);
 		} catch {
-			failure = "Couldn't revoke the link. Try again.";
+			failure = 'Couldn’t revoke the link. Try again.';
 		} finally {
 			await session.reloadShares().catch(() => undefined);
 			busy = false;
 		}
 	}
 </script>
-
-<Button variant="outline" onclick={() => (open = true)}>Share this ride</Button>
-{#if live.length > 0}
-	<p>{live.length} live {live.length === 1 ? 'link' : 'links'}</p>
-{/if}
 
 <Sheet.Root bind:open>
 	<Sheet.Content>
@@ -136,9 +163,11 @@
 					<p class="break-all font-mono" data-share-link>{link}</p>
 					{#if copied}<p role="status">Copied</p>{/if}
 				</Card.Content>
-				<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-					<Button bind:ref={sendButton} onclick={send}>{canShare ? 'Share link' : 'Copy link'}</Button>
-					<Button variant="outline" onclick={done}>Done</Button>
+				<Card.Footer>
+					<FormActions class="w-full">
+						<Button bind:ref={sendButton} onclick={send}>{canShare ? 'Share link' : 'Copy link'}</Button>
+						<Button variant="outline" onclick={done}>Done</Button>
+					</FormActions>
 				</Card.Footer>
 			</Card.Root>
 		{:else if !online}
@@ -158,7 +187,7 @@
 				{#if withLocation}
 					Anyone with the link sees this ride and nothing else of yours: your name, {o.identity.username}, the figures,
 					and the track on a map with its start and its end hidden by your privacy distances, so the position they see
-					trails you by the end distance. The map's tile provider learns the viewer's address and roughly where the
+					trails you by the end distance. The map’s tile provider learns the viewer’s address and roughly where the
 					ride is.
 				{:else}
 					Anyone with the link sees this ride and nothing else of yours: your name, {o.identity.username}, and the
@@ -179,7 +208,7 @@
 				{#each revoking as row (row.id)}
 					<li>
 						{what(row)}:
-						{online ? 'Revoking' : "Will be revoked when you're back online"}
+						{online ? 'Revoking' : 'Will be revoked when you’re back online'}
 					</li>
 				{/each}
 			</ul>

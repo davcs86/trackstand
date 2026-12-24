@@ -1,13 +1,15 @@
 <script lang="ts">
-	import { enhance, type SubmitFunction } from '$app/forms';
-	import { AlertDialog, Alert, Button, Card, PageHeader } from '@hom3lab/tenant-kit-ui';
+	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
+	import { Alert, AlertDialog, Button, Card, FormActions, once, Page, PageHeader, saveFailure, stillAt, toast } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../../lib/app.js';
 	import Chart from '../../../../lib/components/Chart.svelte';
 	import TrackMap from '../../../../lib/components/TrackMap.svelte';
 	import { RideKind } from '../../../../lib/gen/trackstand/v1/rides_pb.js';
 	import { kindWord } from '../../../../lib/ride/history.js';
-	import { tellLate } from '../../../../lib/ride/late-answer.js';
 	import RideFigures from '../../../../lib/ride/RideFigures.svelte';
+	import SaveProblem from '../../../../lib/ride/SaveProblem.svelte';
+	import type { Told } from '../../../../lib/ride/told.js';
 	import { when } from '../../../../lib/ride/when.js';
 
 	let { data, form } = $props();
@@ -16,13 +18,28 @@
 	const units = $derived(data.units);
 	const confirming = $derived(form?.action === 'delete' && form.confirm === true);
 	let asking = $state(false);
-	// On this page still, the dialog closed or not, the answer leads to History: the ride is gone.
-	const submitDelete: SubmitFunction =
-		({ action }) =>
-		(done) =>
-			location.pathname === action.pathname
-				? done.update()
-				: tellLate(done.result, { saved: 'Ride deleted', notSaved: 'Ride not deleted.' });
+	let failure = $state.raw<Told>();
+	const name = $derived(data.name || `${kindWord(data.kind)}, ${when(data.startedAt, 'UTC')}`);
+
+	const submitDelete = once(() => {
+		const online = navigator.onLine;
+		const here = stillAt();
+		const deleted = `Ride deleted: ${name}`;
+		failure = undefined;
+		return async ({ result, update }) => {
+			const failed = saveFailure(result, online);
+			// Nothing is loaded again: the page of a deleted ride is a 404, and a second Delete of it counts as done.
+			if (failed) {
+				const told = failed.outcome === 'no-answer' ? { ...failed, sentence: 'Delete again to be sure.' } : failed;
+				if (asking) failure = told;
+				else toast.failure(told);
+			} else {
+				toast(deleted);
+				if (await here()) await goto('/history');
+				else await update();
+			}
+		};
+	});
 
 	// Display units: km/h or mph, from the metres per second the charts carry.
 	const speedUnit = $derived(units === 'imperial' ? 'mph' : 'km/h');
@@ -70,18 +87,18 @@
 
 <svelte:head><title>{title} · {appName}</title></svelte:head>
 
-<PageHeader
-	{title}
-	description="{kindWord(data.kind)}, {when(data.startedAt, 'UTC')}"
-	back={{ href: '/history', label: 'History' }}
->
-	{#snippet actions()}
-		<Button href="/history/{data.id}/rename" variant="outline" data-drawer="Rename ride" data-drawer-focus="name">Rename</Button>
-	{/snippet}
-</PageHeader>
+<Page.Root>
+	<PageHeader
+		{title}
+		description="{kindWord(data.kind)}, {when(data.startedAt, 'UTC')}"
+		back={{ href: '/history', label: 'History' }}
+	>
+		{#snippet actions()}
+			<Button href="/history/{data.id}/rename" variant="outline" data-drawer="Rename ride" data-drawer-focus="name">Rename</Button>
+		{/snippet}
+	</PageHeader>
 
-<div class="grid gap-4.5 xl:mx-auto xl:w-[920px] xl:grid-cols-[448px_448px] xl:gap-x-6">
-	<div class="contents xl:flex xl:flex-col xl:gap-4.5">
+	<Page.Main>
 		{#if data.recording || !data.summary}
 			<Alert.Root>
 				<Alert.Description>This ride is not finished, or its last part has not been uploaded yet.</Alert.Description>
@@ -101,15 +118,15 @@
 				<Card.Content><TrackMap points={data.track} {units} tileUrl={data.tileUrl} /></Card.Content>
 			</Card.Root>
 		{/if}
-	</div>
+	</Page.Main>
 
-	<div class="contents xl:flex xl:flex-col xl:gap-4.5">
+	<Page.Aside>
 		{#each charts as chart (chart.title)}
 			<Chart title={chart.title} unit={chart.unit} points={chart.points} decimals={chart.decimals} figures={chart.figures} />
 		{/each}
-	</div>
+	</Page.Aside>
 
-	<div class="xl:col-span-2">
+	<div>
 		{#if confirming}
 			<Card.Root class="max-w-md" role="group" aria-labelledby="confirm-delete">
 				<Card.Header>
@@ -117,10 +134,12 @@
 					<Card.Description>The ride, its readings and its share links are removed. This cannot be undone.</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<form method="POST" action="?/delete" class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
+					<form method="POST" action="?/delete">
 						<input type="hidden" name="confirmed" value="yes" />
-						<Button type="submit" variant="destructive">Delete</Button>
-						<Button href="?" variant="outline">Cancel</Button>
+						<FormActions>
+							<Button type="submit" variant="destructive">Delete</Button>
+							<Button href="?" variant="outline">Cancel</Button>
+						</FormActions>
 					</form>
 				</Card.Content>
 			</Card.Root>
@@ -131,6 +150,7 @@
 				action="?/delete#confirm-delete"
 				onsubmit={(e) => {
 					e.preventDefault();
+					failure = undefined;
 					asking = true;
 				}}
 			>
@@ -138,7 +158,7 @@
 			</form>
 		{/if}
 	</div>
-</div>
+</Page.Root>
 
 <AlertDialog.Root bind:open={asking}>
 	<AlertDialog.Content>
@@ -148,12 +168,14 @@
 				The ride, its readings and its share links are removed. This cannot be undone.
 			</AlertDialog.Description>
 		</AlertDialog.Header>
-		<AlertDialog.Footer>
-			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-			<form method="POST" action="?/delete" class="contents" use:enhance={submitDelete}>
-				<input type="hidden" name="confirmed" value="yes" />
+		<form method="POST" action="?/delete" class="grid gap-3.5" use:enhance={submitDelete}>
+			<input type="hidden" name="confirmed" value="yes" />
+			<SaveProblem told={failure} />
+			<AlertDialog.Footer>
 				<Button type="submit" variant="destructive">Delete</Button>
-			</form>
-		</AlertDialog.Footer>
+				<!-- In a form a button without a type submits it: Cancel would delete the ride. -->
+				<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
+			</AlertDialog.Footer>
+		</form>
 	</AlertDialog.Content>
 </AlertDialog.Root>
