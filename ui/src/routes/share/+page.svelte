@@ -72,6 +72,7 @@
 	const s = $derived(view.snapshot);
 	const age = $derived(view.snapshotAt === undefined ? undefined : Math.max(0, now + skew - view.snapshotAt));
 	const silent = $derived(view.snapshotAt !== undefined && view.renderedAt - view.snapshotAt > NO_SIGNAL_MS);
+	const paused = $derived(view.finished ? undefined : view.pausedSince);
 	const hhmm = (ms: number) =>
 		new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(ms);
 
@@ -81,6 +82,8 @@
 		if (view.finished) return 'The ride has finished.';
 		if (offline) return `You are offline. ${from}`;
 		if (failed >= FAILED_REFRESHES) return `${from} The page could not be refreshed and tries again.`;
+		if (paused && view.snapshotAt !== undefined)
+			return `Paused since ${hhmm(paused)}${silent ? `. Last heard from at ${hhmm(view.snapshotAt)}.` : ''}`;
 		if (silent && view.snapshotAt !== undefined) return `No signal from the rider since ${hhmm(view.snapshotAt)}`;
 		return undefined;
 	});
@@ -125,7 +128,7 @@
 
 	<Card.Root tier="summary">
 		<Card.Header>
-			<Card.Title level={2}>{view.finished ? 'Ride' : 'Now'}</Card.Title>
+			<Card.Title level={2}>{view.finished ? 'Ride' : paused ? 'Last figures' : 'Now'}</Card.Title>
 			{#if !view.finished}
 				<Card.Description>
 					{age === undefined ? 'Waiting for the rider’s first figures' : updatedAgo(age)}

@@ -9,8 +9,9 @@ import {
 	RideSummarySchema,
 	SampleSchema
 } from '../src/lib/gen/trackstand/v1/rides_pb';
+import { SnapshotState } from '../src/lib/gen/trackstand/v1/shares_pb';
 import { createRideMessage, finishRideMessage, type RideRow } from '../src/lib/ride/chunks';
-import { endLive, LIVE_EVERY_MS, snapshotOf, startLive, type LiveDeps } from '../src/lib/ride/live';
+import { endLive, LIVE_EVERY_MS, snapshotOf, startLive, type LiveDeps, type LiveLinks } from '../src/lib/ride/live';
 import type { LiveFigures } from '../src/lib/ride/recorder';
 import { applied, collections } from '../src/lib/offline/collections';
 import { liveLinks, revokeShare, type ShareRow } from '../src/lib/ride/shares';
@@ -36,6 +37,17 @@ test('a snapshot holds ride time, distance and the latest readings; the position
 	const bare = snapshotOf(figures({ tMs: 3000 }), true);
 	expect([bare.speed, bare.hr, bare.cadence, bare.power, bare.lat]).toEqual([undefined, undefined, undefined, undefined, undefined]);
 	expect(snapshotOf(figures(undefined), false).tMs).toBe(0);
+	expect(without.state).toBe(SnapshotState.RECORDING);
+});
+
+test('a paused ride says so, without speed, heart rate, cadence and power, at the position of its last second', () => {
+	const f = figures({ tMs: 61_000, speed: 8, hr: 140, cadence: 90, power: 200, lat: 51.5, lon: -0.12, accuracy: 4 });
+	const paused = snapshotOf(f, true, true);
+	expect(paused).toMatchObject({ state: SnapshotState.PAUSED, rideTimeS: 61, tMs: 61_000, distanceM: 488 });
+	expect([paused.speed, paused.hr, paused.cadence, paused.power]).toEqual([undefined, undefined, undefined, undefined]);
+	// The server hides the end distance round the newest position it has: without this one it would draw up to an older one.
+	expect([paused.lat, paused.lon, paused.accuracy]).toEqual([51.5, -0.12, 4]);
+	expect(snapshotOf(f, false, true).lat).toBeUndefined();
 });
 
 function fakeDeps() {
@@ -63,13 +75,13 @@ function fakeDeps() {
 test('the feed posts every 5 s while a link is live and the page online, with the position only when a link has it', async () => {
 	const { deps, posts, tick, running } = fakeDeps();
 	const fig = writable(figures({ tMs: 61_000, hr: 140, lat: 51.5, lon: -0.12 }));
-	let links: { location: boolean } | undefined;
+	let links: ReturnType<LiveLinks>;
 	const stop = startLive('ride-id-0123456789abcdef', fig, () => links, deps);
 	tick();
 	expect(posts).toEqual([]); // no live link
-	links = { location: false };
+	links = { location: false, paused: false };
 	tick();
-	links = { location: true };
+	links = { location: true, paused: false };
 	tick();
 	deps.online_ = false;
 	tick();
@@ -77,8 +89,11 @@ test('the feed posts every 5 s while a link is live and the page online, with th
 	expect(posts[0].body).toMatchObject({ ride_id: 'ride-id-0123456789abcdef', snapshot: { hr: 140, t_ms: 61000 } });
 	expect((posts[0].body as { snapshot: Record<string, unknown> }).snapshot.lat).toBeUndefined();
 	expect((posts[1].body as { snapshot: Record<string, unknown> }).snapshot.lat).toBe(51.5);
-	// A failed post is dropped: nothing is retried or thrown.
+	links = { location: true, paused: true };
 	deps.online_ = true;
+	tick();
+	expect(posts.pop()!.body).toMatchObject({ snapshot: { state: 'SNAPSHOT_STATE_PAUSED', t_ms: 61000, lat: 51.5 } });
+	// A failed post is dropped: nothing is retried or thrown.
 	deps.fail = true;
 	tick();
 	await Promise.resolve();

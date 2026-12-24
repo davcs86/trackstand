@@ -413,6 +413,94 @@ func TestSharedRideNeverShowsLivePosition(t *testing.T) {
 	}
 }
 
+// standing is the snapshot a paused phone goes on publishing: the last second recorded at p, without its live figures.
+func standing(p track.Point) *apiv1.Snapshot {
+	return &apiv1.Snapshot{RideTimeS: p.T / 1000, TMs: p.T, DistanceM: proto.Float64(1234),
+		Lat: proto.Float64(p.Lat), Lon: proto.Float64(p.Lon), Accuracy: proto.Float32(5),
+		State: apiv1.SnapshotState_SNAPSHOT_STATE_PAUSED.Enum()}
+}
+
+// TestPausedRiderStaysHidden: a viewer learns that the rider stands still and not where, out on the road, with the
+// last chunk still on the phone, and back at the start.
+func TestPausedRiderStaysHidden(t *testing.T) {
+	start := track.Point{Lat: 4.6, Lon: -74.1}
+	north := func(seconds ...int) []track.Point {
+		var out []track.Point
+		for i, k := range seconds {
+			out = append(out, track.Point{Lat: 4.6 + float64(k)*1e-4, Lon: -74.1, T: uint32(i * 1000)})
+		}
+		return out
+	}
+	var out, home []int
+	for k := range 300 { // ~11 m a second
+		out = append(out, k)
+	}
+	home = append(home, out[:180]...)
+	for k := 178; k >= 9; k-- { // ends ~100 m from the start
+		home = append(home, k)
+	}
+	for name, c := range map[string]struct {
+		ride     []track.Point
+		uploaded int
+		hides    bool // the privacy distances leave part of this track to draw
+	}{
+		"on the road":             {north(out...), 300, true},
+		"the last chunk queued":   {north(out...), 240, true},
+		"at the start again":      {north(home...), len(home), true},
+		"before leaving it":       {north(out[:30]...), 30, false},
+		"nothing uploaded so far": {north(out...), 0, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			_, token := e.signIn(t, "rider1", "rider")
+			r := newRide(t, time.Now().Add(-10*time.Minute))
+			link := e.mustMint(t, token, r, true)
+			for seq := 0; seq*60 < c.uploaded; seq++ {
+				var chunk []*apiv1.Sample
+				for _, p := range c.ride[seq*60 : min(c.uploaded, seq*60+60)] {
+					chunk = append(chunk, &apiv1.Sample{TMs: p.T, Lat: proto.Float64(p.Lat), Lon: proto.Float64(p.Lon), Accuracy: proto.Float32(5)})
+				}
+				if _, err := e.client.AppendRideChunk(context.Background(), keyed(token, newID(t),
+					&apiv1.AppendRideChunkRequest{RideId: r.GetId(), Seq: uint32(seq), Samples: chunk})); err != nil {
+					t.Fatal(err)
+				}
+			}
+			at := c.ride[len(c.ride)-1]
+			var first *apiv1.GetSharedRideResponse
+			for range 3 { // every 5 s for as long as the pause lasts
+				if err := e.publish(token, r.GetId(), standing(at)); err != nil {
+					t.Fatal(err)
+				}
+				got := e.mustShared(t, link.GetToken())
+				snap := got.GetSnapshot()
+				if snap.GetState() != apiv1.SnapshotState_SNAPSHOT_STATE_PAUSED || snap.GetTMs() != at.T {
+					t.Fatalf("snapshot %v, want paused at %d ms", snap, at.T)
+				}
+				if snap.Lat != nil || snap.Lon != nil || snap.Accuracy != nil {
+					t.Fatal("the position of a standing rider is sent")
+				}
+				if (len(got.GetTrack()) > 0) != c.hides {
+					t.Fatalf("%d track points", len(got.GetTrack()))
+				}
+				for _, p := range got.GetTrack() {
+					if d := track.Distance(pt(p), at); d < 500 {
+						t.Fatalf("drawn %.0f m from where the rider stands, want at least 500", d)
+					}
+					if d := track.Distance(pt(p), start); d < 500 {
+						t.Fatalf("drawn %.0f m from the start, want at least 500", d)
+					}
+				}
+				if first == nil {
+					first = got
+				}
+				if !slices.EqualFunc(got.GetTrack(), first.GetTrack(), func(a, b *apiv1.TrackPoint) bool { return proto.Equal(a, b) }) {
+					t.Fatal("the track changes while the rider stands still")
+				}
+			}
+		})
+	}
+}
+
 // TestSharedTrackBreaksAtHiddenStart: a ride that comes back through its start reaches the viewer as two lines.
 func TestSharedTrackBreaksAtHiddenStart(t *testing.T) {
 	e := newEnv(t)

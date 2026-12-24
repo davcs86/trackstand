@@ -189,13 +189,15 @@ export class RideSession {
 		}
 	}
 
-	/** Snapshots go out only while recording; at finish the server is told, so the ride's links end. */
+	/** Snapshots go out while the ride is open, paused too; at finish the server is told, so the ride's links end. */
 	private feed(s: RecorderState): void {
 		const id = this.rideId;
-		if (s === 'recording' && id !== undefined) {
+		if ((s === 'recording' || s === 'paused') && id !== undefined) {
 			this.stopLive ??= startLive(id, this.recorder.figures, () => {
 				const live = liveLinks(get(this.shares), Date.now());
-				return live.length === 0 ? undefined : { location: live.some((r) => r.withLocation) };
+				return live.length === 0
+					? undefined
+					: { location: live.some((r) => r.withLocation), paused: get(this.recorder.state) === 'paused' };
 			});
 			return;
 		}

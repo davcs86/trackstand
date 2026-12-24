@@ -8,6 +8,13 @@ import "trackstand/v1/rides.proto";
 
 option go_package = "github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1";
 
+// SnapshotState says whether the ride is recorded or paused, by hand or by itself.
+enum SnapshotState {
+  SNAPSHOT_STATE_UNSPECIFIED = 0;
+  SNAPSHOT_STATE_RECORDING = 1;
+  SNAPSHOT_STATE_PAUSED = 2;
+}
+
 // Snapshot is a ride in progress as the phone last published it. Each figure is set only when its source gave one.
 message Snapshot {
   uint32 ride_time_s = 1;
@@ -38,6 +45,9 @@ message Snapshot {
     finite: true
     gte: 0
   }];
+  // Unset by an app from before the field. A paused phone goes on publishing, without speed, hr, cadence and power;
+  // t_ms and the position stay those of the last second recorded.
+  optional SnapshotState state = 11 [(buf.validate.field).enum.defined_only = true];
 }
 
 message MintShareRequest {

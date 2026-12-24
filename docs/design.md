@@ -202,11 +202,15 @@ ride screens fall under its `(offline)` exception (kit § 7).
 - **Feed.** While a link is live and the phone is online, the ride screen posts a snapshot every 5 s (`PublishLive`,
   not through the outbox: a late snapshot is worthless, so failures are dropped). A snapshot holds ride time,
   distance, the current speed, heart rate, cadence and power, and with location the current position. The track
-  comes from the ride's uploaded chunks, so it trails by up to a minute.
+  comes from the ride's uploaded chunks, so it trails by up to a minute. A paused phone goes on sending (owner,
+  2026-12-24): the snapshot says that the ride is paused, leaves out speed, heart rate, cadence and power, and its
+  time and position stay those of the last second recorded.
 - **Viewer.** `/share`, one of the tenant's `ui.public_paths` (kit § 9), server-rendered through the anonymous client and the public RPC
   `GetSharedRide`: the figures, the track when shared with location, "updated N seconds ago", and "No signal from
-  the rider since HH:MM" after 30 s without a snapshot. It refreshes every 5 s by a small script and every 15 s by
-  a refresh header without JavaScript. Polling, not a held connection: cheaper for the server and indifferent to
+  the rider since HH:MM" after 30 s without a snapshot. When the rider stands still, by hand or by the automatic
+  pause, people with the link see it (owner, 2026-12-24): "Paused since HH:MM" above "Last figures", and after 30 s
+  without a snapshot "Paused since HH:MM. Last heard from at HH:MM." in place of "No signal". It refreshes every 5 s
+  by a small script and every 15 s by a refresh header without JavaScript. Polling, not a held connection: cheaper for the server and indifferent to
   mobile networks. The server caches a ride's downsampled track until its next chunk.
 - **Privacy.** A link shows one ride and nothing else of the rider but their display name. Without location it
   draws no track and no map. With location the viewer gets the track on a map (§ 7), with both ends hidden (decided
@@ -215,8 +219,10 @@ ride screens fall under its `(offline)` exception (kit § 7).
     loop that comes home is hidden on the way back too.
   - **End.** The line always stops the end distance of path short of the rider, so where the ride ends is never
     shown. The consequence while the ride is live: **the position a viewer sees trails the rider by that distance**
-    (500 m is about 90 s at 20 km/h). The figures (speed, heart rate, distance) stay current. Once the ride has
-    finished, nothing within the end distance of its last fix is drawn either.
+    (500 m is about 90 s at 20 km/h). The figures (speed, heart rate, distance) stay current. The same holds while
+    the rider stands still: nothing within the end distance of that place is drawn, and the page is not sent where it
+    is (owner, 2026-12-24). Once the ride has finished, nothing within the end distance of
+    its last fix is drawn either.
   - A ride shorter than the two distances together shows no track.
   The sheet that mints the link says what a viewer will see. The page sends `noindex` and § 7's `Referrer-Policy`.
 - **Privacy settings** (in the rider's profile, under Account): the start distance and the end distance, each 0 to

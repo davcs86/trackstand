@@ -2,8 +2,8 @@
 // @generated from file trackstand/v1/shares.proto (package trackstand.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file trackstand/v1/shares.proto.
  */
 export const file_trackstand_v1_shares: GenFile = /*@__PURE__*/
-  fileDesc("Chp0cmFja3N0YW5kL3YxL3NoYXJlcy5wcm90bxINdHJhY2tzdGFuZC52MSL5AgoIU25hcHNob3QSEwoLcmlkZV90aW1lX3MYASABKA0SIAoKZGlzdGFuY2VfbRgCIAEoAUIHukgEEgJAAUgAiAEBEhsKBXNwZWVkGAMgASgCQge6SAQKAkABSAGIAQESDwoCaHIYBCABKA1IAogBARIUCgdjYWRlbmNlGAUgASgNSAOIAQESEgoFcG93ZXIYBiABKA1IBIgBARIrCgNsYXQYByABKAFCGbpIFhIUQAEZAAAAAACAVkApAAAAAACAVsBIBYgBARIrCgNsb24YCCABKAFCGbpIFhIUQAEZAAAAAACAZkApAAAAAACAZsBIBogBARIMCgR0X21zGAkgASgNEiMKCGFjY3VyYWN5GAogASgCQgy6SAkKB0ABLQAAAABIB4gBAUINCgtfZGlzdGFuY2VfbUIICgZfc3BlZWRCBQoDX2hyQgoKCF9jYWRlbmNlQggKBl9wb3dlckIGCgRfbGF0QgYKBF9sb25CCwoJX2FjY3VyYWN5ImEKEE1pbnRTaGFyZVJlcXVlc3QSNgoEcmlkZRgBIAEoCzIgLnRyYWNrc3RhbmQudjEuQ3JlYXRlUmlkZVJlcXVlc3RCBrpIA8gBARIVCg13aXRoX2xvY2F0aW9uGAIgASgIImQKEU1pbnRTaGFyZVJlc3BvbnNlEhAKCHNoYXJlX2lkGAEgASgJEg0KBXRva2VuGAIgASgJEi4KCmV4cGlyZXNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkYKEUxpc3RTaGFyZXNSZXF1ZXN0EjEKB3JpZGVfaWQYASABKAlCILpIHcgBAXIYMhZeW0EtWmEtejAtOV8tXXsyMiw2NH0kIpABCgVTaGFyZRIQCghzaGFyZV9pZBgBIAEoCRIVCg13aXRoX2xvY2F0aW9uGAIgASgIEi4KCmNyZWF0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmV4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjoKEkxpc3RTaGFyZXNSZXNwb25zZRIkCgZzaGFyZXMYASADKAsyFC50cmFja3N0YW5kLnYxLlNoYXJlIkgKElJldm9rZVNoYXJlUmVxdWVzdBIyCghzaGFyZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQiFQoTUmV2b2tlU2hhcmVSZXNwb25zZSJ6ChJQdWJsaXNoTGl2ZVJlcXVlc3QSMQoHcmlkZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQSMQoIc25hcHNob3QYAiABKAsyFy50cmFja3N0YW5kLnYxLlNuYXBzaG90Qga6SAPIAQEiFQoTUHVibGlzaExpdmVSZXNwb25zZSJDCg5FbmRMaXZlUmVxdWVzdBIxCgdyaWRlX2lkGAEgASgJQiC6SB3IAQFyGDIWXltBLVphLXowLTlfLV17MjIsNjR9JCIRCg9FbmRMaXZlUmVzcG9uc2UiRAoUR2V0U2hhcmVkUmlkZVJlcXVlc3QSLAoFdG9rZW4YASABKAlCHbpIGsgBAXIVMhNeW0EtWmEtejAtOV8tXXs0M30kIvsCChVHZXRTaGFyZWRSaWRlUmVzcG9uc2USEgoKcmlkZXJfbmFtZRgBIAEoCRIlCgRraW5kGAIgASgOMhcudHJhY2tzdGFuZC52MS5SaWRlS2luZBIuCgpzdGFydGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCgZzdGF0dXMYBCABKA4yGS50cmFja3N0YW5kLnYxLlJpZGVTdGF0dXMSKQoIc25hcHNob3QYBSABKAsyFy50cmFja3N0YW5kLnYxLlNuYXBzaG90Ei8KC3NuYXBzaG90X2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg13aXRoX2xvY2F0aW9uGAcgASgIEigKBXRyYWNrGAggAygLMhkudHJhY2tzdGFuZC52MS5UcmFja1BvaW50Ei8KC2ZpbmlzaGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEI+WjxnaXRodWIuY29tL2RhdmNzODYvdHJhY2tzdGFuZC9nZW4vdHJhY2tzdGFuZC92MTt0cmFja3N0YW5kdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp, file_trackstand_v1_rides]);
+  fileDesc("Chp0cmFja3N0YW5kL3YxL3NoYXJlcy5wcm90bxINdHJhY2tzdGFuZC52MSK/AwoIU25hcHNob3QSEwoLcmlkZV90aW1lX3MYASABKA0SIAoKZGlzdGFuY2VfbRgCIAEoAUIHukgEEgJAAUgAiAEBEhsKBXNwZWVkGAMgASgCQge6SAQKAkABSAGIAQESDwoCaHIYBCABKA1IAogBARIUCgdjYWRlbmNlGAUgASgNSAOIAQESEgoFcG93ZXIYBiABKA1IBIgBARIrCgNsYXQYByABKAFCGbpIFhIUQAEZAAAAAACAVkApAAAAAACAVsBIBYgBARIrCgNsb24YCCABKAFCGbpIFhIUQAEZAAAAAACAZkApAAAAAACAZsBIBogBARIMCgR0X21zGAkgASgNEiMKCGFjY3VyYWN5GAogASgCQgy6SAkKB0ABLQAAAABIB4gBARI6CgVzdGF0ZRgLIAEoDjIcLnRyYWNrc3RhbmQudjEuU25hcHNob3RTdGF0ZUIIukgFggECEAFICIgBAUINCgtfZGlzdGFuY2VfbUIICgZfc3BlZWRCBQoDX2hyQgoKCF9jYWRlbmNlQggKBl9wb3dlckIGCgRfbGF0QgYKBF9sb25CCwoJX2FjY3VyYWN5QggKBl9zdGF0ZSJhChBNaW50U2hhcmVSZXF1ZXN0EjYKBHJpZGUYASABKAsyIC50cmFja3N0YW5kLnYxLkNyZWF0ZVJpZGVSZXF1ZXN0Qga6SAPIAQESFQoNd2l0aF9sb2NhdGlvbhgCIAEoCCJkChFNaW50U2hhcmVSZXNwb25zZRIQCghzaGFyZV9pZBgBIAEoCRINCgV0b2tlbhgCIAEoCRIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJGChFMaXN0U2hhcmVzUmVxdWVzdBIxCgdyaWRlX2lkGAEgASgJQiC6SB3IAQFyGDIWXltBLVphLXowLTlfLV17MjIsNjR9JCKQAQoFU2hhcmUSEAoIc2hhcmVfaWQYASABKAkSFQoNd2l0aF9sb2NhdGlvbhgCIAEoCBIuCgpjcmVhdGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI6ChJMaXN0U2hhcmVzUmVzcG9uc2USJAoGc2hhcmVzGAEgAygLMhQudHJhY2tzdGFuZC52MS5TaGFyZSJIChJSZXZva2VTaGFyZVJlcXVlc3QSMgoIc2hhcmVfaWQYASABKAlCILpIHcgBAXIYMhZeW0EtWmEtejAtOV8tXXsyMiw2NH0kIhUKE1Jldm9rZVNoYXJlUmVzcG9uc2UiegoSUHVibGlzaExpdmVSZXF1ZXN0EjEKB3JpZGVfaWQYASABKAlCILpIHcgBAXIYMhZeW0EtWmEtejAtOV8tXXsyMiw2NH0kEjEKCHNuYXBzaG90GAIgASgLMhcudHJhY2tzdGFuZC52MS5TbmFwc2hvdEIGukgDyAEBIhUKE1B1Ymxpc2hMaXZlUmVzcG9uc2UiQwoORW5kTGl2ZVJlcXVlc3QSMQoHcmlkZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQiEQoPRW5kTGl2ZVJlc3BvbnNlIkQKFEdldFNoYXJlZFJpZGVSZXF1ZXN0EiwKBXRva2VuGAEgASgJQh26SBrIAQFyFTITXltBLVphLXowLTlfLV17NDN9JCL7AgoVR2V0U2hhcmVkUmlkZVJlc3BvbnNlEhIKCnJpZGVyX25hbWUYASABKAkSJQoEa2luZBgCIAEoDjIXLnRyYWNrc3RhbmQudjEuUmlkZUtpbmQSLgoKc3RhcnRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKQoGc3RhdHVzGAQgASgOMhkudHJhY2tzdGFuZC52MS5SaWRlU3RhdHVzEikKCHNuYXBzaG90GAUgASgLMhcudHJhY2tzdGFuZC52MS5TbmFwc2hvdBIvCgtzbmFwc2hvdF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFQoNd2l0aF9sb2NhdGlvbhgHIAEoCBIoCgV0cmFjaxgIIAMoCzIZLnRyYWNrc3RhbmQudjEuVHJhY2tQb2ludBIvCgtmaW5pc2hlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAqaAoNU25hcHNob3RTdGF0ZRIeChpTTkFQU0hPVF9TVEFURV9VTlNQRUNJRklFRBAAEhwKGFNOQVBTSE9UX1NUQVRFX1JFQ09SRElORxABEhkKFVNOQVBTSE9UX1NUQVRFX1BBVVNFRBACQj5aPGdpdGh1Yi5jb20vZGF2Y3M4Ni90cmFja3N0YW5kL2dlbi90cmFja3N0YW5kL3YxO3RyYWNrc3RhbmR2MWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_timestamp, file_trackstand_v1_rides]);
 
 /**
  * Snapshot is a ride in progress as the phone last published it. Each figure is set only when its source gave one.
@@ -84,6 +84,14 @@ export type Snapshot = Message<"trackstand.v1.Snapshot"> & {
    * @generated from field: optional float accuracy = 10;
    */
   accuracy?: number | undefined;
+
+  /**
+   * Unset by an app from before the field. A paused phone goes on publishing, without speed, hr, cadence and power;
+   * t_ms and the position stay those of the last second recorded.
+   *
+   * @generated from field: optional trackstand.v1.SnapshotState state = 11;
+   */
+  state?: SnapshotState | undefined;
 };
 
 /**
@@ -392,4 +400,32 @@ export type GetSharedRideResponse = Message<"trackstand.v1.GetSharedRideResponse
  */
 export const GetSharedRideResponseSchema: GenMessage<GetSharedRideResponse> = /*@__PURE__*/
   messageDesc(file_trackstand_v1_shares, 13);
+
+/**
+ * SnapshotState says whether the ride is recorded or paused, by hand or by itself.
+ *
+ * @generated from enum trackstand.v1.SnapshotState
+ */
+export enum SnapshotState {
+  /**
+   * @generated from enum value: SNAPSHOT_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: SNAPSHOT_STATE_RECORDING = 1;
+   */
+  RECORDING = 1,
+
+  /**
+   * @generated from enum value: SNAPSHOT_STATE_PAUSED = 2;
+   */
+  PAUSED = 2,
+}
+
+/**
+ * Describes the enum trackstand.v1.SnapshotState.
+ */
+export const SnapshotStateSchema: GenEnum<SnapshotState> = /*@__PURE__*/
+  enumDesc(file_trackstand_v1_shares, 0);
 

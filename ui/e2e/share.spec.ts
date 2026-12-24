@@ -298,9 +298,81 @@ test('30 s without a snapshot, the viewer says since when there has been no sign
 	const since = watch.getByText(/^No signal from the rider since \d\d:\d\d$/);
 	await expect(since).toBeVisible();
 	// The snapshot's time, in the viewer's zone (UTC here); the server keeps it to the second.
-	const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 	expect([hhmm(publishedAt - 2000), hhmm(publishedAt)]).toContain((await since.textContent())!.slice(-5));
 	await viewer.close();
+});
+
+const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
+
+test('a paused ride reads as paused, silent or not, and not as a rider without a signal', async ({ browser, page }) => {
+	await signIn(page, rider);
+	const { token, rideId, publishedAt } = await sharedRouteRide(page.request, false);
+	const publishState = async (snapshot: Record<string, unknown>) => {
+		const res = await page.request.post('/api/live', { headers: { origin }, data: { ride_id: rideId, snapshot: { ride_time_s: 100, distance_m: 2000, ...snapshot } } });
+		expect(res.status()).toBe(204);
+	};
+	// What a phone goes on sending in a pause: t_ms stands still at the last second recorded, 70 s into the ride.
+	await publishState({ t_ms: 70_000, state: 'SNAPSHOT_STATE_PAUSED' });
+
+	const viewer = await viewerContext(browser);
+	const watch = await viewer.newPage();
+	await watch.goto(`/share?t=${token}`);
+	const notice = watch.getByRole('status');
+	// The ride of sharedRouteRide started 120 s before it was minted.
+	const paused = hhmm(publishedAt - 50_000);
+	const before = hhmm(publishedAt - 55_000);
+	await expect(notice).toHaveText(new RegExp(`^Paused since (${paused}|${before})$`));
+	await expect(watch.getByRole('heading', { level: 2, name: 'Last figures', exact: true })).toBeVisible();
+	await expect(watch.getByRole('heading', { name: 'Now', exact: true })).toHaveCount(0);
+	await expect(watch.getByText('2.00 km', { exact: true })).toBeVisible();
+	for (const label of ['Speed', 'Heart rate', 'Cadence', 'Power']) await expect(watch.getByText(label, { exact: true })).toHaveCount(0);
+	expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);
+
+	// A locked phone sends nothing more: it is still a pause.
+	await answers(watch, (view) => ({ ...view, renderedAt: (view.renderedAt as number) + 31_000 }));
+	await expect(notice).toHaveText(/^Paused since \d\d:\d\d\. Last heard from at \d\d:\d\d\.$/, { timeout: 10_000 });
+	await expect(watch.getByText(/No signal/)).toHaveCount(0);
+	await watch.unrouteAll();
+
+	// Riding on clears it.
+	await publishState({ t_ms: 110_000, speed: 8, state: 'SNAPSHOT_STATE_RECORDING' });
+	await expect(watch.getByRole('heading', { level: 2, name: 'Now', exact: true })).toBeVisible({ timeout: 10_000 });
+	await expect(notice).toHaveCount(0);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await viewer.close();
+});
+
+test('a phone goes on sending in a pause, without what stands still', async ({ browser }) => {
+	test.setTimeout(60_000);
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS });
+	await fakeSensors(context, FAKES);
+	const page = await context.newPage();
+	await signIn(page, rider);
+	await page.goto('/ride');
+	await page.getByRole('radio', { name: /^Route/ }).check();
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	await shareButton(page).click();
+	await expect(page.locator('[data-share-privacy]')).toContainText('They also see when the ride is paused.');
+	await createLink(page).click();
+	await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+	const sent = () =>
+		page
+			.waitForRequest((r) => new URL(r.url()).pathname === '/api/live', { timeout: 15_000 })
+			.then((r) => (r.postDataJSON() as { snapshot: Record<string, unknown> }).snapshot);
+	expect(await sent()).toMatchObject({ state: 'SNAPSHOT_STATE_RECORDING', hr: 140 });
+	await page.getByRole('button', { name: 'Pause', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
+	const [first, second] = [await sent(), await sent()];
+	for (const snapshot of [first, second]) {
+		expect(snapshot.state).toBe('SNAPSHOT_STATE_PAUSED');
+		for (const live of ['speed', 'hr', 'cadence', 'power']) expect(snapshot).not.toHaveProperty(live);
+	}
+	expect(second.t_ms).toBe(first.t_ms);
+	await finishRide(page);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await context.close();
 });
 
 test("a viewer who loses the connection is told so, not that the rider went quiet", async ({ browser, page }) => {

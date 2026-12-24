@@ -2,6 +2,7 @@ import { timestampDate } from '@bufbuild/protobuf/wkt';
 import { toHttpError } from '@hom3lab/tenant-kit-server';
 import { error, type RequestEvent } from '@sveltejs/kit';
 import { RideStatus } from '../gen/trackstand/v1/rides_pb.js';
+import { SnapshotState } from '../gen/trackstand/v1/shares_pb.js';
 import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb.js';
 import { server } from './api.js';
 import { mapTileUrl } from './map.js';
@@ -33,6 +34,9 @@ export async function sharedView(event: RequestEvent) {
 		finishedAt: got.finishedAt ? timestampDate(got.finishedAt).getTime() : undefined,
 		withLocation: got.withLocation,
 		snapshotAt: got.snapshotAt ? timestampDate(got.snapshotAt).getTime() : undefined,
+		// The last second recorded; unset while the ride is recorded, and from a phone that does not say which it is.
+		pausedSince:
+			s?.state === SnapshotState.PAUSED && got.startedAt ? timestampDate(got.startedAt).getTime() + s.tMs : undefined,
 		snapshot: s
 			? { rideTimeS: s.rideTimeS, distanceM: s.distanceM, speed: s.speed, hr: s.hr, cadence: s.cadence, power: s.power }
 			: undefined,

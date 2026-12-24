@@ -1,24 +1,29 @@
-// The live feed of a shared ride (design § 9): while a link is live, the page is online and the ride is recording,
+// The live feed of a shared ride (design § 9): while a link is live, the page is online and the ride is open,
 // a snapshot of the latest figures goes to /api/live every 5 s. Not through the outbox: a late snapshot is worthless,
 // so a failed post is dropped, never retried. The position goes only when some live link shares it.
 import { create, toJson, type JsonValue } from '@bufbuild/protobuf';
 import { get, type Readable } from 'svelte/store';
-import { PublishLiveRequestSchema, SnapshotSchema, type Snapshot } from '../gen/trackstand/v1/shares_pb';
+import { PublishLiveRequestSchema, SnapshotSchema, SnapshotState, type Snapshot } from '../gen/trackstand/v1/shares_pb';
 import type { LiveFigures } from './recorder';
 
 export const LIVE_EVERY_MS = 5_000;
 
-/** The snapshot of `figures`: ride time, distance and the latest sample's readings; its position only with location. */
-export function snapshotOf(figures: LiveFigures, withLocation: boolean): Snapshot {
+/**
+ * The snapshot of `figures`: ride time, distance and the latest sample's readings; its position only with location.
+ * A pause leaves the readings out and keeps the position: round the newest one it has, the server hides the end distance.
+ */
+export function snapshotOf(figures: LiveFigures, withLocation: boolean, paused = false): Snapshot {
 	const s = figures.sample;
+	const now = paused ? undefined : s;
 	const snap = create(SnapshotSchema, {
+		state: paused ? SnapshotState.PAUSED : SnapshotState.RECORDING,
 		rideTimeS: Math.floor(figures.elapsedMs / 1000),
 		tMs: s?.tMs ?? 0,
 		...(figures.summary.hasDistance && { distanceM: figures.summary.distanceM }),
-		...(s?.speed !== undefined && { speed: s.speed }),
-		...(s?.hr !== undefined && { hr: s.hr }),
-		...(s?.cadence !== undefined && { cadence: s.cadence }),
-		...(s?.power !== undefined && { power: s.power })
+		...(now?.speed !== undefined && { speed: now.speed }),
+		...(now?.hr !== undefined && { hr: now.hr }),
+		...(now?.cadence !== undefined && { cadence: now.cadence }),
+		...(now?.power !== undefined && { power: now.power })
 	});
 	if (withLocation && s?.lat !== undefined && s.lon !== undefined) {
 		snap.lat = s.lat;
@@ -28,8 +33,8 @@ export function snapshotOf(figures: LiveFigures, withLocation: boolean): Snapsho
 	return snap;
 }
 
-/** What the feed asks of the page each time: undefined when no link is live, else whether one shares location. */
-export type LiveLinks = () => { location: boolean } | undefined;
+/** What the feed asks of the page each time: undefined when no link is live, else whether one shares location and the ride is paused. */
+export type LiveLinks = () => { location: boolean; paused: boolean } | undefined;
 
 export type LiveDeps = {
 	every(ms: number, fn: () => void): () => void;
@@ -59,7 +64,7 @@ export function startLive(rideId: string, figures: Readable<LiveFigures>, links:
 	return deps.every(LIVE_EVERY_MS, () => {
 		const live = links();
 		if (!live || !deps.online()) return;
-		const request = create(PublishLiveRequestSchema, { rideId, snapshot: snapshotOf(get(figures), live.location) });
+		const request = create(PublishLiveRequestSchema, { rideId, snapshot: snapshotOf(get(figures), live.location, live.paused) });
 		deps.post('/api/live', toJson(PublishLiveRequestSchema, request, { useProtoFieldName: true })).catch(() => undefined);
 	});
 }
