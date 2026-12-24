@@ -44,7 +44,8 @@
 	const DASH = '—';
 	/** A tap this soon after the buttons changed was meant for the ones before. */
 	const SETTLE_MS = 700;
-	const STORAGE = 'Couldn’t save. This device’s storage is not available to this app.';
+	/** No cause: the shell's alert gives it (PATTERNS P15). */
+	const FAILED = 'Couldn’t save.';
 
 	let o = $state<Offline>();
 	let session = $state<RideSession>();
@@ -109,7 +110,7 @@
 					if (kept) s.profile = kept.profile;
 					await look(s);
 				} catch {
-					failure = STORAGE;
+					failure = FAILED;
 				}
 				if (gone) return;
 				profile = s.profile;
@@ -157,7 +158,7 @@
 			if (e instanceof RideTaken) {
 				failure = taken;
 				await look(session).catch(() => undefined);
-			} else failure = STORAGE;
+			} else failure = FAILED;
 		} finally {
 			busy = false;
 		}

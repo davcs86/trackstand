@@ -24,7 +24,8 @@
 	// the server refused or keeps failing one or nothing would send it, and the last 20 finished summaries, refreshed
 	// from the server online.
 	const SHOWN = 20;
-	const STORAGE = 'Couldn’t save. This device’s storage is not available to this app.';
+	/** No cause: the shell's alert gives it (PATTERNS P15). */
+	const FAILED = 'Couldn’t save.';
 
 	/**
 	 * failed: only "Send again" uploads it; open: the ride this page's recorder is recording or paused, which is finished
@@ -134,7 +135,7 @@
 					await refreshFromServer(opened);
 					if (!gone) await load(opened);
 				} catch {
-					failure = STORAGE;
+					failure = FAILED;
 					ready = true;
 				}
 				if (gone) return;
@@ -180,7 +181,7 @@
 			await change(o, row, () => resend(store, row.id));
 			void outbox.kick();
 		} catch {
-			failure = STORAGE;
+			failure = FAILED;
 		} finally {
 			busy = false;
 		}
@@ -195,7 +196,7 @@
 		try {
 			await change(o, row, () => deleteRide(store, row.id));
 		} catch {
-			failure = STORAGE;
+			failure = FAILED;
 		} finally {
 			busy = false;
 			deleting = undefined;

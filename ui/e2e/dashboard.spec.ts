@@ -187,7 +187,7 @@ test('every figure fits its tile on one line, in the preview and on the ride, on
 	await finishRide(page);
 });
 
-test('a save that fails says so directly above Save', async ({ page, context }) => {
+test('a save that fails says so directly above Save, and the shell alone says why', async ({ page, context }) => {
 	await context.addInitScript(() => {
 		const put = IDBObjectStore.prototype.put;
 		IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
@@ -195,18 +195,29 @@ test('a save that fails says so directly above Save', async ({ page, context }) 
 			return put.apply(this, args);
 		};
 	});
-	await signIn(page, newcomer);
+	await signIn(page, unedited);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await openEditor(page);
 	await page.evaluate(() => void ((window as { __full?: boolean }).__full = true));
 	const save = button(page, 'Save');
 	await save.click();
-	const alert = page.getByRole('alert').filter({ hasText: "Couldn’t save." });
+	const alert = page.getByRole('alert').filter({ has: page.getByText('Couldn’t save.', { exact: true }) });
+	const why = page.getByText('This phone has no room left for this app. Free some space, then reload.', { exact: true });
 	await expect(alert).toBeInViewport();
+	await expect(why).toHaveCount(1);
 	const [above, below] = [(await alert.boundingBox())!, (await save.boundingBox())!];
 	expect(below.y - (above.y + above.height)).toBeLessThanOrEqual(18);
 	expect(below.y).toBeGreaterThan(above.y);
 	await expect(page.getByText(SAVED)).toHaveCount(0);
+
+	// The ride screen too, when a ride can't start.
+	await page.goto('/ride');
+	await expect(button(page, 'Start')).toBeEnabled();
+	await page.evaluate(() => void ((window as { __full?: boolean }).__full = true));
+	await button(page, 'Start').click();
+	await expect(alert).toBeVisible();
+	await expect(why).toHaveCount(1);
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toHaveCount(0);
 });
 
 test("a save from an older version is refused, and the phone shows the other device's settings", async ({ browser }) => {

@@ -13,7 +13,8 @@
 	// "Edit dashboard" (design § 8) for one ride kind (?kind=static|route): the layout is changed here and kept on this
 	// phone with one Save, which the outbox sends as SaveProfile.
 	const SAVED = 'Saved on this phone. It will be sent when you’re back online.';
-	const STORAGE = 'Couldn’t save. This device’s storage is not available to this app.';
+	/** No cause: the shell's alert gives it (PATTERNS P15). */
+	const FAILED = 'Couldn’t save.';
 
 	const route = $derived(page.url.searchParams.get('kind') === 'route');
 	const kindWords = $derived(route ? 'Route rides' : 'Static rides');
@@ -46,7 +47,7 @@
 				try {
 					profile = (await syncProfile(opened.store))?.profile;
 				} catch {
-					failure = STORAGE;
+					failure = FAILED;
 				}
 				if (gone) return;
 				store = opened.store;
@@ -78,7 +79,7 @@
 			profile = next;
 			toast(SAVED);
 		} catch {
-			failure = STORAGE;
+			failure = FAILED;
 		} finally {
 			busy = false;
 		}
