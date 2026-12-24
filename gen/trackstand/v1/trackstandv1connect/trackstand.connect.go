@@ -66,6 +66,9 @@ const (
 	// TrackstandServiceMintShareProcedure is the fully-qualified name of the TrackstandService's
 	// MintShare RPC.
 	TrackstandServiceMintShareProcedure = "/trackstand.v1.TrackstandService/MintShare"
+	// TrackstandServiceListSharesProcedure is the fully-qualified name of the TrackstandService's
+	// ListShares RPC.
+	TrackstandServiceListSharesProcedure = "/trackstand.v1.TrackstandService/ListShares"
 	// TrackstandServiceRevokeShareProcedure is the fully-qualified name of the TrackstandService's
 	// RevokeShare RPC.
 	TrackstandServiceRevokeShareProcedure = "/trackstand.v1.TrackstandService/RevokeShare"
@@ -102,6 +105,9 @@ type TrackstandServiceClient interface {
 	SaveProfile(context.Context, *connect.Request[v1.SaveProfileRequest]) (*connect.Response[v1.SaveProfileResponse], error)
 	// Mints a share link. Never replay-marked: its answer holds the token, which no stored answer may keep.
 	MintShare(context.Context, *connect.Request[v1.MintShareRequest]) (*connect.Response[v1.MintShareResponse], error)
+	// Lists the live links of one of the caller's rides, never their tokens: the phone finds here a link whose answer
+	// it did not get. A ride that is unknown, or another rider's, has none.
+	ListShares(context.Context, *connect.Request[v1.ListSharesRequest]) (*connect.Response[v1.ListSharesResponse], error)
 	// Revokes a share link. The outbox may send it again.
 	RevokeShare(context.Context, *connect.Request[v1.RevokeShareRequest]) (*connect.Response[v1.RevokeShareResponse], error)
 	// Stores a ride's latest snapshot; sent directly, never through the outbox.
@@ -189,6 +195,12 @@ func NewTrackstandServiceClient(httpClient connect.HTTPClient, baseURL string, o
 			connect.WithSchema(trackstandServiceMethods.ByName("MintShare")),
 			connect.WithClientOptions(opts...),
 		),
+		listShares: connect.NewClient[v1.ListSharesRequest, v1.ListSharesResponse](
+			httpClient,
+			baseURL+TrackstandServiceListSharesProcedure,
+			connect.WithSchema(trackstandServiceMethods.ByName("ListShares")),
+			connect.WithClientOptions(opts...),
+		),
 		revokeShare: connect.NewClient[v1.RevokeShareRequest, v1.RevokeShareResponse](
 			httpClient,
 			baseURL+TrackstandServiceRevokeShareProcedure,
@@ -229,6 +241,7 @@ type trackstandServiceClient struct {
 	getProfile      *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
 	saveProfile     *connect.Client[v1.SaveProfileRequest, v1.SaveProfileResponse]
 	mintShare       *connect.Client[v1.MintShareRequest, v1.MintShareResponse]
+	listShares      *connect.Client[v1.ListSharesRequest, v1.ListSharesResponse]
 	revokeShare     *connect.Client[v1.RevokeShareRequest, v1.RevokeShareResponse]
 	publishLive     *connect.Client[v1.PublishLiveRequest, v1.PublishLiveResponse]
 	endLive         *connect.Client[v1.EndLiveRequest, v1.EndLiveResponse]
@@ -290,6 +303,11 @@ func (c *trackstandServiceClient) MintShare(ctx context.Context, req *connect.Re
 	return c.mintShare.CallUnary(ctx, req)
 }
 
+// ListShares calls trackstand.v1.TrackstandService.ListShares.
+func (c *trackstandServiceClient) ListShares(ctx context.Context, req *connect.Request[v1.ListSharesRequest]) (*connect.Response[v1.ListSharesResponse], error) {
+	return c.listShares.CallUnary(ctx, req)
+}
+
 // RevokeShare calls trackstand.v1.TrackstandService.RevokeShare.
 func (c *trackstandServiceClient) RevokeShare(ctx context.Context, req *connect.Request[v1.RevokeShareRequest]) (*connect.Response[v1.RevokeShareResponse], error) {
 	return c.revokeShare.CallUnary(ctx, req)
@@ -332,6 +350,9 @@ type TrackstandServiceHandler interface {
 	SaveProfile(context.Context, *connect.Request[v1.SaveProfileRequest]) (*connect.Response[v1.SaveProfileResponse], error)
 	// Mints a share link. Never replay-marked: its answer holds the token, which no stored answer may keep.
 	MintShare(context.Context, *connect.Request[v1.MintShareRequest]) (*connect.Response[v1.MintShareResponse], error)
+	// Lists the live links of one of the caller's rides, never their tokens: the phone finds here a link whose answer
+	// it did not get. A ride that is unknown, or another rider's, has none.
+	ListShares(context.Context, *connect.Request[v1.ListSharesRequest]) (*connect.Response[v1.ListSharesResponse], error)
 	// Revokes a share link. The outbox may send it again.
 	RevokeShare(context.Context, *connect.Request[v1.RevokeShareRequest]) (*connect.Response[v1.RevokeShareResponse], error)
 	// Stores a ride's latest snapshot; sent directly, never through the outbox.
@@ -415,6 +436,12 @@ func NewTrackstandServiceHandler(svc TrackstandServiceHandler, opts ...connect.H
 		connect.WithSchema(trackstandServiceMethods.ByName("MintShare")),
 		connect.WithHandlerOptions(opts...),
 	)
+	trackstandServiceListSharesHandler := connect.NewUnaryHandler(
+		TrackstandServiceListSharesProcedure,
+		svc.ListShares,
+		connect.WithSchema(trackstandServiceMethods.ByName("ListShares")),
+		connect.WithHandlerOptions(opts...),
+	)
 	trackstandServiceRevokeShareHandler := connect.NewUnaryHandler(
 		TrackstandServiceRevokeShareProcedure,
 		svc.RevokeShare,
@@ -463,6 +490,8 @@ func NewTrackstandServiceHandler(svc TrackstandServiceHandler, opts ...connect.H
 			trackstandServiceSaveProfileHandler.ServeHTTP(w, r)
 		case TrackstandServiceMintShareProcedure:
 			trackstandServiceMintShareHandler.ServeHTTP(w, r)
+		case TrackstandServiceListSharesProcedure:
+			trackstandServiceListSharesHandler.ServeHTTP(w, r)
 		case TrackstandServiceRevokeShareProcedure:
 			trackstandServiceRevokeShareHandler.ServeHTTP(w, r)
 		case TrackstandServicePublishLiveProcedure:
@@ -522,6 +551,10 @@ func (UnimplementedTrackstandServiceHandler) SaveProfile(context.Context, *conne
 
 func (UnimplementedTrackstandServiceHandler) MintShare(context.Context, *connect.Request[v1.MintShareRequest]) (*connect.Response[v1.MintShareResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.MintShare is not implemented"))
+}
+
+func (UnimplementedTrackstandServiceHandler) ListShares(context.Context, *connect.Request[v1.ListSharesRequest]) (*connect.Response[v1.ListSharesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("trackstand.v1.TrackstandService.ListShares is not implemented"))
 }
 
 func (UnimplementedTrackstandServiceHandler) RevokeShare(context.Context, *connect.Request[v1.RevokeShareRequest]) (*connect.Response[v1.RevokeShareResponse], error) {

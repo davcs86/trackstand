@@ -13,6 +13,7 @@ import (
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/davcs86/trackstand/api/internal/track"
 	apiv1 "github.com/davcs86/trackstand/gen/trackstand/v1"
@@ -157,6 +158,54 @@ func TestMintSixthLiveLinkRefused(t *testing.T) {
 	wantRefusal(t, err, connect.CodeFailedPrecondition, "too_many_shares")
 	// The limit is per ride.
 	e.mustMint(t, token, newRide(t, time.Now()), false)
+}
+
+func (e env) listShares(t *testing.T, token, rideID string) []*apiv1.Share {
+	t.Helper()
+	res, err := e.client.ListShares(context.Background(), as(token, &apiv1.ListSharesRequest{RideId: rideID}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.Msg.GetShares()
+}
+
+func TestListSharesAreTheRidesLiveLinks(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now())
+	if got := e.listShares(t, token, r.GetId()); len(got) != 0 {
+		t.Fatalf("a ride the server does not know has links: %v", got)
+	}
+	var minted []*apiv1.MintShareResponse
+	for i := range 4 {
+		minted = append(minted, e.mustMint(t, token, r, i == 1))
+		if _, err := e.db.Writer().Exec(`UPDATE shares SET created_at = ? WHERE id = ?`, 1000+i, minted[i].GetShareId()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.mustMint(t, token, newRide(t, time.Now()), false) // another ride's
+	if _, err := e.revoke(token, newID(t), minted[0].GetShareId()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.db.Writer().Exec(`UPDATE shares SET expires_at = ? WHERE id = ?`, time.Now().Unix(), minted[2].GetShareId()); err != nil {
+		t.Fatal(err)
+	}
+	got := e.listShares(t, token, r.GetId())
+	if len(got) != 2 {
+		t.Fatalf("%d links, want the 2 live ones: %v", len(got), got)
+	}
+	for i, m := range []int{1, 3} {
+		want := &apiv1.Share{ShareId: minted[m].GetShareId(), WithLocation: m == 1,
+			CreatedAt: timestamppb.New(time.Unix(int64(1000+m), 0)), ExpiresAt: minted[m].GetExpiresAt()}
+		if !proto.Equal(got[i], want) {
+			t.Fatalf("link %d is %v, want %v", i, got[i], want)
+		}
+	}
+	// Another rider's ride answers as one that nobody has.
+	_, other := e.signIn(t, "rider2", "rider")
+	if got := e.listShares(t, other, r.GetId()); len(got) != 0 {
+		t.Fatalf("another rider reads %v", got)
+	}
 }
 
 func TestShareTokenNeverStored(t *testing.T) {
@@ -706,6 +755,10 @@ func TestAnonymousReachesOnlyGetSharedRide(t *testing.T) {
 		},
 		"MintShare": func() error {
 			_, err := e.client.MintShare(ctx, connect.NewRequest(&apiv1.MintShareRequest{}))
+			return err
+		},
+		"ListShares": func() error {
+			_, err := e.client.ListShares(ctx, connect.NewRequest(&apiv1.ListSharesRequest{}))
 			return err
 		},
 		"RevokeShare": func() error {

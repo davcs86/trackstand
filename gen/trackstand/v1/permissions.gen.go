@@ -26,6 +26,7 @@ var Methods = map[string]rpc.MethodAccess{
 	"/trackstand.v1.TrackstandService/GetProfile":      {Permission: PermProfileWrite},
 	"/trackstand.v1.TrackstandService/SaveProfile":     {Permission: PermProfileWrite, Replay: true},
 	"/trackstand.v1.TrackstandService/MintShare":       {Permission: PermShareWrite},
+	"/trackstand.v1.TrackstandService/ListShares":      {Permission: PermShareWrite},
 	"/trackstand.v1.TrackstandService/RevokeShare":     {Permission: PermShareWrite, Replay: true},
 	"/trackstand.v1.TrackstandService/PublishLive":     {Permission: PermShareWrite},
 	"/trackstand.v1.TrackstandService/EndLive":         {Permission: PermShareWrite},

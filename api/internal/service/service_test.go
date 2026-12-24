@@ -159,6 +159,7 @@ func TestMethodAccess(t *testing.T) {
 		svc + "GetProfile":      {Permission: apiv1.PermProfileWrite},
 		svc + "SaveProfile":     {Permission: apiv1.PermProfileWrite, Replay: true},
 		svc + "MintShare":       {Permission: apiv1.PermShareWrite},
+		svc + "ListShares":      {Permission: apiv1.PermShareWrite},
 		svc + "RevokeShare":     {Permission: apiv1.PermShareWrite, Replay: true},
 		svc + "PublishLive":     {Permission: apiv1.PermShareWrite},
 		svc + "EndLive":         {Permission: apiv1.PermShareWrite},

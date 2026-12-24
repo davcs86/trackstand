@@ -53,6 +53,26 @@ message MintShareResponse {
   google.protobuf.Timestamp expires_at = 3;
 }
 
+message ListSharesRequest {
+  string ride_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{22,64}$"
+  ];
+}
+
+// Share is a link neither revoked nor expired.
+message Share {
+  string share_id = 1;
+  bool with_location = 2;
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message ListSharesResponse {
+  // Oldest first.
+  repeated Share shares = 1;
+}
+
 message RevokeShareRequest {
   string share_id = 1 [
     (buf.validate.field).required = true,

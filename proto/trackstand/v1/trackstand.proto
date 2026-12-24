@@ -75,6 +75,12 @@ service TrackstandService {
     option (tenantkit.auth.v1.access) = {permission: "share:write"};
   }
 
+  // Lists the live links of one of the caller's rides, never their tokens: the phone finds here a link whose answer
+  // it did not get. A ride that is unknown, or another rider's, has none.
+  rpc ListShares(ListSharesRequest) returns (ListSharesResponse) {
+    option (tenantkit.auth.v1.access) = {permission: "share:write"};
+  }
+
   // Revokes a share link. The outbox may send it again.
   rpc RevokeShare(RevokeShareRequest) returns (RevokeShareResponse) {
     option (tenantkit.auth.v1.access) = {permission: "share:write"};
