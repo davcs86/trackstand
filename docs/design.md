@@ -1,0 +1,227 @@
+# trackstand: design
+
+Date: 2026-12-16. The code cites this document as "design § n".
+
+These are sections 1 to 9 of the design the app was built from. Its other sections are not in this repository. "kit § n"
+points into the
+[design of the kit's offline shell and outbox](https://github.com/davcs86/homelab-tenant-kit/blob/main/docs/superpowers/specs/2026-12-15-offline-shell-and-outbox-design.md).
+What the owner changed later is written where it applies, with its date.
+
+## 1. Tenant shape
+
+`tenantkit.yaml`: `name: trackstand`, `repository: github.com/davcs86/trackstand` (a new repository the owner
+creates), `parts: [api, ui]`, `store: sqlite`, `identity: [local, sso]`, `acl: {resource_grants: false}`,
+`external_accounts: provision`, `exposure: public`, `ui: {offline: true, public_paths: [/share]}`,
+`sessions: {ttl: 720h, sliding: true}`. No MCP part. Written for the kit release that carries the offline design
+(after v1.4.2).
+
+`AUTH_MODE` is `local` (passwords), `oidc` (single sign-on) or `both`.
+
+Roles (`api/acl/roles.yaml`, and the manifest's `roles`): `rider` (`ride:read`, `ride:write`, `profile:write`,
+`share:write`) and `admin` (the kit's user permissions). An admin administers accounts and cannot read rides. Every
+ride, profile and share row carries its `user_id`, and every handler filters by the caller's: ownership is a column
+check in the handler, tested per RPC, not a grant.
+
+## 2. Data
+
+Server (SQLite, tenant migration stream):
+
+- `rides`: `id` (a UUID the phone makes), `user_id`, `kind` (`static` | `route`), `name`, `started_at`, `ended_at`,
+  `status` (`recording` | `finished`), the settings the ride was recorded under (wheel circumference, zone bounds),
+  and the summary columns written at finish (§ 6).
+- `ride_chunks`: `(ride_id, seq)`, `first_t`, `last_t`, `sample_count`, `payload` (the chunk's samples as protobuf,
+  zstd-compressed). One chunk is 60 s of samples. A 3 h ride is 180 rows, a few hundred KB.
+- `profiles`: one row per user: units, wheel circumference (mm), maximum heart rate and the five zone bounds, cue
+  rules (§ 5), dashboard layouts (§ 8) and the privacy settings (§ 9), as one validated protobuf message with
+  `updated_at`.
+- `shares`: `id`, `ride_id`, `user_id`, `token_hash` (SHA-256), `with_location`, `created_at`, `expires_at`,
+  `revoked_at`; and `live`: `ride_id`, `updated_at`, the latest snapshot (§ 9).
+
+A sample (1 per second): `t`, and where known `lat`, `lon`, `alt`, `accuracy`, `speed`, `distance` (cumulative),
+`hr`, `cadence`, `power`, plus a `gap` flag on the first sample after a pause or a suspension.
+
+Phone (the kit's local store, per user): `rides`, `samples` (the open ride's log, keyed `(ride_id, seq)`),
+`profile`, and the kit's outbox.
+
+Growth: about 150–250 KB per ride-hour compressed. A rider with 150 hours a year adds under 40 MB a year.
+
+## 3. Recording
+
+The ride screen (`(offline)/ride`) is a state machine persisted on every change: `idle` → `recording` ⇄ `paused` →
+`finished`. Pause is a button; on route rides it is also automatic below 1 km/h for 5 s (a profile switch).
+
+- **Tick.** Once a second the recorder merges the newest value of each source into a sample and appends it to
+  `samples`. Every 60 s, in one `store.write` (kit § 4), it seals those samples into a chunk and enqueues
+  `AppendRideChunk`. Starting enqueues `CreateRide`; finishing seals the last partial chunk and enqueues
+  `FinishRide`. All three are replay-marked (kit § 5) and carry the ride's id as their outbox `group`; the server
+  refuses a chunk whose ride is not the caller's.
+- **When an upload is refused.** The three RPCs are also idempotent by their own keys, whatever the idempotency key:
+  `CreateRide` for a ride the caller already has succeeds; `AppendRideChunk` for a `(ride, seq)` already stored with
+  the same content succeeds; `FinishRide` names the chunk count and is refused (`missing_chunks`) while any `seq`
+  below it is absent, leaving the ride `recording`. The phone keeps a ride's sealed chunks until `FinishRide` is
+  applied, then keeps only the summary. So a ride whose entries were refused, discarded, stuck or older than the
+  kit's 89 days is never a row-by-row clean-up: its history row says "Not uploaded" with two actions, "Send again"
+  (discards the ride's entries and enqueues the three kinds afresh) and "Delete from this phone".
+- **Settings.** A ride needs the rider's profile (wheel size, zones). The app fetches it at every online start;
+  "Start" is refused on a browser that has never fetched it: "Connect once to load your settings." A wrong default
+  would make a ride's distance wrong for good.
+- **Session.** The kit's default session is 12 h; trackstand sets 30 days, sliding, so a rider who uses the app
+  weekly is not signed out between rides. A session that still ends mid-ride stops uploads and sharing, never recording. While a
+  ride is recording the kit's "Sign in" action is deferred ("Sign in after your ride. It's saved on this phone."),
+  because the sign-in navigates away from the ride. "Start" warns when under 4 h of session remain and offers to
+  sign in first.
+- **Crash, reload, dead battery.** On start the app finds a ride still `recording` and offers "Resume" or "Finish
+  it now". At most the current second is lost. Sensors come back without a tap in Bluefy; Chrome needs one tap per
+  sensor (it has no `getDevices`). The break is recorded as a gap.
+- **Screen.** The wake lock is held while `recording` and re-taken whenever the page becomes visible. If the page was
+  hidden anyway, the time away is a gap: no interpolation. Distance across the gap is still right on a wheel sensor,
+  whose counter is cumulative; on GPS-only rides it is the straight line between the fixes either side, marked.
+- **No service worker (Bluefy).** The page cannot load without a connection, but once open it records and queues
+  offline as above. The start screen says so on such a browser: "Open this screen before you lose signal." If the
+  page reloads, crashes or is evicted with no signal, recording stops there: the samples are safe on the phone, and
+  the next time the page loads it offers "Resume" or "Finish it now" (ending at the last sample). On Chrome the same
+  reload resumes offline. (Decided by the owner.)
+- **Storage.** Unsynced rides sit in browser storage, which the browser may evict unless it grants the app
+  persistence. The history shows "On this phone only" on such rides, and the kit's sync status carries the count.
+
+## 4. Sensors
+
+A `Sensor` interface per kind with one Web Bluetooth implementation and one scripted fake for tests.
+
+| Kind | GATT service / characteristic | Gives |
+|---|---|---|
+| Heart rate | `0x180D` / `0x2A37` | bpm (8- or 16-bit by flag) |
+| Speed, cadence | `0x1816` / `0x2A5B` | cumulative wheel and/or crank revolutions with event times; either half may be absent (some cadence sensors send the 5-byte crank-only form) |
+| Power | `0x1818` / `0x2A63` | instantaneous watts; wheel and crank data when the flags say so |
+
+- Several sensors connect at once, each its own device. Rates come from differences of the cumulative counters and
+  their 1/1024 s event times, with 16- and 32-bit roll-over handled and a stale value dropped after 3 s without a
+  new event (coasting reads 0 cadence, not the last value).
+- **Pairing.** "Add sensor" asks for the three services by filter and, when the browser refuses filters (Bluefy),
+  retries with the unfiltered picker; a device that offers none of them is refused with a sentence. Rejections that
+  are not `Error` objects are handled. Known sensors are remembered per browser (device ids are per browser and
+  never leave it).
+- **Drop-outs.** On a disconnect the recorder retries with backoff for the rest of the ride, shows the sensor as
+  lost on the dashboard, and speaks it (§ 5).
+- **Which speed.** Wheel sensor, else a power meter's wheel data, else GPS (route rides only). A static ride with no
+  wheel source records time, cadence, heart rate and power, and shows no speed or distance.
+- Distance from wheel revolutions × the profile's circumference; from GPS by great-circle steps between fixes of
+  30 m accuracy or better, ignoring jumps a bike cannot make. GPS speed is taken from the fix when supplied (Chrome)
+  and computed from positions when not (Bluefy). Ascent from GPS altitude, smoothed, labelled approximate.
+
+## 5. Audio cues
+
+Speech synthesis in the browser's own voice, with a short tone as the fallback when speech errors. The "Start" tap
+speaks "Ride started", which is what lets later cues play without a tap. A mute control is on every dashboard page.
+
+Rules, per rider, in the profile, each on or off:
+
+| Rule | Setting | Says |
+|---|---|---|
+| Distance | every N km or mi | distance, ride time, average speed |
+| Time | every N minutes | ride time, distance |
+| Heart-rate zone | on change, held 10 s | "Zone 3" |
+| Sensor | on loss and return | "Heart rate sensor lost" |
+| Readout | every N minutes, chosen metrics | the current speed, heart rate, cadence, power |
+
+Cues queue and never overlap; a cue older than 10 s when its turn comes is dropped. The app cannot lower other
+apps' music; that is the browser's.
+
+## 6. History
+
+Server-rendered, under `(app)`: a list of the rider's rides, newest first, with totals per week and month; a ride
+page with the summary, the track (§ 7) and charts of speed, heart rate, cadence and power over time, drawn on the
+server as SVG from downsampled chunks; rename and delete (delete removes the ride, its chunks and its shares, after
+the design system's confirmation pattern).
+
+`FinishRide` computes the summary on the server from the chunks and stores it: distance, elapsed and moving time,
+average and maximum of speed, heart rate, cadence and power, ascent, time in each zone, energy (kJ, with power). The
+phone computes the same figures live for the dashboard and for rides not yet uploaded. Two implementations (Go and
+TypeScript) are unavoidable offline; one shared file of test rides with expected figures holds both to the same
+numbers, as the kit does for session tokens.
+
+Offline, `(offline)/rides` lists what the phone holds: rides not yet uploaded and the last 20 summaries it has seen.
+
+## 7. The track and the map
+
+Everywhere, a route ride's track is first an SVG line through its fixes, drawn by the server (history, share) or the
+phone (ride screen): fitted to the box, start and current or end marks, a scale bar, north up. That line is the whole
+picture on the ride screen, offline, without JavaScript, and whenever tiles do not load.
+
+On the ride page in history and on the share page, when the browser is online and runs JavaScript, the line is
+replaced by the same track on a map: OpenStreetMap's standard tiles through Leaflet (vendored from npm and pinned,
+never a CDN). The OpenStreetMap Foundation's tile usage policy, read 2026-12-16, sets the rules:
+
+- Only tiles for what a person is looking at. No prefetch, no "save this area", nothing in the service worker's
+  cache: the policy forbids offline use outright, which is why the ride screen has no map.
+- "© OpenStreetMap contributors", linked to its copyright page, always visible in a corner of the map.
+- The browser must send a `Referer`: these two pages use `Referrer-Policy: strict-origin-when-cross-origin`, which
+  sends the site's origin and never the path or query, so a share token cannot leak.
+- The browser's own HTTP cache is left alone (no cache-busting).
+- The tile URL is a setting, `map_tile_url` (manifest `settings`, default
+  `https://tile.openstreetmap.org/{z}/{x}/{y}.png`; empty turns maps off), not a constant in the code.
+- The service has no guarantee and may refuse the app without notice. A tile that fails puts the drawn line back,
+  with one sentence; nothing else on the page depends on the map.
+
+What a map costs in privacy: the viewer's browser asks the Foundation's servers for the tiles of the area shown, so
+they learn the viewer's address and roughly where the ride is. The map is fitted to the visible part of the track
+only (§ 9's hidden ends are outside it). The sheet that mints a link says this.
+
+Tests never call the real tile server (the policy blocks automated clients): tile requests are routed to a stub.
+
+## 8. Dashboard
+
+One or more pages the rider swipes between, each a grid of tiles. Tile kinds: speed, average speed, maximum speed,
+distance, ride time, moving time, clock, heart rate, heart-rate zone, cadence, power, 3 s power, ascent, track,
+sensors. Sizes 1×1, 2×1 and 2×2 on a 2-column grid in portrait, 4 in landscape.
+
+"Edit dashboard" adds, removes, resizes and reorders tiles and pages with buttons (no drag-only action). Layouts are
+kept per ride kind in the profile; a new rider gets a default for each. A tile whose source is absent shows a dash
+and the missing sensor's name, never a stale number. The profile uploads through the outbox: `SaveProfile` names the
+server version it was edited from and is refused (`stale_profile`) when the server holds a newer one; the phone then
+takes the server's and says "Your settings were changed on another device. Those are shown now." A week-old queued
+edit therefore cannot overwrite a newer one.
+
+Digits are large and high-contrast inside the kit's palette and tokens; the design system's rules apply, and the
+ride screens fall under its `(offline)` exception (kit § 7).
+
+## 9. Sharing a ride in progress
+
+- **Mint.** On a recording ride, online, the rider chooses "Share this ride", with or without location, and gets
+  `https://<host>/share?t=<token>`: 32 random bytes, base64url. The server stores only its hash. The link is shown
+  once with the browser's share sheet. A ride has at most 5 live links. `MintShare` carries the ride's creation
+  fields and creates the ride when its `CreateRide` is still queued, so minting never waits on the outbox.
+- **Revoke.** From the ride screen. It goes through the outbox (replay-marked), so offline it says "Will be revoked
+  when you're back online"; offline the feed has stopped anyway.
+- **Lifetime.** A link ends at revocation, at its expiry, or 15 minutes after the server learns the ride finished,
+  whichever is first. The expiry is the rider's privacy setting, 1 to 24 hours after minting (default 24; the server
+  refuses more than 24). The finish is learned from `FinishRide`, or from `EndLive`, a direct call the phone makes at finish when
+  online. A ride finished offline leaves its link showing the last snapshot and "No signal from the rider since
+  HH:MM" until one of the three; nothing new is published in that time. An unknown, expired or revoked token gets
+  the same 404.
+- **Feed.** While a link is live and the phone is online, the ride screen posts a snapshot every 5 s (`PublishLive`,
+  not through the outbox: a late snapshot is worthless, so failures are dropped). A snapshot holds ride time,
+  distance, the current speed, heart rate, cadence and power, and with location the current position. The track
+  comes from the ride's uploaded chunks, so it trails by up to a minute.
+- **Viewer.** `/share`, one of the tenant's `ui.public_paths` (kit § 9), server-rendered through the anonymous client and the public RPC
+  `GetSharedRide`: the figures, the track when shared with location, "updated N seconds ago", and "No signal from
+  the rider since HH:MM" after 30 s without a snapshot. It refreshes every 5 s by a small script and every 15 s by
+  a refresh header without JavaScript. Polling, not a held connection: cheaper for the server and indifferent to
+  mobile networks. The server caches a ride's downsampled track until its next chunk.
+- **Privacy.** A link shows one ride and nothing else of the rider but their display name. Without location it
+  draws no track and no map. With location the viewer gets the track on a map (§ 7), with both ends hidden (decided
+  by the owner, 2026-12-16). The hidden parts never leave the server: the page receives only the visible stretch.
+  - **Start.** Nothing within the start distance of the ride's first fix is drawn, at any time in the ride, so a
+    loop that comes home is hidden on the way back too.
+  - **End.** The line always stops the end distance of path short of the rider, so where the ride ends is never
+    shown. The consequence while the ride is live: **the position a viewer sees trails the rider by that distance**
+    (500 m is about 90 s at 20 km/h). The figures (speed, heart rate, distance) stay current. Once the ride has
+    finished, nothing within the end distance of its last fix is drawn either.
+  - A ride shorter than the two distances together shows no track.
+  The sheet that mints the link says what a viewer will see. The page sends `noindex` and § 7's `Referrer-Policy`.
+- **Privacy settings** (in the rider's profile, under Account): the start distance and the end distance, each 0 to
+  5000 m (default 500; 0 turns that end's hiding off), and the link expiry in hours, 1 to 24 (default 24). The
+  distances are read when the page is drawn, so tightening them applies to links already out; the expiry is fixed
+  when a link is minted.
+- **The token is in the query, not the path**, and still works without JavaScript.
+- Sharing needs the phone online. Offline, "Share this ride" is disabled with that sentence.
