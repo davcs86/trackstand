@@ -89,8 +89,8 @@ test('every section saves with JavaScript off', async ({ browser }) => {
 	await expect(page.getByLabel('Hide from the start (m)')).toHaveValue('0');
 	await expect(page.getByLabel('Hide before the end (m)')).toHaveValue('250');
 	await expect(page.getByLabel('A new link lasts (hours)')).toHaveValue('6');
-	await expect(page.getByText('The distances are read when the page is drawn, so tightening them applies to links already out.')).toBeVisible();
-	await expect(page.getByText('The expiry is fixed when a link is minted.')).toBeVisible();
+	await expect(page.getByText('A change of the two distances also counts for links you already sent.')).toBeVisible();
+	await expect(page.getByText('A change of the hours counts only for new links.')).toBeVisible();
 
 	const profile = (await (await context.request.get('/api/profile')).json()) as {
 		wheel_mm: number;

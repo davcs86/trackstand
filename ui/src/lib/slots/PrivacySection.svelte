@@ -21,8 +21,8 @@
 		fields={{ start_hide_m: 'Hide from the start', end_hide_m: 'Hide before the end', link_expiry_h: 'A new link lasts' }}
 	/>
 	<p class="text-(length:--font-size-secondary-sm) text-muted-foreground">
-		A share link never draws the first and last stretch of your ride. 0 turns that end’s hiding off. The distances are read when
-		the page is drawn, so tightening them applies to links already out. The expiry is fixed when a link is minted.
+		A share link never draws the first and last stretch of your ride. 0 turns that end’s hiding off. A change of
+		the two distances also counts for links you already sent. A change of the hours counts only for new links.
 	</p>
 	<Field id="start_hide_m" label="Hide from the start (m)" error={errors.start_hide_m}>
 		{#snippet children(control)}
