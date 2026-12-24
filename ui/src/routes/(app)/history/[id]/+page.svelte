@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import { Alert, AlertDialog, Button, Card, FormActions, once, Page, PageHeader, saveFailure, stillAt, toast } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../../lib/app.js';
 	import Chart from '../../../../lib/components/Chart.svelte';
@@ -19,7 +20,11 @@
 	const confirming = $derived(form?.action === 'delete' && form.confirm === true);
 	let asking = $state(false);
 	let failure = $state.raw<Told>();
-	const name = $derived(data.name || `${kindWord(data.kind)}, ${when(data.startedAt, Date.now(), 'UTC')}`);
+	// The server does not know the rider's time zone: it draws UTC and says so, the page then the rider's own.
+	let zone = $state<'UTC' | undefined>('UTC');
+	onMount(() => (zone = undefined));
+	const started = $derived(`${kindWord(data.kind)}, ${when(data.startedAt, Date.now(), zone)}`);
+	const name = $derived(data.name || started);
 
 	const submitDelete = once(() => {
 		const online = navigator.onLine;
@@ -90,7 +95,7 @@
 <Page.Root>
 	<PageHeader
 		{title}
-		description="{kindWord(data.kind)}, {when(data.startedAt, Date.now(), 'UTC')}"
+		description={started}
 		back={{ href: '/history', label: 'History' }}
 	>
 		{#snippet actions()}

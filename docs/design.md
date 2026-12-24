@@ -135,7 +135,9 @@ server as SVG from downsampled chunks; rename and delete (delete removes the rid
 the design system's confirmation pattern).
 
 Every page writes a moment the same way (owner, 2026-12-24): "09:37" today, "Yesterday 09:37", "22 Dec, 09:37" this
-year, "22 Dec 2026" before.
+year, "22 Dec 2026" before. A ride has the rider's own time zone here too; the server does not know it, so without
+JavaScript the page shows UTC and says so. Weeks and months are counted in UTC, and the totals say so (owner,
+2026-12-24): a ride near midnight can count in the period beside the one its date shows.
 
 `FinishRide` computes the summary on the server from the chunks and stores it: distance, elapsed and moving time,
 average and maximum of speed, heart rate, cadence and power, ascent, time in each zone, energy (kJ, with power). The

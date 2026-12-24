@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Button, Card, Collapsible, EmptyState, Page, PageHeader, Table } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../lib/app.js';
 	import { kindWord } from '../../../lib/ride/history.js';
@@ -8,8 +9,12 @@
 
 	let { data } = $props();
 
+	// The server does not know the rider's time zone: it draws UTC and says so, the page then the rider's own.
+	let zone = $state<'UTC' | undefined>('UTC');
+	onMount(() => (zone = undefined));
+
 	function detail(ride: (typeof data.rides)[number]): string {
-		const parts = [when(ride.startedAt, Date.now(), 'UTC')];
+		const parts = [when(ride.startedAt, Date.now(), zone)];
 		if (ride.recording || !ride.summary) parts.push('Not finished or not fully uploaded');
 		else {
 			if (ride.summary.hasDistance) parts.push(formatDistance(ride.summary.distanceM, data.units));
@@ -69,13 +74,13 @@
 						</div>
 					{/each}
 				</dl>
+				<p class="text-(length:--font-size-secondary-sm) text-muted-foreground">Weeks and months in UTC</p>
 				<Collapsible.Root>
 					<Collapsible.Trigger>All totals</Collapsible.Trigger>
 					<Collapsible.Content class="grid grid-cols-[minmax(0,1fr)] gap-3 pb-3.5">
 						{#each groups as group (group.title)}
 							<div>
 								<h2 class="font-(--heading-weight)">{group.title}</h2>
-								<p class="text-(length:--font-size-secondary-sm) text-muted-foreground">Weeks and months in UTC</p>
 								{@render table(group)}
 							</div>
 						{/each}

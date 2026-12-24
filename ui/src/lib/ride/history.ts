@@ -1,4 +1,4 @@
-// Words for the history pages. Dates and periods are UTC: the totals are, and a server-drawn page has no time zone.
+// Words for the history pages. Periods are UTC, as the totals are.
 import { RideKind, type RideSummary } from '../gen/trackstand/v1/rides_pb.js';
 import { formatAscent, formatDistance, formatDuration, formatSpeed, type Units } from './units.js';
 

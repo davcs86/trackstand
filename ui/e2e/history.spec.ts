@@ -87,7 +87,6 @@ test('the list shows rides newest first, with totals per week and month beside i
 	])
 		await expect(page.getByRole('row', { name: new RegExp(`^${period} ${rides} \\d+\\.\\d km \\d+:\\d\\d:\\d\\d$`) })).toBeVisible();
 	await expect(main(page).getByText('Weeks and months in UTC').filter({ visible: true })).toHaveCount(2);
-	await expect(main(page).getByText(/^15 Dec(, 18:00| 2026) UTC · /)).toBeVisible();
 	// Nothing waits on this phone: no line about it.
 	await expect(main(page).getByRole('link', { name: /only on this phone/ })).toHaveCount(0);
 });
@@ -119,6 +118,40 @@ test('on a phone the newest totals stand above the list, the tables behind "All 
 		for (const table of await page.getByRole('region', { name: /^Totals by/ }).all())
 			expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth), `table at ${width}`).toBe(0);
 	}
+});
+
+test('a ride has the rider\'s own time zone, and UTC only without JavaScript; the totals stay in UTC and say so', async ({ browser }) => {
+	const own = { baseURL: origin, extraHTTPHeaders: ownAddress('history'), timezoneId: 'America/New_York' };
+	const inUtc = (page: Page) => main(page).getByText('Weeks and months in UTC', { exact: true }).filter({ visible: true });
+	const context = await browser.newContext(own);
+	const page = await context.newPage();
+	await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 404 }));
+	await signIn(page, rider);
+	// 16 December in UTC, still the 15th in New York: Trainer session started at 18:00 UTC, 13:00 there.
+	await page.clock.setFixedTime(new Date('2026-12-16T02:00:00Z'));
+	await page.goto('/history');
+	await expect(main(page).getByRole('link', { name: /^Trainer session 13:00 · / })).toBeVisible();
+	await expect(main(page).getByRole('link', { name: /^Morning loop Yesterday 05:00 · / })).toBeVisible();
+	await expect(main(page).getByRole('link', { name: /^November spin 30 Nov, 04:00 · / })).toBeVisible();
+	await expect(inUtc(page)).toHaveCount(2);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(inUtc(page)).toHaveCount(1);
+	expect((await inUtc(page).boundingBox())!.y).toBeLessThan((await heading(page, 'Rides', 2).boundingBox())!.y);
+	await page.goto(`/history/${staticId}`);
+	await expect(main(page).getByText('Static ride, 13:00', { exact: true })).toBeVisible();
+	await signOut(page.request);
+	await context.close();
+
+	const noScript = await browser.newContext({ ...own, javaScriptEnabled: false });
+	const plain = await noScript.newPage();
+	await signIn(plain, rider);
+	await plain.goto('/history');
+	// The server's clock is the real one: a day of an earlier year has no time.
+	await expect(main(plain).getByRole('link', { name: /^November spin 30 Nov(, 09:00| 2026) UTC · / })).toBeVisible();
+	await plain.goto(`/history/${oldId}`);
+	await expect(main(plain).getByText(/^Static ride, 30 Nov(, 09:00| 2026) UTC$/)).toBeVisible();
+	await signOut(plain.request);
+	await noScript.close();
 });
 
 test('without a ride, both lists say so in one place and lead to the first one', async ({ page }) => {
