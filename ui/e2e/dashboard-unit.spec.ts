@@ -24,7 +24,7 @@ import {
 	removeTile,
 	resizeTile
 } from '../src/lib/ride/dashboard/layout';
-import { power3s, tileShown, TRACK_TILE_POINTS, trackPoints, type TileContext } from '../src/lib/ride/dashboard/tiles';
+import { power3s, tileShown, tileUnit, TRACK_TILE_POINTS, trackPoints, type TileContext } from '../src/lib/ride/dashboard/tiles';
 import {
 	keptProfile,
 	profileApplied,
@@ -122,15 +122,21 @@ test.describe('tiles', () => {
 	test('a tile shows its figure while its source gives one', () => {
 		const f = figures([{ speed: 8, distance: 520, hr: 140, cadence: 90, power: 200, alt: 12 }], { distanceM: 520, hasDistance: true, ascentM: 7, hasAscent: true });
 		const at = (kind: TileKind) => tileShown(kind, ctx(f));
-		expect(at(SPEED)).toEqual({ show: 'value', value: '28.8 km/h' });
-		expect(at(DISTANCE)).toEqual({ show: 'value', value: '0.52 km' });
-		expect(at(HEART_RATE)).toEqual({ show: 'value', value: '140 bpm' });
-		expect(at(HR_ZONE)).toEqual({ show: 'value', value: 'Zone 3' });
-		expect(at(CADENCE)).toEqual({ show: 'value', value: '90 rpm' });
-		expect(at(POWER)).toEqual({ show: 'value', value: '200 W' });
-		expect(at(ASCENT)).toEqual({ show: 'value', value: '7 m' });
+		expect(at(SPEED)).toEqual({ show: 'value', value: '28.8' });
+		expect(at(DISTANCE)).toEqual({ show: 'value', value: '0.52' });
+		expect(at(HEART_RATE)).toEqual({ show: 'value', value: '140' });
+		expect(at(HR_ZONE)).toEqual({ show: 'words', value: 'Zone 3' });
+		expect(at(CADENCE)).toEqual({ show: 'value', value: '90' });
+		expect(at(POWER)).toEqual({ show: 'value', value: '200' });
+		expect(at(ASCENT)).toEqual({ show: 'value', value: '7' });
 		expect(at(CLOCK)).toEqual({ show: 'value', value: '07:05' });
 		expect(at(TileKind.RIDE_TIME)).toEqual({ show: 'value', value: '0:01:05' });
+	});
+
+	test('the unit stands with the name of a tile, in the units of the rider', () => {
+		expect([SPEED, DISTANCE, ASCENT, HEART_RATE, CADENCE, POWER].map((k) => tileUnit(k, 'metric'))).toEqual(['km/h', 'km', 'm', 'bpm', 'rpm', 'W']);
+		expect([TileKind.AVG_SPEED, DISTANCE, ASCENT, POWER_3S].map((k) => tileUnit(k, 'imperial'))).toEqual(['mph', 'mi', 'ft', 'W']);
+		for (const kind of [HR_ZONE, CLOCK, TRACK, TileKind.RIDE_TIME, TileKind.SENSORS]) expect(tileUnit(kind, 'metric')).toBeUndefined();
 	});
 
 	test("a reading whose source is absent shows the missing source's name, never the last number", () => {
@@ -159,10 +165,10 @@ test.describe('tiles', () => {
 			movingS: 2
 		});
 		expect(tileShown(SPEED, ctx(f))).toEqual({ show: 'missing', source: 'Speed sensor' });
-		expect(tileShown(DISTANCE, ctx(f))).toEqual({ show: 'value', value: '0.51 km' });
-		expect(tileShown(TileKind.AVG_SPEED, ctx(f))).toEqual({ show: 'value', value: '32.4 km/h' });
-		expect(tileShown(TileKind.MAX_SPEED, ctx(f))).toEqual({ show: 'value', value: '36.0 km/h' });
-		expect(tileShown(ASCENT, ctx(f))).toEqual({ show: 'value', value: '10 m' });
+		expect(tileShown(DISTANCE, ctx(f))).toEqual({ show: 'value', value: '0.51' });
+		expect(tileShown(TileKind.AVG_SPEED, ctx(f))).toEqual({ show: 'value', value: '32.4' });
+		expect(tileShown(TileKind.MAX_SPEED, ctx(f))).toEqual({ show: 'value', value: '36.0' });
+		expect(tileShown(ASCENT, ctx(f))).toEqual({ show: 'value', value: '10' });
 		expect(tileShown(TileKind.MOVING_TIME, ctx(f))).toEqual({ show: 'value', value: '0:00:02' });
 	});
 
@@ -180,8 +186,8 @@ test.describe('tiles', () => {
 		const f = figures([{ speed: 8, distance: 520, hr: 140, cadence: 90, power: 200 }], { distanceM: 520, hasDistance: true, avgSpeed: 8 });
 		const at = (kind: TileKind) => tileShown(kind, ctx(f, { paused: true }));
 		for (const kind of [SPEED, HEART_RATE, HR_ZONE, CADENCE, POWER, POWER_3S]) expect(at(kind)).toEqual({ show: 'value', value: '—' });
-		expect(at(DISTANCE)).toEqual({ show: 'value', value: '0.52 km' });
-		expect(at(TileKind.AVG_SPEED)).toEqual({ show: 'value', value: '28.8 km/h' });
+		expect(at(DISTANCE)).toEqual({ show: 'value', value: '0.52' });
+		expect(at(TileKind.AVG_SPEED)).toEqual({ show: 'value', value: '28.8' });
 		expect(at(TileKind.RIDE_TIME)).toEqual({ show: 'value', value: '0:01:05' });
 	});
 
@@ -192,7 +198,7 @@ test.describe('tiles', () => {
 		expect(power3s([])).toBeUndefined();
 		expect(tileShown(POWER_3S, ctx(figures([{ power: 100 }, { power: 200 }, { power: 300 }, { power: 401 }])))).toEqual({
 			show: 'value',
-			value: '300 W'
+			value: '300'
 		});
 	});
 

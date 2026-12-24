@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, Card, ToggleGroup } from '@hom3lab/tenant-kit-ui';
+	import { Button, Card, FormActions, NativeSelect, ToggleGroup } from '@hom3lab/tenant-kit-ui';
 	import { tick } from 'svelte';
 	import { TileKind, TileSize, type Layout } from '../../gen/trackstand/v1/profile_pb.js';
 	import {
@@ -122,23 +122,11 @@
 				<div class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
 					<div class="grid gap-1.5">
 						<label for="add-{p}" class="font-semibold">Tile to add to page {p + 1}</label>
-						<div class="relative">
-							<select
-								id="add-{p}"
-								bind:value={adding[p]}
-								class="h-(--control-height) w-full min-w-0 appearance-none rounded-(--radius-input) border border-input bg-background pr-9 pl-3 text-(length:--font-size-input) text-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/32 focus-visible:outline-none"
-							>
-								{#each TILE_KINDS as k (k.kind)}
-									<option value={String(k.kind)}>{k.name}</option>
-								{/each}
-							</select>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 16 16"
-								class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 fill-none stroke-current"
-								stroke-width="2"><path d="M4 6l4 4 4-4" /></svg
-							>
-						</div>
+						<NativeSelect id="add-{p}" bind:value={adding[p]}>
+							{#each TILE_KINDS as k (k.kind)}
+								<option value={String(k.kind)}>{k.name}</option>
+							{/each}
+						</NativeSelect>
 					</div>
 					<Button
 						variant="outline"
@@ -147,16 +135,18 @@
 					>
 				</div>
 			</Card.Content>
-			<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-				<Button variant="outline" disabled={!canMovePage(layout, p, -1)} onclick={() => changePages(movePage(layout, p, -1))}
-					>Move page {p + 1} earlier</Button
-				>
-				<Button variant="outline" disabled={!canMovePage(layout, p, 1)} onclick={() => changePages(movePage(layout, p, 1))}
-					>Move page {p + 1} later</Button
-				>
-				<Button variant="outline" disabled={!canRemovePage(layout)} onclick={() => changePages(removePage(layout, p))}
-					>Remove page {p + 1}</Button
-				>
+			<Card.Footer>
+				<FormActions class="w-full">
+					<Button variant="outline" disabled={!canMovePage(layout, p, -1)} onclick={() => changePages(movePage(layout, p, -1))}
+						>Move page {p + 1} earlier</Button
+					>
+					<Button variant="outline" disabled={!canMovePage(layout, p, 1)} onclick={() => changePages(movePage(layout, p, 1))}
+						>Move page {p + 1} later</Button
+					>
+					<Button variant="outline" disabled={!canRemovePage(layout)} onclick={() => changePages(removePage(layout, p))}
+						>Remove page {p + 1}</Button
+					>
+				</FormActions>
 			</Card.Footer>
 		</Card.Root>
 	{/each}

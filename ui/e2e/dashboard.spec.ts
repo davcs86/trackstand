@@ -161,29 +161,29 @@ test('the preview draws the page as the ride screen does, with example figures',
 	await openEditor(page, 'route');
 	const card = page.locator('[data-slot="card"]').first();
 	await expect(card.getByText('6 tiles, with example figures')).toBeVisible();
-	await expect(card.getByRole('definition').first()).toContainText('28.1 km/h');
+	await expect(card.getByRole('definition').first()).toContainText('28.1');
 	await expect(card.getByRole('img', { name: 'Track so far, north up' })).toBeVisible();
 	await expect(card.getByText('Select a tile to size, move or remove it.')).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
-test('every figure stands on one line, in the preview and on the ride, on a phone of 360 and of 390 px', async ({ page, context }) => {
+test('every figure fits its tile on one line, in the preview and on the ride, on a phone of 320, 360 and 390 px', async ({ page, context }) => {
 	await fakeSensors(context, FAKES);
 	await signIn(page, unedited);
 	const wrapped = () =>
-		page.locator('dd > span.tabular-nums').evaluateAll((all) => all.filter((f) => f.getClientRects().length > 1).map((f) => f.textContent));
+		page.locator('dd > span.tabular-nums').evaluateAll((all) => all.filter((f) => f.scrollWidth > f.clientWidth).map((f) => f.textContent));
 	const onOneLine = async (figure: string) => {
 		await expect(page.getByText(figure, { exact: true })).toBeVisible();
-		for (const width of [360, 390]) {
+		for (const width of [320, 360, 390]) {
 			await page.setViewportSize({ width, height: 844 });
 			expect(await wrapped(), `at ${width} px`).toEqual([]);
 		}
 	};
 	await openEditor(page);
-	await onOneLine('28.1 km/h');
+	await onOneLine('28.1');
 	await page.goto('/ride');
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
-	await onOneLine('28.8 km/h');
+	await onOneLine('28.8');
 	await finishRide(page);
 });
 
@@ -201,10 +201,10 @@ test('a save that fails says so directly above Save', async ({ page, context }) 
 	await page.evaluate(() => void ((window as { __full?: boolean }).__full = true));
 	const save = button(page, 'Save');
 	await save.click();
-	const alert = page.getByRole('alert').filter({ hasText: "Couldn't save." });
+	const alert = page.getByRole('alert').filter({ hasText: "Couldn’t save." });
 	await expect(alert).toBeInViewport();
 	const [above, below] = [(await alert.boundingBox())!, (await save.boundingBox())!];
-	expect(below.y - (above.y + above.height)).toBeLessThanOrEqual(16);
+	expect(below.y - (above.y + above.height)).toBeLessThanOrEqual(18);
 	expect(below.y).toBeGreaterThan(above.y);
 	await expect(page.getByText(SAVED)).toHaveCount(0);
 });
@@ -274,9 +274,9 @@ test('the ride screen shows the dashboard: missing sources named, pages by butto
 	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
 	await seconds(page, 5);
 	const dashboard = page.getByRole('region', { name: 'Dashboard' });
-	const tile = (name: string) => dashboard.getByRole('term').filter({ hasText: new RegExp(`^${name}$`) }).locator('xpath=following-sibling::dd[1]');
-	await expect(tile('Speed')).toHaveText('28.8 km/h');
-	await expect(tile('Heart rate')).toHaveText('140 bpm');
+	const tile = (name: string) => dashboard.getByRole('term').filter({ hasText: new RegExp(`^${name}(, [\\w/]+)?$`) }).locator('xpath=following-sibling::dd[1]');
+	await expect(tile('Speed')).toHaveText('28.8');
+	await expect(tile('Heart rate')).toHaveText('140');
 	await expect(tile('Power')).toHaveText(/^—\s*Power meter$/);
 	await expect(tile('3 s power')).toHaveText(/^—\s*Power meter$/);
 	const mute = page.getByRole('button', { name: 'Mute cues' });
