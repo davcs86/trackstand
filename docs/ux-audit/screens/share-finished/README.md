@@ -6,7 +6,7 @@
 
 **What works:** It says that the ride has finished.
 
-**Verdict:** The rest of the page still talks as if it were going on.
+**Verdict before the fixes:** The rest of the page still talks as if it were going on.
 
 ## Findings on this screen
 
@@ -24,7 +24,9 @@
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
-<img src="before/phone-390-light.webp" width="260" alt="A shared ride, finished, phone-390-light">
+| Before | After |
+|---|---|
+| <img src="before/phone-390-light.webp" width="260" alt="A shared ride, finished, phone-390-light, before"> | <img src="after/phone-390-light.webp" width="260" alt="A shared ride, finished, phone-390-light, after"> |
 
 ### phone-390-dark
 
@@ -32,7 +34,9 @@
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
-<img src="before/phone-390-dark.webp" width="260" alt="A shared ride, finished, phone-390-dark">
+| Before | After |
+|---|---|
+| <img src="before/phone-390-dark.webp" width="260" alt="A shared ride, finished, phone-390-dark, before"> | <img src="after/phone-390-dark.webp" width="260" alt="A shared ride, finished, phone-390-dark, after"> |
 
 ### phone-360-light
 
@@ -40,7 +44,9 @@
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
-<img src="before/phone-360-light.webp" width="260" alt="A shared ride, finished, phone-360-light">
+| Before | After |
+|---|---|
+| <img src="before/phone-360-light.webp" width="260" alt="A shared ride, finished, phone-360-light, before"> | <img src="after/phone-360-light.webp" width="260" alt="A shared ride, finished, phone-360-light, after"> |
 
 ### tablet-768-light
 
@@ -48,7 +54,9 @@
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
-<img src="before/tablet-768-light.webp" width="720" alt="A shared ride, finished, tablet-768-light">
+| Before | After |
+|---|---|
+| <img src="before/tablet-768-light.webp" width="420" alt="A shared ride, finished, tablet-768-light, before"> | <img src="after/tablet-768-light.webp" width="420" alt="A shared ride, finished, tablet-768-light, after"> |
 
 ### desktop-1280-light
 
@@ -56,7 +64,9 @@
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
-<img src="before/desktop-1280-light.webp" width="720" alt="A shared ride, finished, desktop-1280-light">
+| Before | After |
+|---|---|
+| <img src="before/desktop-1280-light.webp" width="420" alt="A shared ride, finished, desktop-1280-light, before"> | <img src="after/desktop-1280-light.webp" width="420" alt="A shared ride, finished, desktop-1280-light, after"> |
 
 ### desktop-1280-dark
 
@@ -64,7 +74,9 @@
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
-<img src="before/desktop-1280-dark.webp" width="720" alt="A shared ride, finished, desktop-1280-dark">
+| Before | After |
+|---|---|
+| <img src="before/desktop-1280-dark.webp" width="420" alt="A shared ride, finished, desktop-1280-dark, before"> | <img src="after/desktop-1280-dark.webp" width="420" alt="A shared ride, finished, desktop-1280-dark, after"> |
 
 ### desktop-1920-light
 

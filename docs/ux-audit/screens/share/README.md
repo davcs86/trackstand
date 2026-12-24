@@ -6,7 +6,7 @@
 
 **What works:** The figures come before the map and refresh by themselves.
 
-**Verdict:** A follower sees a line on a blank box.
+**Verdict before the fixes:** A follower sees a line on a blank box.
 
 ## Findings on this screen
 
@@ -23,42 +23,54 @@
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
-<img src="before/phone-390-light.webp" width="260" alt="A shared ride, live with the map, phone-390-light">
+| Before | After |
+|---|---|
+| <img src="before/phone-390-light.webp" width="260" alt="A shared ride, live with the map, phone-390-light, before"> | <img src="after/phone-390-light.webp" width="260" alt="A shared ride, live with the map, phone-390-light, after"> |
 
 ### phone-390-dark
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
-<img src="before/phone-390-dark.webp" width="260" alt="A shared ride, live with the map, phone-390-dark">
+| Before | After |
+|---|---|
+| <img src="before/phone-390-dark.webp" width="260" alt="A shared ride, live with the map, phone-390-dark, before"> | <img src="after/phone-390-dark.webp" width="260" alt="A shared ride, live with the map, phone-390-dark, after"> |
 
 ### phone-360-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
-<img src="before/phone-360-light.webp" width="260" alt="A shared ride, live with the map, phone-360-light">
+| Before | After |
+|---|---|
+| <img src="before/phone-360-light.webp" width="260" alt="A shared ride, live with the map, phone-360-light, before"> | <img src="after/phone-360-light.webp" width="260" alt="A shared ride, live with the map, phone-360-light, after"> |
 
 ### tablet-768-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
-<img src="before/tablet-768-light.webp" width="720" alt="A shared ride, live with the map, tablet-768-light">
+| Before | After |
+|---|---|
+| <img src="before/tablet-768-light.webp" width="420" alt="A shared ride, live with the map, tablet-768-light, before"> | <img src="after/tablet-768-light.webp" width="420" alt="A shared ride, live with the map, tablet-768-light, after"> |
 
 ### desktop-1280-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
-<img src="before/desktop-1280-light.webp" width="720" alt="A shared ride, live with the map, desktop-1280-light">
+| Before | After |
+|---|---|
+| <img src="before/desktop-1280-light.webp" width="420" alt="A shared ride, live with the map, desktop-1280-light, before"> | <img src="after/desktop-1280-light.webp" width="420" alt="A shared ride, live with the map, desktop-1280-light, after"> |
 
 ### desktop-1280-dark
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
-<img src="before/desktop-1280-dark.webp" width="720" alt="A shared ride, live with the map, desktop-1280-dark">
+| Before | After |
+|---|---|
+| <img src="before/desktop-1280-dark.webp" width="420" alt="A shared ride, live with the map, desktop-1280-dark, before"> | <img src="after/desktop-1280-dark.webp" width="420" alt="A shared ride, live with the map, desktop-1280-dark, after"> |
 
 ### desktop-1920-light
 

@@ -6,7 +6,7 @@
 
 **What works:** Both lists say in a sentence that they are empty.
 
-**Verdict:** No way on to a first ride.
+**Verdict before the fixes:** No way on to a first ride.
 
 ## Findings on this screen
 
@@ -20,37 +20,49 @@
 
 - **minor:** [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride
 
-<img src="before/phone-390-light.webp" width="260" alt="On this phone, a new rider, phone-390-light">
+| Before | After |
+|---|---|
+| <img src="before/phone-390-light.webp" width="260" alt="On this phone, a new rider, phone-390-light, before"> | <img src="after/phone-390-light.webp" width="260" alt="On this phone, a new rider, phone-390-light, after"> |
 
 ### phone-390-dark
 
 - **minor:** [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride
 
-<img src="before/phone-390-dark.webp" width="260" alt="On this phone, a new rider, phone-390-dark">
+| Before | After |
+|---|---|
+| <img src="before/phone-390-dark.webp" width="260" alt="On this phone, a new rider, phone-390-dark, before"> | <img src="after/phone-390-dark.webp" width="260" alt="On this phone, a new rider, phone-390-dark, after"> |
 
 ### phone-360-light
 
 - **minor:** [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride
 
-<img src="before/phone-360-light.webp" width="260" alt="On this phone, a new rider, phone-360-light">
+| Before | After |
+|---|---|
+| <img src="before/phone-360-light.webp" width="260" alt="On this phone, a new rider, phone-360-light, before"> | <img src="after/phone-360-light.webp" width="260" alt="On this phone, a new rider, phone-360-light, after"> |
 
 ### tablet-768-light
 
 - **minor:** [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride
 
-<img src="before/tablet-768-light.webp" width="720" alt="On this phone, a new rider, tablet-768-light">
+| Before | After |
+|---|---|
+| <img src="before/tablet-768-light.webp" width="420" alt="On this phone, a new rider, tablet-768-light, before"> | <img src="after/tablet-768-light.webp" width="420" alt="On this phone, a new rider, tablet-768-light, after"> |
 
 ### desktop-1280-light
 
 - **minor:** [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride
 
-<img src="before/desktop-1280-light.webp" width="720" alt="On this phone, a new rider, desktop-1280-light">
+| Before | After |
+|---|---|
+| <img src="before/desktop-1280-light.webp" width="420" alt="On this phone, a new rider, desktop-1280-light, before"> | <img src="after/desktop-1280-light.webp" width="420" alt="On this phone, a new rider, desktop-1280-light, after"> |
 
 ### desktop-1280-dark
 
 - **minor:** [TS-37](../../README.md#ts-37) Empty lists do not lead to a first ride
 
-<img src="before/desktop-1280-dark.webp" width="720" alt="On this phone, a new rider, desktop-1280-dark">
+| Before | After |
+|---|---|
+| <img src="before/desktop-1280-dark.webp" width="420" alt="On this phone, a new rider, desktop-1280-dark, before"> | <img src="after/desktop-1280-dark.webp" width="420" alt="On this phone, a new rider, desktop-1280-dark, after"> |
 
 ### desktop-1920-light
 

@@ -6,7 +6,7 @@
 
 **What works:** It says since when the figures are old.
 
-**Verdict:** A rider waiting at a light is reported as out of reach.
+**Verdict before the fixes:** A rider waiting at a light is reported as out of reach.
 
 ## Findings on this screen
 
@@ -20,22 +20,42 @@
 
 - **major:** [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider"
 
-<img src="before/phone-390-light.webp" width="260" alt="A shared ride whose rider stopped at a light: the app paused by itself, phone-390-light">
+| Before | After |
+|---|---|
+| <img src="before/phone-390-light.webp" width="260" alt="A shared ride whose rider stopped at a light: the app paused by itself, phone-390-light, before"> | <img src="after/phone-390-light.webp" width="260" alt="A shared ride whose rider stopped at a light: the app paused by itself, phone-390-light, after"> |
 
 ### phone-390-dark
 
 - **major:** [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider"
 
-<img src="before/phone-390-dark.webp" width="260" alt="A shared ride whose rider stopped at a light: the app paused by itself, phone-390-dark">
+| Before | After |
+|---|---|
+| <img src="before/phone-390-dark.webp" width="260" alt="A shared ride whose rider stopped at a light: the app paused by itself, phone-390-dark, before"> | <img src="after/phone-390-dark.webp" width="260" alt="A shared ride whose rider stopped at a light: the app paused by itself, phone-390-dark, after"> |
+
+### phone-360-light
+
+- **major:** [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider"
+
+<img src="after/phone-360-light.webp" width="260" alt="A shared ride whose rider stopped at a light: the app paused by itself, phone-360-light, after">
 
 ### tablet-768-light
 
 - **major:** [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider"
 
-<img src="before/tablet-768-light.webp" width="720" alt="A shared ride whose rider stopped at a light: the app paused by itself, tablet-768-light">
+| Before | After |
+|---|---|
+| <img src="before/tablet-768-light.webp" width="420" alt="A shared ride whose rider stopped at a light: the app paused by itself, tablet-768-light, before"> | <img src="after/tablet-768-light.webp" width="420" alt="A shared ride whose rider stopped at a light: the app paused by itself, tablet-768-light, after"> |
 
 ### desktop-1280-light
 
 - **major:** [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider"
 
-<img src="before/desktop-1280-light.webp" width="720" alt="A shared ride whose rider stopped at a light: the app paused by itself, desktop-1280-light">
+| Before | After |
+|---|---|
+| <img src="before/desktop-1280-light.webp" width="420" alt="A shared ride whose rider stopped at a light: the app paused by itself, desktop-1280-light, before"> | <img src="after/desktop-1280-light.webp" width="420" alt="A shared ride whose rider stopped at a light: the app paused by itself, desktop-1280-light, after"> |
+
+### desktop-1280-dark
+
+- **major:** [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider"
+
+<img src="after/desktop-1280-dark.webp" width="720" alt="A shared ride whose rider stopped at a light: the app paused by itself, desktop-1280-dark, after">
