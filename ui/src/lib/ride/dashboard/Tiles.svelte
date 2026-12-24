@@ -21,9 +21,10 @@
 
 	/** The largest size of a tile's number, in rem; words take half of it. */
 	const largest = (size: TileSize) => (size === TileSize.TILE_SIZE_2X2 ? 6 : size === TileSize.TILE_SIZE_2X1 ? 4 : 3);
-	/** A number stands on one line: as large as its length lets it be in its tile. */
+	/** A number stands on one line: as large as its length lets it be in its tile. The half pixels: some systems round
+	 * the width of each figure to whole ones. */
 	const numberSize = (text: string, size: TileSize) =>
-		`min(${largest(size)}rem, ${(100 / ems(text)).toFixed(1)}cqi${fill ? ', 100cqh - 3rem' : ''})`;
+		`min(${largest(size)}rem, (100cqi - ${text.length / 2}px) / ${ems(text).toFixed(3)}${fill ? ', 100cqh - 3rem' : ''})`;
 	const wordsSize = (size: TileSize) => `min(${largest(size) / 2}rem, ${(50 / ems('0:00:00')).toFixed(1)}cqi)`;
 
 	const span = (size: TileSize) =>
