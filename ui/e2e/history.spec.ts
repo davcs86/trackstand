@@ -87,7 +87,7 @@ test('the list shows rides newest first, with totals per week and month beside i
 	])
 		await expect(page.getByRole('row', { name: new RegExp(`^${period} ${rides} \\d+\\.\\d km \\d+:\\d\\d:\\d\\d$`) })).toBeVisible();
 	await expect(main(page).getByText('Weeks and months in UTC').filter({ visible: true })).toHaveCount(2);
-	await expect(main(page).getByText('15 Dec 2026, 18:00 UTC', { exact: false })).toBeVisible();
+	await expect(main(page).getByText(/^15 Dec(, 18:00| 2026) UTC · /)).toBeVisible();
 	// Nothing waits on this phone: no line about it.
 	await expect(main(page).getByRole('link', { name: /only on this phone/ })).toHaveCount(0);
 });
@@ -260,7 +260,7 @@ test('rename, with JavaScript', async ({ page }) => {
 	await expect(sheet).toHaveCount(0);
 	// On this phone takes the name over, and leads to the ride.
 	await page.goto('/rides');
-	const listed = main(page).getByRole('link', { name: /^Renamed with script, \d{1,2} Dec 2026, \d\d:\d\d/ });
+	const listed = main(page).getByRole('link', { name: /^Renamed with script, 10 Dec(, \d\d:\d\d| 2026)/ });
 	await expect(listed).toHaveAttribute('href', `/history/${id}`);
 	await listed.click();
 	await expect(heading(page, 'Renamed with script')).toBeVisible();

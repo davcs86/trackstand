@@ -9,7 +9,7 @@
 	let { data } = $props();
 
 	function detail(ride: (typeof data.rides)[number]): string {
-		const parts = [when(ride.startedAt, 'UTC')];
+		const parts = [when(ride.startedAt, Date.now(), 'UTC')];
 		if (ride.recording || !ride.summary) parts.push('Not finished or not fully uploaded');
 		else {
 			if (ride.summary.hasDistance) parts.push(formatDistance(ride.summary.distanceM, data.units));

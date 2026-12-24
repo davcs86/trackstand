@@ -19,7 +19,7 @@
 	const confirming = $derived(form?.action === 'delete' && form.confirm === true);
 	let asking = $state(false);
 	let failure = $state.raw<Told>();
-	const name = $derived(data.name || `${kindWord(data.kind)}, ${when(data.startedAt, 'UTC')}`);
+	const name = $derived(data.name || `${kindWord(data.kind)}, ${when(data.startedAt, Date.now(), 'UTC')}`);
 
 	const submitDelete = once(() => {
 		const online = navigator.onLine;
@@ -90,7 +90,7 @@
 <Page.Root>
 	<PageHeader
 		{title}
-		description="{kindWord(data.kind)}, {when(data.startedAt, 'UTC')}"
+		description="{kindWord(data.kind)}, {when(data.startedAt, Date.now(), 'UTC')}"
 		back={{ href: '/history', label: 'History' }}
 	>
 		{#snippet actions()}

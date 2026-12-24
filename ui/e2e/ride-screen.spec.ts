@@ -172,7 +172,7 @@ test('the finished ride stays with its figures, and leads to its page once it is
 	await context.setOffline(true);
 	await finishRide(page);
 	const card = page.getByRole('main');
-	await expect(card.getByRole('heading', { level: 2, name: /^Static ride, \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d$/ })).toBeVisible();
+	await expect(card.getByRole('heading', { level: 2, name: /^Static ride, (Yesterday )?\d\d:\d\d$/ })).toBeVisible();
 	await expect(card.getByText(SAVED)).toBeVisible();
 	await expect(card.getByRole('link', { name: 'On this phone' })).toHaveAttribute('href', '/rides');
 	await expect(card.getByText(/^0\.0\d km$/)).toBeVisible();

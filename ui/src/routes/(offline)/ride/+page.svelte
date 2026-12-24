@@ -500,8 +500,8 @@
 						<Card.Header>
 							<Card.Title level={2}>A ride on this phone was not finished</Card.Title>
 							<Card.Description>
-								Started {when(recovered.startedAt)}. Resume it, or finish it at its last
-								second.
+								Started: {when(recovered.startedAt, Date.now())}. Resume it, or finish it at its
+								last second.
 							</Card.Description>
 						</Card.Header>
 						<Card.Footer>

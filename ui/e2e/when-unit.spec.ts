@@ -4,11 +4,28 @@ import { clockTime, updatedAgo, when } from '../src/lib/ride/when';
 
 // How the app writes an instant and an age, without a browser page.
 
-test('an instant is written in the device\'s zone, with two digits for the time', () => {
-	const at = new Date(2026, 11, 2, 8, 5).getTime();
-	expect(clockTime(at)).toBe('08:05');
-	expect(when(at)).toBe('2 Dec 2026, 08:05');
-	expect(when(Date.UTC(2026, 11, 2, 7, 5), 'UTC')).toBe('2 Dec 2026, 07:05 UTC');
+test('an instant is written as near as it lies: today, yesterday, this year, before', () => {
+	const now = new Date(2026, 11, 24, 0, 30).getTime();
+	const at = (...of: [number, number, number, number, number]) => when(new Date(...of).getTime(), now);
+	expect(clockTime(new Date(2026, 11, 2, 8, 5).getTime())).toBe('08:05');
+	expect(at(2026, 11, 24, 0, 5)).toBe('00:05');
+	expect(at(2026, 11, 23, 23, 50)).toBe('Yesterday 23:50');
+	expect(at(2026, 11, 23, 0, 0)).toBe('Yesterday 00:00');
+	expect(at(2026, 11, 22, 23, 59)).toBe('22 Dec, 23:59');
+	expect(at(2026, 0, 1, 0, 0)).toBe('1 Jan, 00:00');
+	expect(at(2025, 11, 31, 23, 59)).toBe('31 Dec 2025');
+	expect(when(new Date(2025, 11, 31, 9, 37).getTime(), new Date(2026, 0, 1, 8, 0).getTime())).toBe('Yesterday 09:37');
+	// A phone whose clock ran ahead.
+	expect(at(2027, 0, 2, 9, 37)).toBe('2 Jan 2027, 09:37');
+});
+
+test('a page the server draws writes the same in UTC, and says so', () => {
+	const now = Date.UTC(2026, 11, 24, 0, 30);
+	const at = (iso: string) => when(Date.parse(iso), now, 'UTC');
+	expect(at('2026-12-24T00:05:00Z')).toBe('00:05 UTC');
+	expect(at('2026-12-23T07:05:00Z')).toBe('Yesterday 07:05 UTC');
+	expect(at('2026-12-02T07:05:00Z')).toBe('2 Dec, 07:05 UTC');
+	expect(at('2025-12-02T07:05:00Z')).toBe('2 Dec 2025 UTC');
 });
 
 test('the totals\' periods are ISO weeks and months in UTC, with a year only when it is another', () => {

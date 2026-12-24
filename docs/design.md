@@ -134,6 +134,9 @@ page with the summary, the track (§ 7) and charts of speed, heart rate, cadence
 server as SVG from downsampled chunks; rename and delete (delete removes the ride, its chunks and its shares, after
 the design system's confirmation pattern).
 
+Every page writes a moment the same way (owner, 2026-12-24): "09:37" today, "Yesterday 09:37", "22 Dec, 09:37" this
+year, "22 Dec 2026" before.
+
 `FinishRide` computes the summary on the server from the chunks and stores it: distance, elapsed and moving time,
 average and maximum of speed, heart rate, cadence and power, ascent, time in each zone, energy (kJ, with power). The
 phone computes the same figures live for the dashboard and for rides not yet uploaded. Two implementations (Go and

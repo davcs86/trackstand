@@ -203,7 +203,7 @@
 	}
 
 	const title = (ride: { name: string; kind: RideKind; startedAt: number }) =>
-		`${ride.name || kindWord(ride.kind)}, ${when(ride.startedAt)}`;
+		`${ride.name || kindWord(ride.kind)}, ${when(ride.startedAt, Date.now())}`;
 	function figures(summary: RideSummary | undefined): string {
 		if (!summary) return '';
 		const parts = [formatDuration(summary.elapsedS)];

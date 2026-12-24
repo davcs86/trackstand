@@ -34,7 +34,7 @@
 {#if row}
 	<Card.Root tier="summary">
 		<Card.Header>
-			<Card.Title level={2}>{row.name || kindWord(row.kind)}, {when(row.startedAt)}</Card.Title>
+			<Card.Title level={2}>{row.name || kindWord(row.kind)}, {when(row.startedAt, Date.now())}</Card.Title>
 			<Card.Description>
 				{#if sent === 'uploaded'}
 					Uploaded
