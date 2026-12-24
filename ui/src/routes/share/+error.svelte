@@ -14,7 +14,7 @@
 	{#if page.status === 404}
 		<PageHeader title="This link has ended" description="It was revoked, it expired, or it never existed." />
 	{:else}
-		<PageHeader title="The ride can't be shown right now" description="Try again in a moment." />
+		<PageHeader title="The ride can’t be shown right now" description="Try again in a moment." />
 		<!-- An empty address is this page's own, so the token stays out of the page. -->
 		<!-- svelte-ignore a11y_invalid_attribute -->
 		<a href="" data-sveltekit-reload class={buttonVariants()}>Try again</a>

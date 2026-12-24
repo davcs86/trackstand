@@ -99,7 +99,7 @@
 </script>
 
 <svelte:head>
-	<title>{view.riderName}'s ride · {appName}</title>
+	<title>{view.riderName}’s ride · {appName}</title>
 	<noscript><meta http-equiv="refresh" content={String(data.refreshS)} /></noscript>
 </svelte:head>
 
@@ -113,7 +113,7 @@
 
 <main class="mx-auto grid max-w-[448px] gap-4.5 p-4">
 	<PageHeader
-		title="{view.riderName}'s ride"
+		title="{view.riderName}’s ride"
 		description="{kindWord(view.kind)}, {view.finished ? `finished${finishedAt}` : 'shared while it is ridden'}"
 	/>
 
@@ -128,7 +128,7 @@
 			<Card.Title level={2}>{view.finished ? 'Ride' : 'Now'}</Card.Title>
 			{#if !view.finished}
 				<Card.Description>
-					{age === undefined ? "Waiting for the rider's first figures" : updatedAgo(age)}
+					{age === undefined ? 'Waiting for the rider’s first figures' : updatedAgo(age)}
 				</Card.Description>
 			{/if}
 		</Card.Header>

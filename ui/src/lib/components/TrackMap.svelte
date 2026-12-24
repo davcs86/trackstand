@@ -96,7 +96,7 @@
 		<TrackLine {points} {units} {of} />
 	{/if}
 	{#if phase === 'failed'}
-		<p class="mt-1 text-muted-foreground text-sm">The map couldn't load.</p>
+		<p class="mt-1 text-muted-foreground text-sm">The map couldn’t load.</p>
 	{/if}
 	{#if tileUrl !== '' && phase !== 'failed'}
 		<!-- Sized from the start so Leaflet can fit the track; hidden until a tile has loaded. -->

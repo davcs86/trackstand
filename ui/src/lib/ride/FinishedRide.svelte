@@ -42,7 +42,7 @@
 					Saved on this phone.
 					<a href="/login?next=%2Frides" class="font-semibold underline">Sign in to sync</a>
 				{:else}
-					{sent === 'refused' ? 'Not uploaded.' : "Saved on this phone. It will be sent when you're back online."}
+					{sent === 'refused' ? 'Not uploaded.' : 'Saved on this phone. It will be sent when you’re back online.'}
 					<a href="/rides" class="font-semibold underline">On this phone</a>
 				{/if}
 			</Card.Description>

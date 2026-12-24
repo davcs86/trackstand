@@ -93,7 +93,7 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await page.getByRole('radio', { name: 'Figures and the track on a map' }).check();
 	const privacy = page.locator('[data-share-privacy]');
 	await expect(privacy).toContainText('trails you by the end distance');
-	await expect(privacy).toContainText("The map's tile provider learns the viewer's address and roughly where the ride is.");
+	await expect(privacy).toContainText("The map’s tile provider learns the viewer’s address and roughly where the ride is.");
 	await createLink(page).click();
 
 	// The link, shown once.
@@ -116,7 +116,7 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await stubTiles(watch);
 	const res = await watch.goto(new URL(link).pathname + new URL(link).search);
 	expect(res?.status()).toBe(200);
-	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}'s ride` })).toBeVisible();
+	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}’s ride` })).toBeVisible();
 	await expect(watch.getByText(UPDATED)).toBeVisible({ timeout: 15_000 });
 	await expect(watch.getByText(/^140 bpm$/)).toBeVisible({ timeout: 15_000 });
 	await expect(watch.getByText(/^90 rpm$/)).toBeVisible();
@@ -129,11 +129,11 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await expect(sheet(page).getByText(/^Made \d\d:\d\d, with location$/)).toBeVisible();
 	await context.setOffline(true);
 	await page.getByRole('button', { name: 'Revoke', exact: true }).click();
-	await expect(page.getByText("Will be revoked when you're back online")).toBeVisible();
+	await expect(page.getByText("Will be revoked when you’re back online")).toBeVisible();
 	expect((await viewer.request.get(`/share?t=${token}`)).status()).toBe(200);
 	await context.setOffline(false);
 	await expect.poll(async () => (await viewer.request.get(`/share?t=${token}`)).status(), { timeout: 30_000 }).toBe(404);
-	await expect(page.getByText("Will be revoked when you're back online")).toHaveCount(0);
+	await expect(page.getByText("Will be revoked when you’re back online")).toHaveCount(0);
 	await expect(page.getByText(/with location$/)).toHaveCount(0);
 	// The page that was open follows: its next refresh gets the 404.
 	await expect(watch.getByRole('heading', { level: 1, name: 'This link has ended' })).toBeVisible({ timeout: 15_000 });
@@ -255,7 +255,7 @@ test('without JavaScript the page renders the figures and the drawn track, and r
 	expect(res?.status()).toBe(200);
 	expect(res!.headers()['refresh']).toBeUndefined();
 	await expect(watch.locator('head meta[http-equiv="refresh"]')).toHaveAttribute('content', '15');
-	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}'s ride` })).toBeVisible();
+	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}’s ride` })).toBeVisible();
 	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
 	await expect(watch.getByText(UPDATED)).toBeVisible();
 	await expect(watch.getByRole('img', { name: 'Track of the ride, north up' })).toBeVisible();
@@ -374,11 +374,11 @@ test("a link that can't be shown right now has Try again; one that has ended has
 			return route.fulfill({ response: ended, body: (await ended.text()).replaceAll('404', '503') });
 		}
 	);
-	await expect(watch.getByRole('heading', { level: 1, name: "The ride can't be shown right now" })).toBeVisible({ timeout: 15_000 });
+	await expect(watch.getByRole('heading', { level: 1, name: "The ride can’t be shown right now" })).toBeVisible({ timeout: 15_000 });
 	expect(await attributes(watch)).not.toContain(token);
 	await watch.unrouteAll();
 	await tryAgain.click();
-	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}'s ride` })).toBeVisible();
+	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}’s ride` })).toBeVisible();
 	await viewer.close();
 });
 
@@ -408,7 +408,7 @@ test('the 5 s refresh goes on after a refresh that fails and one answered 500', 
 	await expect.poll(() => refreshes, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
 	expect((await publish(page.request, rideId, 160)).status()).toBe(204);
 	await expect(watch.getByText(/^160 bpm$/)).toBeVisible({ timeout: 10_000 });
-	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}'s ride` })).toBeVisible();
+	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}’s ride` })).toBeVisible();
 	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
 	await viewer.close();
 });

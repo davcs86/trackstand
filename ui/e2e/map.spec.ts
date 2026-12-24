@@ -65,7 +65,7 @@ test('the map replaces the drawn line, with the track, both marks and the attrib
 	await expect(map(page).locator('.leaflet-overlay-pane path')).toHaveCount(2);
 	await expect(map(page).locator('.leaflet-marker-pane .track-end')).toHaveCount(1);
 	await expect(page.getByText('Start: circle. End: square.')).toBeVisible();
-	await expect(page.getByText("The map couldn't load.")).toHaveCount(0);
+	await expect(page.getByText("The map couldn’t load.")).toHaveCount(0);
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -145,7 +145,7 @@ test('a tile that fails puts the drawn line back with one sentence', async ({ pa
 	await stubTiles(page, 500);
 	await signIn(page, rider);
 	await page.goto(`/history/${routeId}`);
-	await expect(page.getByText("The map couldn't load.")).toBeVisible();
+	await expect(page.getByText("The map couldn’t load.")).toBeVisible();
 	await expect(track(page)).toBeVisible();
 	await expect(map(page)).toHaveCount(0);
 	// nothing else depends on the map
@@ -172,7 +172,7 @@ test('an empty MAP_TILE_URL runs no map code and makes no tile request', async (
 	await signIn(page, rider);
 	await page.goto(`/history/${routeId}`);
 	await expect(track(page)).toBeVisible();
-	await expect(page.getByText("The map couldn't load.")).toHaveCount(0);
+	await expect(page.getByText("The map couldn’t load.")).toHaveCount(0);
 	await page.waitForTimeout(1500);
 	expect(requests.filter((u) => /\.png(\?|$)/.test(u) && !u.startsWith(origin))).toEqual([]);
 	expect(requests.filter((u) => u.includes('leaflet'))).toEqual([]);

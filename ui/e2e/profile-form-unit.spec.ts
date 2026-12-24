@@ -67,8 +67,8 @@ test('privacy: distances 0 to 5000 m, expiry 1 to 24 h', () => {
 
 test('an API refusal reads as a form-level message; a stale or unexpected error does not', () => {
 	const refused = (code: number) => Object.assign(new Error('x'), { code });
-	expect(refusalMessage(refused(3))).toBe("These settings couldn't be saved: the server refused them.");
-	expect(refusalMessage(refused(9))).toBe("These settings couldn't be saved: the server refused them.");
+	expect(refusalMessage(refused(3))).toBe("These settings couldn’t be saved: the server refused them.");
+	expect(refusalMessage(refused(9))).toBe("These settings couldn’t be saved: the server refused them.");
 	expect(refusalMessage(refused(13))).toBeUndefined();
 	expect(refusalMessage(new TypeError('boom'))).toBeUndefined();
 	expect(refusalMessage(null)).toBeUndefined();
@@ -76,5 +76,5 @@ test('an API refusal reads as a form-level message; a stale or unexpected error 
 		code: 3,
 		findDetails: () => [{ violations: [{ field: { elements: [{ fieldName: 'privacy' }, { fieldName: 'start_hide_m' }] } }] }]
 	});
-	expect(refusalMessage(named)).toBe("These settings couldn't be saved: the server refused privacy.start hide m.");
+	expect(refusalMessage(named)).toBe("These settings couldn’t be saved: the server refused privacy.start hide m.");
 });
