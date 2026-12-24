@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { create, fromJson, toJson, type JsonValue } from '@bufbuild/protobuf';
 	import { timestampMs } from '@bufbuild/protobuf/wkt';
-	import { AlertDialog, Alert, Button, Card, PageHeader, Spinner } from '@hom3lab/tenant-kit-ui';
+	import { Alert, AlertDialog, Button, Card, EmptyState, FormActions, Page, PageHeader, Spinner } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../lib/app.js';
 	import { Units } from '../../../lib/gen/trackstand/v1/profile_pb.js';
 	import {
@@ -24,7 +24,7 @@
 	// the server refused or keeps failing one or nothing would send it, and the last 20 finished summaries, refreshed
 	// from the server online.
 	const SHOWN = 20;
-	const STORAGE = "Couldn't save. This device's storage is not available to this app.";
+	const STORAGE = 'Couldn’t save. This device’s storage is not available to this app.';
 
 	/**
 	 * failed: only "Send again" uploads it; open: the ride this page's recorder is recording or paused, which is finished
@@ -219,9 +219,8 @@
 	<title>On this phone · {appName}</title>
 </svelte:head>
 
-<PageHeader title="On this phone" />
-
-<div class="grid gap-6">
+<Page.Root>
+	<PageHeader title="On this phone" />
 	{#if failure}
 		<Alert.Root variant="destructive">
 			<Alert.Description>{failure}</Alert.Description>
@@ -230,81 +229,83 @@
 	{#if !ready}
 		<Spinner />
 	{:else if pending.length === 0 && done.length === 0}
-		<Card.Root class="border-dashed">
-			<Card.Content class="grid justify-items-start gap-3">
-				<p>No rides on this phone yet.</p>
-				<Button href="/ride">Start a ride</Button>
-			</Card.Content>
-		</Card.Root>
+		<EmptyState title="No rides on this phone yet">
+			<Button href="/ride">Start a ride</Button>
+		</EmptyState>
 	{:else}
-		<section aria-labelledby="pending" class="grid gap-3">
-			<h2 id="pending" class="text-(length:--font-size-section) font-(--heading-weight)">Waiting to upload</h2>
-			{#if pending.length === 0}
-				<p class="text-muted-foreground">Every ride on this phone is uploaded.</p>
-			{:else}
-				<ul class="grid gap-2">
-					{#each pending as { row, failed, open, elsewhere } (row.id)}
-						<li>
-							<Card.Root tier="summary">
-								<Card.Header>
-									<Card.Title level={3}>{title(row)}</Card.Title>
-									<Card.Description>
-										{failed ? 'Not uploaded' : 'On this phone only'} · {stateWord(row)}
-										{#if row.summary !== undefined}
-											· {figures(fromJson(RideSummarySchema, row.summary, { ignoreUnknownFields: true }))}
-										{/if}
-									</Card.Description>
-								</Card.Header>
-								{#if failed && open}
-									<Card.Content>
-										<a href="/ride" class="inline-flex min-h-11 items-center font-semibold underline">Finish this ride first</a>
-									</Card.Content>
-								{:else if failed && elsewhere}
-									<Card.Content>{ELSEWHERE}</Card.Content>
-								{:else if failed}
-									<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-										<Button variant="outline" disabled={busy} onclick={() => sendAgain(row)}>Send again</Button>
-										<Button
-											variant="outline"
-											disabled={busy}
-											onclick={() => {
-												deleting = row;
-												askDelete = true;
-											}}
-										>
-											Delete from this phone
-										</Button>
-									</Card.Footer>
-								{/if}
-							</Card.Root>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-
-		<section aria-labelledby="recent" class="grid gap-3">
-			<h2 id="recent" class="text-(length:--font-size-section) font-(--heading-weight)">Recent rides</h2>
-			{#if done.length === 0}
-				<p class="text-muted-foreground">No uploaded rides on this phone yet.</p>
-			{:else}
-				<ul class="grid gap-2">
-					{#each done as ride (ride.id)}
-						<li>
-							<a
-								href="/history/{ride.id}"
-								class="block min-h-14 rounded-(--radius-card-summary) border bg-card px-3.5 py-2.5 text-card-foreground hover:bg-accent"
-							>
-								<h3 class="font-(--control-weight)">{title(ride)}</h3>
-								<p class="text-muted-foreground text-sm">{figures(ride.summary)}</p>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
+		<Page.Main>
+			<section aria-labelledby="pending" class="grid gap-3">
+				<h2 id="pending" class="text-(length:--font-size-section) font-(--heading-weight)">Waiting to upload</h2>
+				{#if pending.length === 0}
+					<p class="text-muted-foreground">Every ride on this phone is uploaded.</p>
+				{:else}
+					<ul class="grid gap-2">
+						{#each pending as { row, failed, open, elsewhere } (row.id)}
+							<li>
+								<Card.Root tier="summary">
+									<Card.Header>
+										<Card.Title level={3}>{title(row)}</Card.Title>
+										<Card.Description>
+											{failed ? 'Not uploaded' : 'On this phone only'} · {stateWord(row)}
+											{#if row.summary !== undefined}
+												· {figures(fromJson(RideSummarySchema, row.summary, { ignoreUnknownFields: true }))}
+											{/if}
+										</Card.Description>
+									</Card.Header>
+									{#if failed && open}
+										<Card.Content>
+											<a href="/ride" class="inline-flex min-h-11 items-center font-semibold underline">Finish this ride first</a>
+										</Card.Content>
+									{:else if failed && elsewhere}
+										<Card.Content>{ELSEWHERE}</Card.Content>
+									{:else if failed}
+										<Card.Footer>
+											<FormActions class="w-full">
+												<Button variant="outline" disabled={busy} onclick={() => sendAgain(row)}>Send again</Button>
+												<Button
+													variant="outline"
+													disabled={busy}
+													onclick={() => {
+														deleting = row;
+														askDelete = true;
+													}}
+												>
+													Delete from this phone
+												</Button>
+											</FormActions>
+										</Card.Footer>
+									{/if}
+								</Card.Root>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
+		</Page.Main>
+		<Page.Aside>
+			<section aria-labelledby="recent" class="grid gap-3">
+				<h2 id="recent" class="text-(length:--font-size-section) font-(--heading-weight)">Recent rides</h2>
+				{#if done.length === 0}
+					<p class="text-muted-foreground">No uploaded rides on this phone yet.</p>
+				{:else}
+					<ul class="grid gap-2">
+						{#each done as ride (ride.id)}
+							<li>
+								<a
+									href="/history/{ride.id}"
+									class="block min-h-14 rounded-(--radius-card-summary) border bg-card px-3.5 py-2.5 text-card-foreground hover:bg-accent"
+								>
+									<h3 class="font-(--control-weight)">{title(ride)}</h3>
+									<p class="text-muted-foreground text-sm">{figures(ride.summary)}</p>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
+		</Page.Aside>
 	{/if}
-</div>
+</Page.Root>
 
 <AlertDialog.Root bind:open={askDelete}>
 	<AlertDialog.Content>
@@ -315,8 +316,8 @@
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
-			<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
 			<Button variant="destructive" disabled={busy} onclick={deleteChosen}>Delete from this phone</Button>
+			<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishedRides, holdAnswer, makeRider, newRider, onDevice, openForm, seedRide, seconds, status, workerActive, type SeedSample, finishRide } from './ride';
+import { fakeSensors, finishedRides, holdAnswer, makeRider, newRider, onDevice, openForm, seedRide, seconds, signOut, status, workerActive, type SeedSample, finishRide } from './ride';
 import { viewport, WIDTHS } from './views';
 
 // Ride history (design § 6, § 7): server-rendered under (app), at /history because (offline)/rides holds /rides.
@@ -121,14 +121,14 @@ test('on a phone the newest totals stand above the list, the tables behind "All 
 	}
 });
 
-test('without a ride, both lists say so in one sentence and lead to the first one', async ({ page }) => {
+test('without a ride, both lists say so in one place and lead to the first one', async ({ page }) => {
 	await signIn(page, newcomer);
-	for (const [path, words] of [
-		['/history', 'No rides yet. A ride you record is listed here once it is uploaded.'],
-		['/rides', 'No rides on this phone yet.']
+	for (const [path, ...words] of [
+		['/history', 'No rides yet', 'A ride you record is listed here once it is uploaded.'],
+		['/rides', 'No rides on this phone yet']
 	]) {
 		await page.goto(path);
-		await expect(main(page).getByText(words)).toBeVisible();
+		for (const text of words) await expect(main(page).getByText(text, { exact: true })).toBeVisible();
 		await expect(main(page).getByRole('link', { name: 'Start a ride', exact: true })).toHaveAttribute('href', '/ride');
 		await expect(main(page).getByRole('heading', { level: 2 })).toHaveCount(0);
 	}
@@ -201,12 +201,15 @@ test('another rider\'s ride, and one that does not exist, are not found', async 
 		const res = await page.goto(`/history/${encodeURIComponent(id)}`);
 		expect(res?.status(), id).toBe(404);
 	}
-	// nor can they rename or delete it
-	const res = await page.request.post(`/history/${routeId}?/delete`, {
-		headers: { origin, 'x-sveltekit-action': 'true' },
-		form: { confirmed: 'yes' }
-	});
-	expect(JSON.stringify(await res.json())).not.toContain('"type":"redirect"');
+	// Nor can they delete it: the answer is the one for a ride that does not exist, and its rider still has it.
+	const deleted = async (id: string) =>
+		(
+			await page.request.post(`/history/${id}?/delete`, {
+				headers: { origin, 'x-sveltekit-action': 'true' },
+				form: { confirmed: 'yes' }
+			})
+		).json();
+	expect(await deleted(routeId)).toEqual(await deleted('AAAAAAAAAAAAAAAAAAAAAA'));
 	await signIn(page, rider);
 	await page.goto(`/history/${routeId}`);
 	await expect(heading(page, 'Morning loop')).toBeVisible();
@@ -277,6 +280,7 @@ test('delete, with JavaScript: it asks first, Cancel keeps the ride, Delete remo
 	const ask = page.getByRole('alertdialog', { name: 'Delete this ride?' });
 	await expect(ask.getByText(/cannot be undone/)).toBeVisible();
 	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(ask.getByRole('button').first()).toHaveText('Delete');
 	const [del, cancel] = [(await ask.getByRole('button', { name: 'Delete' }).boundingBox())!, (await ask.getByRole('button', { name: 'Cancel' }).boundingBox())!];
 	expect(del.width).toBeCloseTo(cancel.width, 0);
 	await ask.getByRole('button', { name: 'Cancel' }).click();
@@ -287,6 +291,76 @@ test('delete, with JavaScript: it asks first, Cancel keeps the ride, Delete remo
 	await expect(page).toHaveURL('/history');
 	await expect(main(page).getByRole('link', { name: /Delete me/ })).toHaveCount(0);
 	expect((await page.request.get(`/history/${id}`)).status()).toBe(404);
+});
+
+test('a Delete that fails keeps the page and says why beside the button; after a lost answer, Delete again is done', async ({ page, context }) => {
+	await signIn(page, rider);
+	const id = await seedRide(page.request, {
+		kind: 'RIDE_KIND_STATIC',
+		startedAt: '2026-12-10T09:00:00Z',
+		name: 'Delete twice',
+		samples: samples(10, { fixes: false, hr: false, cadence: false })
+	});
+	await openForm(page, `/history/${id}`);
+	const ask = page.getByRole('alertdialog', { name: 'Delete this ride?' });
+	const del = ask.getByRole('button', { name: 'Delete' });
+	const action = `**/history/${id}?/delete*`;
+	await page.getByRole('button', { name: 'Delete' }).click();
+
+	await context.setOffline(true);
+	await del.click();
+	await expect(ask.getByRole('alert')).toContainText("No connection, so this wasn't saved. Try again when you're back online.");
+	await context.setOffline(false);
+	await page.route(action, (route) => route.fulfill({ status: 503, body: 'down' }));
+	await del.click();
+	await expect(ask.getByRole('alert')).toContainText('Something went wrong on our side');
+	await page.unroute(action);
+
+	// Closed while it waits: the failure is a toast, and the page of the ride stays.
+	await page.route(action, async (route) => {
+		await new Promise((r) => setTimeout(r, 700));
+		await route.fulfill({ status: 503, body: 'down' });
+	});
+	await del.click();
+	await ask.getByRole('button', { name: 'Cancel' }).click();
+	await expect(ask).toHaveCount(0);
+	await expect(page.getByText("Couldn't save. Something went wrong on our side and this wasn't saved. Try again in a moment.")).toBeVisible();
+	await expect(heading(page, 'Delete twice')).toBeVisible();
+	await page.unroute(action);
+
+	// The server deletes it, and the answer is lost.
+	await page.route(action, async (route) => {
+		await route.fetch();
+		await route.abort('failed');
+	});
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await del.click();
+	await expect(ask.getByRole('alert')).toContainText('No answer. Delete again to be sure.');
+	await page.unroute(action);
+	expect((await page.request.get(`/history/${id}`)).status()).toBe(404);
+	await del.click();
+	await expect(page).toHaveURL('/history');
+	await expect(page.getByText('Ride deleted: Delete twice')).toBeVisible();
+});
+
+test('a Delete after the session has ended deletes nothing, and says so', async ({ page }) => {
+	await signIn(page, rider);
+	const id = await seedRide(page.request, {
+		kind: 'RIDE_KIND_STATIC',
+		startedAt: '2026-12-11T09:00:00Z',
+		name: 'Signed out',
+		samples: samples(10, { fixes: false, hr: false, cadence: false })
+	});
+	await openForm(page, `/history/${id}`);
+	await page.getByRole('button', { name: 'Delete' }).click();
+	const ask = page.getByRole('alertdialog', { name: 'Delete this ride?' });
+	await signOut(page.request);
+	await ask.getByRole('button', { name: 'Delete' }).click();
+	await expect(ask.getByRole('alert')).toContainText("You've been signed out, so this wasn't saved.");
+	await expect(ask.getByRole('link', { name: 'Sign in' })).toHaveAttribute('target', '_blank');
+	await expect(page.getByText(/^Ride deleted/)).toHaveCount(0);
+	await signIn(page, rider);
+	expect((await page.request.get(`/history/${id}`)).status()).toBe(200);
 });
 
 test('a rename or a delete answered once its page is left moves nobody, and a toast tells it', async ({ page }) => {
@@ -303,7 +377,7 @@ test('a rename or a delete answered once its page is left moves nobody, and a to
 	const sheet = page.getByRole('dialog', { name: 'Rename ride' });
 	const rename = async (name: string) => {
 		await sheet.getByLabel('Name').fill(name);
-		const answer = await holdAnswer(page, '**/rename?/rename');
+		const answer = await holdAnswer(page, '**/rename?/rename*');
 		await sheet.getByRole('button', { name: 'Rename' }).click();
 		return answer;
 	};
@@ -322,12 +396,12 @@ test('a rename or a delete answered once its page is left moves nobody, and a to
 	await link('Ride').click();
 	await expect(heading(page, 'Ride')).toBeVisible();
 	answer();
-	await expect(page.getByText('Ride not renamed. Enter a name')).toBeVisible();
+	await expect(page.getByText("Couldn't save. What you entered was not accepted. Open the form and try again.")).toBeVisible();
 	await expect(page).toHaveURL('/ride');
 
 	await openForm(page, `/history/${seeded}`);
 	await page.getByRole('button', { name: 'Delete' }).click();
-	answer = await holdAnswer(page, `**/history/${seeded}?/delete`);
+	answer = await holdAnswer(page, `**/history/${seeded}?/delete*`);
 	const ask = page.getByRole('alertdialog', { name: 'Delete this ride?' });
 	await ask.getByRole('button', { name: 'Delete' }).click();
 	await ask.getByRole('button', { name: 'Cancel' }).click();
@@ -405,7 +479,7 @@ test('a ride recorded offline appears exactly once in history, with JavaScript a
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await seconds(page, 65);
 	await finishRide(page);
-	await expect(page.getByText("Saved on this phone. It will be sent when you're back online.")).toBeVisible();
+	await expect(page.getByText("Saved on this phone. It will be sent when you’re back online.")).toBeVisible();
 	const rideId = (await onDevice(page)).rides[0].id;
 	// Its upload is held back: History says that the ride is only here, until it is not.
 	const waits = main(page).getByRole('link', { name: '1 ride is only on this phone' });

@@ -67,7 +67,9 @@ export const actions: Actions = {
 		try {
 			await rides(event).deleteRide({ rideId: id });
 		} catch (err) {
-			throw toHttpError(err);
+			const refused = toHttpError(err);
+			// Gone already is done: a second Delete, or the first one's answer was lost.
+			if (refused.status !== 404) throw refused;
 		}
 		redirect(303, '/history');
 	}
