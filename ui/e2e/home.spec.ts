@@ -1,20 +1,22 @@
 import { expect, test, type Page } from '@playwright/test';
-import { member, origin, ownAddress, person, signIn } from './env';
-import { makeRider, newRider } from './ride';
+import { member, openUserRow, origin, ownAddress, person, signIn } from './env';
+import { fakeSensors, makeRider, newRider, onDevice, signOut, status, workerActive } from './ride';
 
 // Home leads each person to their work, and the navigation offers what they may use, with an icon each.
 const HEADERS = ownAddress('home');
 test.use({ extraHTTPHeaders: HEADERS });
 
 const rider = newRider();
+const former = newRider();
 const primary = (page: Page) => page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true });
 /** The names in the navigation, in order, without the brand. */
 const entries = async (page: Page) =>
 	(await primary(page).getByRole('link').allInnerTexts()).map((t) => t.trim()).filter((t) => t !== 'trackstand');
 
 test.beforeAll(async ({ browser }) => {
-	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS });
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS, javaScriptEnabled: true });
 	await makeRider(context, rider, true);
+	await makeRider(context, former, true);
 	await context.close();
 });
 
@@ -50,4 +52,44 @@ test('a person who only administers starts on Users, one without a role on Accou
 test('the installed app opens on Ride and stays the same app', async ({ page }) => {
 	const res = await page.request.get('/manifest.webmanifest');
 	expect(await res.json()).toMatchObject({ start_url: '/ride', id: '/' });
+});
+
+test('a ride on the phone keeps Ride and On this phone in reach of somebody who is no longer a rider', async ({ page, context, browser }) => {
+	test.setTimeout(60_000);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await fakeSensors(context, { wheelRevsPerS: 4 });
+	await signIn(page, former);
+	await workerActive(page);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(1);
+
+	const admin = await (await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS })).newPage();
+	await signIn(admin, person);
+	await admin.goto('/admin/users');
+	await openUserRow(admin, former.username);
+	await admin.getByRole('button', { name: `Edit roles for ${former.username}`, exact: true }).click();
+	const role = admin.getByRole('dialog', { name: `Roles for ${former.username}` }).getByRole('checkbox', { name: 'rider', exact: true });
+	await role.click();
+	await expect(role).not.toBeChecked();
+	await admin.waitForLoadState('networkidle');
+	await signOut(admin.request);
+	await admin.context().close();
+
+	page.once('dialog', (d) => void d.accept());
+	await page.goto('/account');
+	if (new URL(page.url()).pathname === '/login') await signIn(page, former);
+	await expect(page).toHaveURL('/account');
+	await expect.poll(() => entries(page)).toEqual(['Ride', 'On this phone', 'Account']);
+	await primary(page).getByRole('link', { name: 'Ride', exact: true }).click();
+	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
+	await expect.poll(() => entries(page)).toEqual(['Ride', 'On this phone', 'Account']);
+	await page.getByRole('button', { name: 'Finish it now' }).click();
+	await primary(page).getByRole('link', { name: 'On this phone', exact: true }).click();
+	// The server takes nothing from somebody without the role: the ride can only be deleted here.
+	await page.getByRole('button', { name: 'Delete from this phone' }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: /^Delete/ }).click();
+	await expect(page.getByText('No rides on this phone yet')).toBeVisible();
+	await expect.poll(() => entries(page)).toEqual(['Account']);
+	await expect(status(page, 'Synced')).toBeVisible();
 });

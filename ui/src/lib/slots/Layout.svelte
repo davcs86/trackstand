@@ -4,8 +4,10 @@
 	import { page } from '$app/state';
 	import { AlertDialog, AppShell, Button, drawerRoutes, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
 	import { removeIdentity } from '@hom3lab/tenant-kit-ui/offline';
+	import { nav } from '../nav.js';
 	import { offline, postSignOut, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
+	import { isUploaded, type RideRow } from '../ride/chunks.js';
 	import { ELSEWHERE, rideLock } from '../ride/lock.js';
 	import { PHONE, setRideShell, SIGN_IN_AFTER } from '../ride/screen.js';
 	import { deleteRide } from '../ride/shares.js';
@@ -41,6 +43,28 @@
 		get bare() {
 			return bare;
 		}
+	});
+
+	/** The pages of the rides on this phone. */
+	const HERE = ['/ride', '/rides'];
+	/** A ride is on this phone alone: somebody who is no longer a rider still has to reach it. */
+	let unsent = $state(false);
+	$effect(() => {
+		// Each upload and each delete moves the status.
+		if (!sync?.status || HERE.every((href) => entries.some((e) => e.href === href))) return;
+		let gone = false;
+		void anyUnsent()
+			.then((any) => gone || (unsent = any))
+			.catch(() => undefined);
+		return () => {
+			gone = true;
+		};
+	});
+	const shown = $derived.by(() => {
+		const has = (href: string) => entries.some((e) => e.href === href);
+		if (!unsent || HERE.every(has)) return entries;
+		const own = nav.filter((e) => HERE.includes(e.href) || has(e.href));
+		return [...own, ...entries.filter((e) => !own.some((o) => o.href === e.href))];
 	});
 
 	// The app's own pages that open in a sheet, after the kit's.
@@ -81,6 +105,13 @@
 		return o === undefined || 'reason' in o ? undefined : o;
 	}
 
+	async function anyUnsent() {
+		const o = await opened();
+		if (!o) return false;
+		for (const row of await o.store.list<RideRow>('rides')) if (!(await isUploaded(o.store, row))) return true;
+		return false;
+	}
+
 	async function signOut() {
 		const o = $rideActive ? undefined : await opened();
 		const found = $rideActive ? { why: 'here' as const } : o && (await unfinishedRide(o.store, rideLock(o.identity.userId)));
@@ -113,7 +144,7 @@
 </script>
 
 <div class="contents {bare ? TOASTS : ''}">
-	<AppShell {appName} {entries} {bare} drawer={sheets} onSignOut={sync ? signOut : undefined}>
+	<AppShell {appName} entries={shown} {bare} drawer={sheets} onSignOut={sync ? signOut : undefined}>
 		{#snippet actions()}
 			<!-- A sign-in would leave the ride screen (design § 3 "Session"): while a ride is open it waits. -->
 			{#if sync}

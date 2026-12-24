@@ -233,7 +233,10 @@
 	const heading = $derived($rec === 'recording' ? 'Recording' : $rec === 'paused' ? 'Paused' : 'Ride');
 	/** The other pages a rider may want on the way: the shell, with the tab that leads back, is there again. */
 	const others = $derived(
-		nav.filter((e) => e.href !== '/ride' && (e.permission === undefined || o?.identity.permissions.includes(e.permission)))
+		// On this phone is there for the open ride itself, also when its rider is none any more.
+		nav.filter(
+			(e) => e.href !== '/ride' && (e.href === '/rides' || e.permission === undefined || o?.identity.permissions.includes(e.permission))
+		)
 	);
 
 	function share() {
