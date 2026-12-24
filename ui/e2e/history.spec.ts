@@ -303,16 +303,19 @@ test('a Delete that fails keeps the page and says why beside the button; after a
 	});
 	await openForm(page, `/history/${id}`);
 	const ask = page.getByRole('alertdialog', { name: 'Delete this ride?' });
-	const del = ask.getByRole('button', { name: 'Delete' });
+	const press = async () => {
+		await page.waitForTimeout(600); // The question drops a second tap at the same place within half a second.
+		await ask.getByRole('button', { name: 'Delete' }).click();
+	};
 	const action = `**/history/${id}?/delete*`;
 	await page.getByRole('button', { name: 'Delete' }).click();
 
 	await context.setOffline(true);
-	await del.click();
+	await press();
 	await expect(ask.getByRole('alert')).toContainText("No connection, so this wasn't saved. Try again when you're back online.");
 	await context.setOffline(false);
 	await page.route(action, (route) => route.fulfill({ status: 503, body: 'down' }));
-	await del.click();
+	await press();
 	await expect(ask.getByRole('alert')).toContainText('Something went wrong on our side');
 	await page.unroute(action);
 
@@ -321,7 +324,7 @@ test('a Delete that fails keeps the page and says why beside the button; after a
 		await new Promise((r) => setTimeout(r, 700));
 		await route.fulfill({ status: 503, body: 'down' });
 	});
-	await del.click();
+	await press();
 	await ask.getByRole('button', { name: 'Cancel' }).click();
 	await expect(ask).toHaveCount(0);
 	await expect(page.getByText("Couldn't save. Something went wrong on our side and this wasn't saved. Try again in a moment.")).toBeVisible();
@@ -334,11 +337,11 @@ test('a Delete that fails keeps the page and says why beside the button; after a
 		await route.abort('failed');
 	});
 	await page.getByRole('button', { name: 'Delete' }).click();
-	await del.click();
+	await press();
 	await expect(ask.getByRole('alert')).toContainText('No answer. Delete again to be sure.');
 	await page.unroute(action);
 	expect((await page.request.get(`/history/${id}`)).status()).toBe(404);
-	await del.click();
+	await press();
 	await expect(page).toHaveURL('/history');
 	await expect(page.getByText('Ride deleted: Delete twice')).toBeVisible();
 });

@@ -24,7 +24,7 @@ test('a rider starts on Ride: the tabs are Ride, History and Settings, and More 
 	await expect(page).toHaveURL('/ride');
 	await page.goto('/');
 	await expect(page).toHaveURL('/ride');
-	expect(await entries(page)).toEqual(['Ride', 'History', 'Settings']);
+	await expect.poll(() => entries(page)).toEqual(['Ride', 'History', 'Settings']);
 	await expect(primary(page).getByRole('link', { name: 'Ride' })).toHaveAttribute('aria-current', 'page');
 	for (const tab of await primary(page).getByRole('link').all()) await expect(tab.locator('svg')).toBeVisible();
 	await primary(page).getByRole('button', { name: 'More' }).click();
@@ -33,18 +33,18 @@ test('a rider starts on Ride: the tabs are Ride, History and Settings, and More 
 	for (const row of await more.getByRole('listitem').all()) await expect(row.locator('svg').first()).toBeVisible();
 	await page.keyboard.press('Escape');
 	await page.setViewportSize({ width: 1280, height: 800 });
-	expect(await entries(page)).toEqual(['Ride', 'History', 'Settings', 'On this phone', 'Account']);
+	await expect.poll(() => entries(page)).toEqual(['Ride', 'History', 'Settings', 'On this phone', 'Account']);
 });
 
 test('a person who only administers starts on Users, one without a role on Account, and neither is offered a ride', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await signIn(page, person);
 	await expect(page).toHaveURL('/admin/users');
-	expect(await entries(page)).toEqual(['Account', 'Users', 'Roles']);
+	await expect.poll(() => entries(page)).toEqual(['Account', 'Users', 'Roles']);
 	await page.context().clearCookies();
 	await signIn(page, member);
 	await expect(page).toHaveURL('/account');
-	expect(await entries(page)).toEqual(['Account']);
+	await expect.poll(() => entries(page)).toEqual(['Account']);
 });
 
 test('the installed app opens on Ride and stays the same app', async ({ page }) => {
