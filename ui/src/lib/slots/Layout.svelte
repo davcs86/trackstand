@@ -49,6 +49,17 @@
 
 	const HIDE_MS = 1_000;
 
+	// Over a ride that has the whole window a toast stands on its figures: above Pause and Finish, and beside them when
+	// the phone is turned. Important: svelte-sonner's own places are in no layer.
+	const TOASTS = [
+		'[&_[data-sonner-toaster]]:bottom-[calc(max(12px,env(safe-area-inset-bottom))+var(--control-height-lg)+8px)]!',
+		'landscape:[&_[data-sonner-toaster]]:bottom-[max(12px,env(safe-area-inset-bottom))]!',
+		'landscape:[&_[data-sonner-toaster]]:left-[max(16px,env(safe-area-inset-left))]!',
+		'landscape:[&_[data-sonner-toaster]]:right-[calc(max(16px,env(safe-area-inset-right))+9rem+16px)]!',
+		'landscape:[&_[data-sonner-toaster]]:w-auto! landscape:[&_[data-sonner-toaster]]:transform-none!',
+		'landscape:[&_[data-sonner-toast]]:w-full!'
+	].join(' ');
+
 	/** The ride a sign-out would delete: open on this page, or as unfinishedRide finds it. */
 	let ride = $state<{ why: 'here' } | Unfinished>({ why: 'here' });
 	let asking = $state(false);
@@ -101,20 +112,22 @@
 	}
 </script>
 
-<AppShell {appName} {entries} {bare} drawer={sheets} onSignOut={sync ? signOut : undefined}>
-	{#snippet actions()}
-		<!-- A sign-in would leave the ride screen (design § 3 "Session"): while a ride is open it waits. -->
-		{#if sync}
-			<SyncStatus
-				status={sync.status}
-				href={sync.href}
-				onopen={sync.open}
-				deferSignIn={$rideActive ? SIGN_IN_AFTER : undefined}
-			/>
-		{/if}
-	{/snippet}
-	{@render children()}
-</AppShell>
+<div class="contents {bare ? TOASTS : ''}">
+	<AppShell {appName} {entries} {bare} drawer={sheets} onSignOut={sync ? signOut : undefined}>
+		{#snippet actions()}
+			<!-- A sign-in would leave the ride screen (design § 3 "Session"): while a ride is open it waits. -->
+			{#if sync}
+				<SyncStatus
+					status={sync.status}
+					href={sync.href}
+					onopen={sync.open}
+					deferSignIn={$rideActive ? SIGN_IN_AFTER : undefined}
+				/>
+			{/if}
+		{/snippet}
+		{@render children()}
+	</AppShell>
+</div>
 
 <AlertDialog.Root bind:open={asking}>
 	<AlertDialog.Content>

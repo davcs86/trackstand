@@ -380,9 +380,10 @@
 </svelte:head>
 
 {#if shell.bare && open}
-	<!-- Only the tiles scroll: Pause and Finish stand where they are, whatever stands above them. -->
+	<!-- Only the middle scrolls: Pause and Finish stand where they are, whatever stands above them. Gaps in px: they do not
+		grow with the text, which needs the room. -->
 	<div
-		class="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-2 bg-background pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] landscape:grid-cols-[minmax(0,1fr)_9rem] landscape:grid-rows-[auto_minmax(0,1fr)] landscape:gap-x-4 {settling
+		class="fixed inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-[8px] bg-background pt-[max(8px,env(safe-area-inset-top))] pr-[max(16px,env(safe-area-inset-right))] pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] landscape:grid-cols-[minmax(0,1fr)_9rem] landscape:grid-rows-[auto_minmax(0,1fr)] landscape:gap-x-[16px] {settling
 			? 'pointer-events-none'
 			: ''}"
 	>
@@ -405,14 +406,18 @@
 				<Button variant="outline" aria-haspopup="dialog" onclick={() => (menu = true)}>Menu</Button>
 			</div>
 		</div>
-		<div class="flex min-h-0 flex-col gap-2">
+		<div class="flex min-h-0 flex-col gap-[8px] overflow-y-auto *:shrink-0">
 			{@render alerts()}
 			{@render pauses()}
 			{#if layout && tileContext}
 				<Dashboard {layout} context={tileContext} bind:index={dashboardPage} fill />
 			{/if}
 		</div>
-		<div class="grid grid-cols-2 gap-4 landscape:grid-cols-1 landscape:content-end">{@render controls('lg')}</div>
+		<div
+			class="grid grid-cols-2 gap-[16px] *:px-[8px] landscape:-m-[4px] landscape:flex landscape:min-h-0 landscape:flex-col landscape:overflow-y-auto landscape:p-[4px] landscape:*:shrink-0 landscape:*:first:mt-auto"
+		>
+			{@render controls('lg')}
+		</div>
 	</div>
 
 	<Sheet.Root bind:open={menu}>

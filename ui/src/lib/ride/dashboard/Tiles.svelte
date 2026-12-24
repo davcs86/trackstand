@@ -6,7 +6,8 @@
 	import { DASH, ems, tileName, tileShown, tileUnit, type TileContext } from './tiles.js';
 
 	// One page of tiles. over: drawn in front of a tile, which it can fill with "absolute inset-0".
-	// fill: on a phone the rows share the height of what holds them, and the columns follow the way it is turned.
+	// fill: on a phone the rows share the height of what holds them, and the columns follow the way it is turned. What
+	// holds them is a size container (cqh): a number stands in the part of its tile that is in view without a scroll.
 	let {
 		tiles,
 		context,
@@ -21,7 +22,8 @@
 	/** The largest size of a tile's number, in rem; words take half of it. */
 	const largest = (size: TileSize) => (size === TileSize.TILE_SIZE_2X2 ? 6 : size === TileSize.TILE_SIZE_2X1 ? 4 : 3);
 	/** A number stands on one line: as large as its length lets it be in its tile. */
-	const numberSize = (text: string, size: TileSize) => `min(${largest(size)}rem, ${(100 / ems(text)).toFixed(1)}cqi)`;
+	const numberSize = (text: string, size: TileSize) =>
+		`min(${largest(size)}rem, ${(100 / ems(text)).toFixed(1)}cqi${fill ? ', 100cqh - 3rem' : ''})`;
 	const wordsSize = (size: TileSize) => `min(${largest(size) / 2}rem, ${(50 / ems('0:00:00')).toFixed(1)}cqi)`;
 
 	const span = (size: TileSize) =>
@@ -32,7 +34,7 @@
 <div class="@container grid">
 	<dl
 		class="grid gap-2 {fill
-			? 'auto-rows-[minmax(min-content,1fr)] grid-cols-2 landscape:grid-cols-4'
+			? 'auto-rows-[minmax(min-content,1fr)] grid-cols-2 landscape:@min-[20rem]:grid-cols-4'
 			: 'grid-cols-2 @min-[600px]:grid-cols-4'} {className}"
 		{...rest}
 	>
@@ -44,10 +46,10 @@
 					? 'bg-muted'
 					: 'bg-card'} {span(tile.size)}"
 			>
-				<dt class="text-(length:--font-size-body) leading-tight text-muted-foreground">
+				<dt class="text-(length:--font-size-body) leading-tight text-muted-foreground {fill ? '-mr-2 wrap-anywhere' : ''}">
 					{tileName(tile.kind)}{unit ? `, ${unit}` : ''}
 				</dt>
-				<dd class="min-w-0 self-center">
+				<dd class="min-w-0 {fill ? 'grid h-[min(100%,calc(100cqh-3rem))] grid-cols-1 content-center-safe' : 'self-center'}">
 					{#if shown.show === 'value'}
 						{@render number(shown.value, tile.size)}
 					{:else if shown.show === 'words'}
