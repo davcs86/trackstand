@@ -1,4 +1,4 @@
-kit: v1.5.4
+kit: v1.7.0
 name: trackstand
 repository: github.com/davcs86/trackstand
 image: {registry: ghcr.io/davcs86}

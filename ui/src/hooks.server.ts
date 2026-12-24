@@ -38,6 +38,10 @@ function toLogin(method: string, url: URL): string {
 	return method === 'GET' && asked !== '/' ? `/login?next=${encodeURIComponent(asked)}` : '/login';
 }
 
+// The notice of an (offline) screen without JavaScript: one sentence, in the centred card of the pages outside the shell.
+const NO_JS =
+	'<noscript><p class="fixed inset-5 m-auto h-fit max-w-100 rounded-(--radius-card-section) border bg-card p-3.5 text-(length:--font-size-body) text-card-foreground">This screen needs JavaScript</p></noscript>';
+
 // The server renders the theme cookie into data-theme; the script first in <head> resolves auto before first paint.
 const theme: Handle = ({ event, resolve }) => {
 	const value = readTheme(event.request.headers.get('cookie') ?? '');
@@ -49,7 +53,7 @@ const theme: Handle = ({ event, resolve }) => {
 				.replace('</head>', '<link rel="manifest" href="/manifest.webmanifest" /></head>')
 				.replace(/<body[^>]*>/, (body) =>
 					event.route.id?.startsWith('/(offline)/')
-						? `${body}<noscript><p>This screen needs JavaScript</p></noscript>`
+						? body + NO_JS
 						: body
 				)
 	});
