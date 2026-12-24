@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { clone } from '@bufbuild/protobuf';
+	import { clone, equals } from '@bufbuild/protobuf';
 	import { Alert, Button, Page, PageHeader, Spinner, toast } from '@hom3lab/tenant-kit-ui';
 	import { page } from '$app/state';
 	import { appName } from '../../../../lib/app.js';
 	import { LayoutSchema, Units, type Layout, type Profile } from '../../../../lib/gen/trackstand/v1/profile_pb.js';
 	import { RideKind } from '../../../../lib/gen/trackstand/v1/rides_pb.js';
-	import { offline } from '../../../../lib/offline/client.js';
+	import { hold, offline } from '../../../../lib/offline/client.js';
 	import DashboardEditor from '../../../../lib/ride/dashboard/DashboardEditor.svelte';
 	import { exampleContext } from '../../../../lib/ride/dashboard/example.js';
 	import { REPLACED, saveProfile, syncProfile, watchStaleProfile } from '../../../../lib/ride/profile-sync.js';
@@ -67,6 +67,15 @@
 			gone = true;
 			unwatch?.();
 		};
+	});
+
+	// An update reloads the page, and the edits would go with it.
+	const edited = $derived.by(() => {
+		const stored = layoutOf(profile, route);
+		return layout !== undefined && stored !== undefined && !equals(LayoutSchema, layout, stored);
+	});
+	$effect(() => {
+		if (edited) return hold();
 	});
 
 	async function save() {

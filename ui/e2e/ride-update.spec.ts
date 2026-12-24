@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishRide, makeRider, newerWorkerWaits, newRider, onDevice, status, workerActive, type Rider } from './ride';
+import { fakeSensors, finishRide, makeRider, newerWorkerWaits, newRider, onDevice, SAVED, status, workerActive, type Rider } from './ride';
 
 // A ride goes on through a new build of the app and through a store that refuses once: nothing reloads its page unasked.
 test.describe.configure({ mode: 'serial' });
@@ -117,4 +117,47 @@ test('a store that refuses once and then writes again leaves the question before
 	expect(await same(page)).toBe(true);
 	await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Ride', exact: true }).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
+});
+
+test('Edit dashboard holds an update back while it has edits that are not saved', async ({ page }) => {
+	await signIn(page, riders[2]);
+	await workerActive(page);
+	await page.goto('/dashboard/edit?kind=route');
+	await expect(button(page, 'Save')).toBeVisible();
+	await newerWorkerWaits(page);
+	const sheet = page.getByRole('dialog', { name: 'Sync' });
+	const waits = sheet.getByText('An update is ready. You can apply it when you are done here.', { exact: true });
+	const update = sheet.getByRole('button', { name: 'Update ready' });
+	const look = async () => {
+		await page.waitForTimeout(600); // A second click at the same place within half a second is dropped.
+		await status(page, /^(Synced|\d+ waiting)$/).click();
+		await expect(sheet).toBeVisible();
+	};
+	const close = async () => {
+		await sheet.getByRole('button', { name: 'Done' }).click();
+		await expect(sheet).toHaveCount(0);
+	};
+	await look();
+	await expect(update).toBeVisible();
+	await close();
+
+	const second = page.getByRole('heading', { level: 2, name: 'Page 2', exact: true });
+	await button(page, 'Add page').click();
+	await expect(second).toBeVisible();
+	await look();
+	await expect(waits).toBeVisible();
+	await expect(update).toHaveCount(0);
+	await close();
+	await expect(second).toBeVisible();
+
+	// Back as it was stored, there is nothing to lose; saved neither.
+	await button(page, 'Remove page 2').click();
+	await look();
+	await expect(update).toBeVisible();
+	await close();
+	await button(page, 'Add page').click();
+	await button(page, 'Save').click();
+	await expect(page.locator('[data-sonner-toast]').getByText(SAVED)).toBeVisible();
+	await look();
+	await expect(update).toBeVisible();
 });
