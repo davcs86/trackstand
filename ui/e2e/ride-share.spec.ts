@@ -92,9 +92,9 @@ test('a refusal says which one it is', async ({ page, context }) => {
 
 	await page.route('**/api/shares', (route) => route.fulfill({ status: 409, json: { message: 'no', name: 'ride_finished' } }));
 	await button(page, 'Create link').click();
-	await expect(alert).toHaveText("A link can't be made for this ride: it has finished.");
+	await expect(alert).toHaveText("A link can’t be made for this ride: it has finished.");
 	await page.unroute('**/api/shares');
 	await page.route('**/api/shares', (route) => route.abort('failed'));
 	await button(page, 'Create link').click();
-	await expect(alert).toHaveText("Couldn't make a link. Try again.");
+	await expect(alert).toHaveText("Couldn’t make a link. Try again.");
 });

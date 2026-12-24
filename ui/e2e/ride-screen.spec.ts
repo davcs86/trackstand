@@ -22,7 +22,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const ask = (page: Page) => page.getByRole('alertdialog', { name: 'Finish this ride?' });
 const dashboard = (page: Page) => page.getByRole('region', { name: 'Dashboard' });
 const tile = (page: Page, name: string) =>
-	dashboard(page).getByRole('term').filter({ hasText: new RegExp(`^${name}$`) }).locator('xpath=following-sibling::dd[1]');
+	dashboard(page).getByRole('term').filter({ hasText: new RegExp(`^${name}(, [\\w/]+)?$`) }).locator('xpath=following-sibling::dd[1]');
 
 async function open(page: Page) {
 	await signIn(page, rider);
@@ -46,8 +46,8 @@ const middle = async (page: Page, name: string) => {
 
 test('without a sensor Route is proposed, and Static says what it records', async ({ page }) => {
 	await open(page);
-	await expect(page.getByText(`Signed in as ${rider.username}`)).toBeVisible();
 	await expect(page.getByRole('radio', { name: 'Route' })).toBeChecked();
+	await expect(page.getByText('as ' + rider.username)).toHaveCount(0);
 	await expect(page.getByRole('radio', { name: 'Static' })).toHaveAccessibleDescription(
 		'On a trainer. No sensor connected: this ride records its time only.'
 	);
@@ -56,7 +56,6 @@ test('without a sensor Route is proposed, and Static says what it records', asyn
 	await expect(tile(page, 'Speed')).toHaveText(/^—\s*Speed sensor$/);
 	await expect(page.getByText('as ' + rider.username)).toHaveCount(0);
 	await finishRide(page);
-	await expect(page.getByText(`Signed in as ${rider.username}`)).toBeVisible();
 	await button(page, 'Start a new ride').click();
 	await expect(page.getByRole('radio', { name: 'Static' })).toBeChecked();
 });
@@ -143,7 +142,7 @@ test('a pause by hand says since when, dashes the readings, and asks a rider who
 	await page.clock.install({ time: new Date(2026, 11, 22, 10, 41, 40) });
 	await ride(page, context);
 	await seconds(page, 30);
-	await expect(tile(page, 'Speed')).toHaveText('28.8 km/h');
+	await expect(tile(page, 'Speed')).toHaveText('28.8');
 	await button(page, 'Pause').click();
 	await expect(heading(page, 'Paused')).toBeVisible();
 	await expect(page.getByText(/^Paused since 10:4[2-3]\. Nothing is recorded\.$/)).toBeVisible();
@@ -169,7 +168,7 @@ test('a pause by hand says since when, dashes the readings, and asks a rider who
 
 test('the finished ride stays with its figures, and leads to its page once it is sent', async ({ page, context }) => {
 	await ride(page, context);
-	await expect(tile(page, 'Distance')).toHaveText(/^0\.0[1-9] km$/, { timeout: 15_000 });
+	await expect(tile(page, 'Distance')).toHaveText(/^0\.0[1-9]$/, { timeout: 15_000 });
 	await context.setOffline(true);
 	await finishRide(page);
 	const card = page.getByRole('main');
@@ -200,7 +199,7 @@ test('a phone that is full: one alert says when recording stopped and what to do
 		};
 	});
 	await ride(page, context);
-	await expect(tile(page, 'Speed')).toHaveText(/km\/h$/);
+	await expect(tile(page, 'Speed')).toHaveText(/^\d/);
 	await page.evaluate(() => void ((window as { __full?: boolean }).__full = true));
 	const alert = page.getByRole('alert').filter({ hasText: 'Recording stopped' });
 	await expect(alert.getByText(/^Recording stopped at \d\d:\d\d\.$/)).toBeVisible();

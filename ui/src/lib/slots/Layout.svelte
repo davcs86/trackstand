@@ -1,10 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { page } from '$app/state';
 	import { AlertDialog, AppShell, Button, drawerRoutes, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
 	import { removeIdentity } from '@hom3lab/tenant-kit-ui/offline';
 	import { offline, postSignOut, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
 	import { ELSEWHERE, rideLock } from '../ride/lock.js';
+	import { PHONE, setRideShell, SIGN_IN_AFTER } from '../ride/screen.js';
 	import { deleteRide } from '../ride/shares.js';
 	import { unfinishedRide, within, type Unfinished } from '../ride/sign-out.js';
 
@@ -27,6 +30,18 @@
 		sync?: Sync;
 		children: Snippet;
 	} = $props();
+
+	// A ride on a phone has the whole window (routes/(offline)/ride).
+	const phone = new MediaQuery(PHONE);
+	const bare = $derived($rideActive && phone.current && page.url.pathname === '/ride');
+	setRideShell({
+		get sync() {
+			return sync;
+		},
+		get bare() {
+			return bare;
+		}
+	});
 
 	// The app's own pages that open in a sheet, after the kit's.
 	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
@@ -86,7 +101,7 @@
 	}
 </script>
 
-<AppShell {appName} {entries} drawer={sheets} onSignOut={sync ? signOut : undefined}>
+<AppShell {appName} {entries} {bare} drawer={sheets} onSignOut={sync ? signOut : undefined}>
 	{#snippet actions()}
 		<!-- A sign-in would leave the ride screen (design § 3 "Session"): while a ride is open it waits. -->
 		{#if sync}
@@ -94,7 +109,7 @@
 				status={sync.status}
 				href={sync.href}
 				onopen={sync.open}
-				deferSignIn={$rideActive ? "Sign in after your ride. It's saved on this phone." : undefined}
+				deferSignIn={$rideActive ? SIGN_IN_AFTER : undefined}
 			/>
 		{/if}
 	{/snippet}
@@ -108,12 +123,12 @@
 			<AlertDialog.Description>{sentences[ride.why]}</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
-			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
 			{#if ride.why === 'unreadable'}
 				<Button variant="destructive" disabled={deleting} onclick={deleteAndSignOut}>Delete it and sign out</Button>
 			{:else if ride.why !== 'elsewhere'}
 				<Button href={ride.why === 'unsent' ? '/rides' : '/ride'} onclick={() => (asking = false)}>Go to the ride</Button>
 			{/if}
+			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Alert, Button, Card, RadioGroup, Sheet } from '@hom3lab/tenant-kit-ui';
+	import { Alert, Button, Card, FormActions, RadioGroup, Sheet } from '@hom3lab/tenant-kit-ui';
 	import { tick } from 'svelte';
 	import type { Offline } from '../offline/client.js';
 	import { RideKind } from '../gen/trackstand/v1/rides_pb.js';
@@ -11,14 +11,20 @@
 	// Sharing a ride in progress (design § 9), in a sheet: mint a link while recording and online, see it once, revoke
 	// it. The token lives only in this component's state until Done, so a closed sheet does not lose the link; it is
 	// never stored, logged or put in an attribute.
-	let { session, o, recording, nowMs }: { session: RideSession; o: Offline; recording: boolean; nowMs: number } = $props();
+	// The page holds it for the whole ride and opens it; Done or a change of ride ends the link.
+	let {
+		open = $bindable(false),
+		session,
+		o,
+		recording,
+		nowMs
+	}: { open?: boolean; session: RideSession; o: Offline; recording: boolean; nowMs: number } = $props();
 
 	const shares = $derived(session.shares);
 	const live = $derived(liveLinks($shares, nowMs));
 	const revoking = $derived($shares.filter((r) => r.revoked && r.expiresAt > nowMs));
 	const route = $derived(session.kind === RideKind.ROUTE);
 
-	let open = $state(false);
 	let sendButton = $state<HTMLElement | null>(null);
 	let online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
 	let shows = $state('figures');
@@ -49,8 +55,8 @@
 			: `Made ${clockTime(row.madeAt)}, ${what(row).toLowerCase()}`;
 
 	function sentenceFor(refusal: MintFailure): string {
-		if (refusal === 'finished') return "A link can't be made for this ride: it has finished.";
-		if (refusal === 'failed') return "Couldn't make a link. Try again.";
+		if (refusal === 'finished') return 'A link can’t be made for this ride: it has finished.';
+		if (refusal === 'failed') return 'Couldn’t make a link. Try again.';
 		if (revoking.length > 0) return 'A link is still being revoked. Try again when it is gone from the list.';
 		return `This ride has ${MAX_LIVE_LINKS} live links, and this phone lists ${live.length} of them.${live.length > 0 ? ' Revoke one of these to make a new one.' : ''}`;
 	}
@@ -104,18 +110,13 @@
 		try {
 			for (const row of rows) await revokeShare(session.store, row);
 		} catch {
-			failure = "Couldn't revoke the link. Try again.";
+			failure = 'Couldn’t revoke the link. Try again.';
 		} finally {
 			await session.reloadShares().catch(() => undefined);
 			busy = false;
 		}
 	}
 </script>
-
-<Button variant="outline" onclick={() => (open = true)}>Share this ride</Button>
-{#if live.length > 0}
-	<p>{live.length} live {live.length === 1 ? 'link' : 'links'}</p>
-{/if}
 
 <Sheet.Root bind:open>
 	<Sheet.Content>
@@ -136,9 +137,11 @@
 					<p class="break-all font-mono" data-share-link>{link}</p>
 					{#if copied}<p role="status">Copied</p>{/if}
 				</Card.Content>
-				<Card.Footer class="grid grid-cols-[repeat(auto-fit,minmax(9.375rem,1fr))] gap-2">
-					<Button bind:ref={sendButton} onclick={send}>{canShare ? 'Share link' : 'Copy link'}</Button>
-					<Button variant="outline" onclick={done}>Done</Button>
+				<Card.Footer>
+					<FormActions class="w-full">
+						<Button bind:ref={sendButton} onclick={send}>{canShare ? 'Share link' : 'Copy link'}</Button>
+						<Button variant="outline" onclick={done}>Done</Button>
+					</FormActions>
 				</Card.Footer>
 			</Card.Root>
 		{:else if !online}
@@ -158,7 +161,7 @@
 				{#if withLocation}
 					Anyone with the link sees this ride and nothing else of yours: your name, {o.identity.username}, the figures,
 					and the track on a map with its start and its end hidden by your privacy distances, so the position they see
-					trails you by the end distance. The map's tile provider learns the viewer's address and roughly where the
+					trails you by the end distance. The map’s tile provider learns the viewer’s address and roughly where the
 					ride is.
 				{:else}
 					Anyone with the link sees this ride and nothing else of yours: your name, {o.identity.username}, and the
@@ -179,7 +182,7 @@
 				{#each revoking as row (row.id)}
 					<li>
 						{what(row)}:
-						{online ? 'Revoking' : "Will be revoked when you're back online"}
+						{online ? 'Revoking' : 'Will be revoked when you’re back online'}
 					</li>
 				{/each}
 			</ul>
