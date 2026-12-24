@@ -1,11 +1,9 @@
 // A settings card (Settings, Sharing privacy) sent in place: the page stays, and so does a ride recorded on it. Each
 // card keeps its own answer; without JavaScript the answer comes with the page.
-import { savedAs, toast } from '@hom3lab/tenant-kit-ui';
-import { tick } from 'svelte';
+import { loadAgain, once, saveFailure, stillAt, toast } from '@hom3lab/tenant-kit-ui';
 import type { SubmitFunction } from '$app/forms';
-import { refreshAll } from '$app/navigation';
-import { tellLate } from './late-answer';
 import type { Errors } from './profile-form';
+import type { Told } from './told';
 
 export type CardAnswer = {
 	saved?: boolean;
@@ -17,49 +15,39 @@ export type CardAnswer = {
 	values?: Record<string, string | string[]>;
 };
 
-/** Shows value in a field as if it was typed. */
-export function put(field: HTMLInputElement, value: string): void {
-	field.value = value;
-	field.dispatchEvent(new Event('input', { bubbles: true }));
-}
+const reason = (data: CardAnswer | undefined) => data?.stale ?? data?.refused ?? Object.values(data?.errors ?? {})[0] ?? 'Try again.';
 
-/** Notes what is changed in form from now on; `putBack` sets it again over the values that came with an answer. */
-function changesIn(form: HTMLFormElement) {
-	const changes = new Map<HTMLInputElement, { value: string; checked: boolean }>();
-	const note = ({ target }: Event) => {
-		if (!(target instanceof HTMLInputElement)) return;
-		// Moved to the end: of a group's radios the last one chosen is set last.
-		changes.delete(target);
-		changes.set(target, { value: target.value, checked: target.checked });
-	};
-	form.addEventListener('input', note);
-	return {
-		stop: () => form.removeEventListener('input', note),
-		putBack() {
-			for (const [field, { value, checked }] of changes) {
-				if (field.type !== 'checkbox' && field.type !== 'radio') {
-					if (field.value !== value) put(field, value);
-				} else if (field.checked !== checked) field.click();
-			}
-		}
-	};
+/** Fills in the fields whose value is still the one that was sent. */
+function fill(form: HTMLFormElement, sent: FormData, values: CardAnswer['values'] = {}): void {
+	for (const [name, value] of Object.entries(values)) {
+		const field = form.elements.namedItem(name);
+		if (!(field instanceof HTMLInputElement) || field.value !== sent.get(name)) continue;
+		field.value = String(value);
+		// As typed: nothing has saved it yet.
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+	}
 }
 
 export class CardForm {
 	/** The last answer; a save made in place is told in a toast instead. */
 	answer = $state.raw<CardAnswer>();
-	busy = $state(false);
-	/** What was posted without JavaScript and refused. In place the fields still hold it. */
-	typed = $state.raw<CardAnswer['values']>();
+	/** Why the last save did not happen, or that nobody knows. */
+	failure = $state.raw<Told>();
+	private answered = false;
+	/** What was posted without JavaScript and refused, until this card's next answer. In place the fields still hold it. */
+	readonly typed = $derived.by(() => {
+		const now = this.form();
+		this.answered ||= now !== undefined && now !== this.first;
+		return this.answered ? undefined : this.first?.values;
+	});
+	private readonly first: CardAnswer | undefined;
 
-	/** `around` runs before a saved card's data is loaded again; what it returns runs after. */
+	/** `form` is the page's answer while it is this card's. */
 	constructor(
 		readonly title: string,
-		first: CardAnswer | null | undefined,
-		private readonly around?: () => (() => Promise<void> | void) | void
+		private readonly form: () => CardAnswer | undefined
 	) {
-		this.answer = first ?? undefined;
-		this.typed = first?.values;
+		this.answer = this.first = form();
 	}
 
 	value(field: string, stored: number): string {
@@ -71,50 +59,37 @@ export class CardForm {
 		return this.typed ? this.typed[field] !== undefined : stored;
 	}
 
-	submit: SubmitFunction<CardAnswer, CardAnswer> = (input) => {
-		if (this.busy) return input.cancel();
-		this.busy = true;
-		const form = input.formElement;
-		const changes = changesIn(form);
-		const failed = savedAs('')(input);
-		return async (done) => {
-			const { result } = done;
-			try {
-				if (!form.isConnected) {
-					if (result.type === 'success' && result.data?.filled) return;
-					await tellLate(result, { saved: `${this.title} saved`, notSaved: `${this.title} not saved.` });
-				} else if (result.type === 'error') await (await failed)?.({ ...done, result });
-				else if (result.type === 'redirect') await done.update();
-				else await this.show(form, changes, result.data);
-			} finally {
-				changes.stop();
-				this.busy = false;
+	submit = once(({ formData, formElement }) => {
+		const online = navigator.onLine;
+		const here = stillAt(formElement);
+		this.failure = undefined;
+		return async ({ result, update }) => {
+			const failure = saveFailure(result, online);
+			const answer = result.type === 'success' || result.type === 'failure' ? (result.data as CardAnswer | undefined) : undefined;
+			const saved = `${this.title} saved`;
+			if (!(await here())) {
+				if (answer?.filled) return;
+				if (result.type === 'failure' && !failure) return void toast.failure({ title: `${this.title} not saved.`, sentence: reason(answer) });
+				if (answer?.saved) toast(saved);
+				return update();
+			}
+			if (failure?.outcome === 'no-answer') {
+				this.failure = { ...failure, sentence: 'This may not be saved. Save again.' };
+				// With the version of before, that Save would be refused as changed on another device.
+				loadAgain();
+			} else if (failure) this.failure = failure;
+			else if (answer?.filled) {
+				fill(formElement, formData, answer.values);
+				this.answer = undefined;
+			} else if (answer?.saved) {
+				await update({ reset: false });
+				this.answer = undefined;
+				toast(saved);
+			} else {
+				// A stale card needs the version that is stored now too.
+				if (answer?.stale || !answer) await update({ reset: false, refreshAll: true });
+				this.answer = answer;
 			}
 		};
-	};
-
-	/** The card keeps its own answer, so SvelteKit's `form` is left alone: only what is stored is loaded again. */
-	private async show(form: HTMLFormElement, changes: ReturnType<typeof changesIn>, answer: CardAnswer | undefined): Promise<void> {
-		// A stale card needs the version that is stored now, or every further save is refused too.
-		if (answer?.saved || answer?.stale) {
-			const after = answer.saved ? this.around?.() : undefined;
-			await refreshAll();
-			this.typed = undefined;
-			await tick();
-			await after?.();
-		}
-		changes.stop();
-		if (answer?.filled) {
-			for (const [name, value] of Object.entries(answer.values ?? {})) {
-				const field = form.elements.namedItem(name);
-				if (field instanceof HTMLInputElement) put(field, String(value));
-			}
-		}
-		changes.putBack();
-		if (answer?.saved) {
-			this.answer = undefined;
-			toast.dismiss();
-			toast(`${this.title} saved`);
-		} else this.answer = answer;
-	}
+	}) as SubmitFunction<CardAnswer, CardAnswer>;
 }

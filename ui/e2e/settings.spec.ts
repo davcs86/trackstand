@@ -152,7 +152,7 @@ test('a privacy change shows on a live share at its next refresh', async ({ brow
 	};
 	// A second save's toast replaces the first one's: the answer says which save is done.
 	const savePrivacy = async () => {
-		const answer = page.waitForResponse((r) => r.url().endsWith('?/privacy.save'));
+		const answer = page.waitForResponse((r) => r.url().includes('?/privacy.save'));
 		await saveIn(page, 'privacy.save');
 		expect(((await (await answer).json()) as { type: string }).type).toBe('success');
 		await expect(page.getByText('Sharing privacy saved').last()).toBeVisible();
