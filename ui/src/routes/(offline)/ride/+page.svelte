@@ -29,6 +29,7 @@
 	import Dashboard from '../../../lib/ride/dashboard/Dashboard.svelte';
 	import type { TileContext } from '../../../lib/ride/dashboard/tiles.js';
 	import FinishedRide from '../../../lib/ride/FinishedRide.svelte';
+	import { goOn } from '../../../lib/ride/go-on.js';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
 	import { keptProfile, REPLACED, saveProfile, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
 	import { RideTaken, type LiveFigures, type Lost, type Missed, type Pause, type RecorderState } from '../../../lib/ride/recorder.js';
@@ -114,6 +115,7 @@
 				if (gone || 'reason' in opened) return;
 				o = opened;
 				const s = rideSession(opened);
+				await goOn(opened);
 				const show = () => {
 					if (gone) return;
 					profile = s.profile;

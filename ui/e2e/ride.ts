@@ -188,6 +188,31 @@ export const keepShare = (page: Page, row: DeviceShare & { withLocation: boolean
 		db.close();
 	}, row);
 
+/**
+ * Moves the open ride ten minutes back, so that its last second is too old for a page load to go on with it by itself.
+ * Call it right before the page that records it is left: that page still knows the old start.
+ */
+export const leftLongAgo = (page: Page) =>
+	page.evaluate(async () => {
+		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const open = indexedDB.open(name);
+			open.onsuccess = () => resolve(open.result);
+			open.onerror = () => reject(open.error);
+		});
+		await new Promise<void>((resolve, reject) => {
+			const tx = db.transaction('rides', 'readwrite');
+			const rides = tx.objectStore('rides');
+			const all = rides.getAll();
+			all.onsuccess = () => {
+				for (const r of all.result) if (r.state !== 'finished') rides.put({ ...r, startedAt: r.startedAt - 600_000 });
+			};
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => reject(tx.error);
+		});
+		db.close();
+	});
+
 /** Every page of context writes down what it speaks, for `said`, and each utterance ends at once. */
 export const hearSpeech = (context: BrowserContext) =>
 	context.addInitScript(() => {

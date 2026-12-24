@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { ownAddress, signIn } from './env';
-import { makeRider, newRider, openForm, seconds, workerActive, status, type Rider, finishRide } from './ride';
+import { leftLongAgo, makeRider, newRider, openForm, seconds, workerActive, status, type Rider, finishRide } from './ride';
 
 // The cue settings (design § 3, § 5) and the ride screen's spoken cues: "Ride started" on the Start tap, a cue while
 // riding, the mute switch, and the cues ending with the ride.
@@ -199,6 +199,7 @@ test('after a reload, Resume speaks "Ride resumed" inside the tap and the cues g
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
 	await seconds(page, 5);
+	await leftLongAgo(page);
 	await page.reload();
 	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
 	expect(await spoken(page)).toEqual([]);

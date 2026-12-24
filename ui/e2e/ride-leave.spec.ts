@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, onDevice, seconds, status, workerActive } from './ride';
+import { fakeSensors, leftLongAgo, makeRider, newRider, onDevice, seconds, status, workerActive } from './ride';
 
 // Leaving the page during a ride stops its recording: the browser asks first, and a ride gone on with says what it misses.
 test.describe.configure({ mode: 'serial' });
@@ -81,12 +81,12 @@ test('a ride gone on with says when nothing was recorded', async ({ page, contex
 	await seconds(page, 100);
 	const { samples } = await onDevice(page);
 	expect(samples.length).toBeGreaterThan(90);
+	await leftLongAgo(page);
 	await page.reload();
 	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
-	await page.clock.fastForward(5 * 60_000);
 	await button(page, 'Resume').click();
 	await expect(heading(page, 'Recording')).toBeVisible();
-	const note = page.getByText(/^Not recorded from 10:0[2-3] to 10:0[7-9]\. The time counts, the distance does not\.$/);
+	const note = page.getByText(/^Not recorded from 09:5[2-3] to 10:0[2-4]\. The time counts, the distance does not\.$/);
 	await expect(note).toBeVisible();
 	await seconds(page, 5);
 	await expect(note).toBeVisible();

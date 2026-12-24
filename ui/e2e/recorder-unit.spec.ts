@@ -131,6 +131,9 @@ class FakeLock implements RideLock {
 		this.log.push('release');
 		this.held = false;
 	}
+	holds() {
+		return this.held;
+	}
 	async elsewhere() {
 		return this.other;
 	}
@@ -755,6 +758,46 @@ test('a ride gone on with after a page load says from when to when nothing was r
 	expect(get(loaded.rec.missed)).toBeDefined();
 	await loaded.rec.finish();
 	expect(get(loaded.rec.missed)).toBeUndefined();
+});
+
+test('a ride taken up again shows what it has at once, before its first new second', async () => {
+	const wheel = new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 30_000, revsPerS: 3, part: 'wheel' }));
+	const { store, clock, rec } = setup({ sensors: [wheel] });
+	const id = await rec.start(RideKind.STATIC, '');
+	await clock.advance(30_000);
+	const before = get(rec.figures);
+	const loaded = setup({ store });
+	loaded.clock.now = T0 + 90_000;
+	await loaded.rec.resumeFrom(id);
+	const after = get(loaded.rec.figures);
+	expect(after.elapsedMs).toBe(90_000);
+	expect(after.sample?.tMs).toBe(30_000);
+	expect(after.summary.distanceM).toBeGreaterThan(0);
+	expect(after.summary.distanceM).toBe(before.summary.distanceM);
+	expect(after.samples).toHaveLength(30);
+});
+
+test('the phone keeps whether a pause is the recorder’s own: a tap makes it the rider’s, and Resume ends both', async () => {
+	const gps = new FakeGps(
+		gpsScript([
+			{ fromMs: 0, toMs: 5_000, speed: 5 },
+			{ fromMs: 6_000, toMs: 60_000, speed: 0 }
+		])
+	);
+	const { store, clock, rec } = setup({ gps });
+	const id = await rec.start(RideKind.ROUTE, '');
+	const kept = async () => {
+		const row = (await store.read<RideRow>('rides', id))!;
+		return [row.state, row.autoPaused ?? false];
+	};
+	await clock.advance(20_000);
+	expect(await kept()).toEqual(['paused', true]);
+	await rec.pause();
+	expect(await kept()).toEqual(['paused', false]);
+	await rec.resume();
+	expect(await kept()).toEqual(['recording', false]);
+	await rec.pause();
+	expect(await kept()).toEqual(['paused', false]);
 });
 
 test('a page suspended and back says nothing about a hole: its distance counts', async () => {

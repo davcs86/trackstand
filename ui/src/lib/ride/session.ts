@@ -58,6 +58,8 @@ export class RideSession {
 	/** Recording or paused, as this session last heard. */
 	private open = false;
 	private stopLive: (() => void) | undefined;
+	/** Stops waiting for the first tap after a page load. */
+	private untap: (() => void) | undefined;
 
 	constructor(
 		readonly store: Store,
@@ -141,15 +143,43 @@ export class RideSession {
 	}
 
 	resumeFrom(row: RideRow): Promise<void> {
-		this.kind = row.kind;
-		this.gpsOnly = row.gpsOnly ?? false;
-		this.rideId = row.id;
+		this.adopt(row);
 		this.cues.begin('Ride resumed');
-		this.shares.set([]);
 		return this.recorder
 			.resumeFrom(row.id)
 			.catch((e) => this.refused('Ride not resumed', e))
 			.then(() => this.reloadShares());
+	}
+
+	/** Goes on with `row` without a tap. False where the lock cannot prove that no other page has the ride. */
+	async goOn(row: RideRow): Promise<boolean> {
+		if (!(await this.lock.take()) || !this.lock.holds()) return false;
+		this.adopt(row);
+		await this.recorder.resumeFrom(row.id);
+		this.speakAtTap();
+		await this.reloadShares();
+		return true;
+	}
+
+	private adopt(row: RideRow): void {
+		this.kind = row.kind;
+		this.gpsOnly = row.gpsOnly ?? false;
+		this.rideId = row.id;
+		this.shares.set([]);
+	}
+
+	/** No browser lets a page sound before a tap: the cues begin inside the first one that leaves the ride recording. */
+	private speakAtTap(): void {
+		const tap = () => {
+			if (get(this.recorder.state) !== 'recording') return;
+			this.untap?.();
+			this.cues.begin('Ride resumed');
+		};
+		addEventListener('click', tap);
+		this.untap = () => {
+			removeEventListener('click', tap);
+			this.untap = undefined;
+		};
 	}
 
 	/** The tap had to speak before the answer was known: what it said is taken back. */
@@ -193,6 +223,7 @@ export class RideSession {
 			this.releaseWake?.();
 			this.releaseWake = undefined;
 			this.gps.stop();
+			this.untap?.();
 		}
 	}
 

@@ -32,6 +32,8 @@ export type RideRow = {
 	/** A route ride begun before the rider confirmed a wheel size: speed and distance come from GPS alone, to its end. */
 	gpsOnly?: boolean;
 	state: RideState;
+	/** Set while the ride is paused by the recorder itself, not by the rider. */
+	autoPaused?: boolean;
 	endedAt?: number;
 	/** Set at finish: the chunks FinishRide names. */
 	chunkCount?: number;
@@ -100,6 +102,12 @@ export async function parseRide(store: Store, rideId: string): Promise<OpenRide>
 export async function openRide(store: Store): Promise<RideRow | undefined> {
 	const open = (await store.list<RideRow>('rides')).filter((r) => r.state === 'recording' || r.state === 'paused');
 	return open.sort((a, b) => b.startedAt - a.startedAt)[0];
+}
+
+/** Epoch milliseconds of the ride's last second on this phone, its start when it has none. */
+export async function lastSecond(store: Store, row: RideRow): Promise<number> {
+	const last = (await store.list<SampleRow>('samples', { range: sampleRange(row.id) })).at(-1);
+	return row.startedAt + (last ? fromJson(SampleSchema, last.sample).tMs : 0);
 }
 
 /** The sealed samples' chunks, by their stored seq: the same messages the recorder sealed. */

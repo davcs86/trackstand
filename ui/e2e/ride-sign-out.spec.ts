@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { dropEntries, fakeSensors, finishRide, freeStore, holdStore, makeRider, newRider, onDevice, status, workerActive, type Rider } from './ride';
+import { dropEntries, fakeSensors, finishRide, freeStore, holdStore, leftLongAgo, makeRider, newRider, onDevice, status, workerActive, type Rider } from './ride';
 
 // Sign out while a ride is not finished: it asks, and deletes no ride the rider can still finish.
 test.describe.configure({ mode: 'serial' });
@@ -60,6 +60,7 @@ test('a ride open on this page: Sign out asks to finish it first, and leads to i
 
 test('a ride left on this phone: Sign out asks too, and with it in another tab says so', async ({ page, context }) => {
 	await ride(page, riders[1]);
+	await leftLongAgo(page);
 	await page.goto('/account');
 	await expect(status(page, 'Synced')).toBeVisible();
 	await signOutButton(page).click();
@@ -83,6 +84,7 @@ test('a ride left on this phone: Sign out asks too, and with it in another tab s
 
 test('a ride that cannot be read: Sign out says what is deleted, and deletes it when asked to', async ({ page }) => {
 	await ride(page, riders[2]);
+	await leftLongAgo(page);
 	await page.goto('/account');
 	await page.evaluate(async () => {
 		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
@@ -114,6 +116,7 @@ test('a ride that cannot be read: Sign out says what is deleted, and deletes it 
 
 test('a store that does not answer: Sign out goes on as before, and keeps what is on the phone', async ({ page, context }) => {
 	await ride(page, riders[3]);
+	await leftLongAgo(page);
 	await page.goto('/account');
 	await expect(status(page, 'Synced')).toBeVisible();
 	const second = await context.newPage();
@@ -134,6 +137,7 @@ test('a store that does not answer: Sign out goes on as before, and keeps what i
 
 test('a ride whose samples are slow to read: Sign out asks about it all the same', async ({ page }) => {
 	await ride(page, riders[4]);
+	await leftLongAgo(page);
 	await page.goto('/account');
 	await expect(status(page, 'Synced')).toBeVisible();
 	await holdStore(page, 'samples');
@@ -147,6 +151,7 @@ test('a ride whose samples are slow to read: Sign out asks about it all the same
 
 test('a store too slow to say whether a ride is open: Sign out signs out, deletes nothing and hides it', async ({ page }) => {
 	await ride(page, riders[5]);
+	await leftLongAgo(page);
 	await page.goto('/account');
 	await expect(status(page, 'Synced')).toBeVisible();
 	await holdStore(page, 'rides');

@@ -206,8 +206,6 @@ test('a phone that is full: one alert says when recording stopped and what to do
 	await expect(alert).toContainText('What was recorded is kept on this phone. Free some space, then reload to go on with this ride.');
 	for (const name of ['Pause', 'Finish']) await expect(button(page, name)).toHaveCount(0);
 	await alert.getByRole('button', { name: 'Reload' }).click();
-	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
-	await button(page, 'Resume').click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await finishRide(page);
 });

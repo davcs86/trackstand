@@ -184,11 +184,9 @@ test('a ride recorded offline goes on after a reload, and reaches the server exa
 	expect(before.samples.length).toBeGreaterThanOrEqual(64);
 	for (const figure of ['28.8', '140', '90', '200']) await expect(page.getByText(figure, { exact: true })).toBeVisible();
 
-	// The page loads again from the worker with the network gone: the ride is offered back.
+	// The page loads again from the worker with the network gone: the ride goes on by itself.
 	const res = await page.reload();
 	expect(res?.fromServiceWorker()).toBe(true);
-	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
-	await page.getByRole('button', { name: 'Resume', exact: true }).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await seconds(page, 30);
 	await finishRide(page);

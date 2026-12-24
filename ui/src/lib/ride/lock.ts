@@ -8,6 +8,8 @@ export interface RideLock {
 	/** False while another page holds the lock. True without a lock where the browser has none: that ride is unguarded. */
 	take(): Promise<boolean>;
 	release(): void;
+	/** Whether this page holds the lock, so that no other page has the ride. Never true where the browser has none. */
+	holds(): boolean;
 	/** Whether another page holds it now; asking never takes it, so it cannot refuse another page's take. */
 	elsewhere(): Promise<boolean>;
 }
@@ -42,6 +44,7 @@ export function rideLock(userId: string, locks: LockManager | undefined = global
 			letGo?.();
 			letGo = undefined;
 		},
+		holds: () => letGo !== undefined,
 		async elsewhere() {
 			if (!locks || letGo) return false;
 			await finished;

@@ -8,6 +8,7 @@
 	import { offline, postSignOut, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
 	import { isUploaded, type RideRow } from '../ride/chunks.js';
+	import { goOn } from '../ride/go-on.js';
 	import { ELSEWHERE, rideLock } from '../ride/lock.js';
 	import { PHONE, setRideShell, SIGN_IN_AFTER } from '../ride/screen.js';
 	import { deleteRide } from '../ride/shares.js';
@@ -70,6 +71,11 @@
 	// The app's own pages that open in a sheet, after the kit's.
 	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
 	const sheets = $derived(drawer && { match: (path: string) => drawer.match(path) ?? own.match(path) });
+
+	// On whichever page the load ended a ride: it goes on there.
+	$effect(() => {
+		void opened().then((o) => o && goOn(o));
+	});
 
 	const HIDE_MS = 1_000;
 

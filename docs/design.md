@@ -74,17 +74,22 @@ The ride screen (`(offline)/ride`) is a state machine persisted on every change:
   ride is recording the kit's "Sign in" action is deferred ("Sign in after your ride. It's saved on this phone."),
   because the sign-in navigates away from the ride. "Start" warns when under 4 h of session remain and offers to
   sign in first.
-- **Crash, reload, dead battery.** On start the app finds a ride still `recording` and offers "Resume" or "Finish
-  it now". At most the current second is lost. Sensors come back without a tap in Bluefy; Chrome needs one tap per
-  sensor (it has no `getDevices`). The break is recorded as a gap.
+- **Crash, reload, dead battery.** When the app loads, on whichever page, a ride left open on this phone goes on
+  recording by itself if its last second is under five minutes old, and a toast says so: "The page was loaded again.
+  Your ride goes on." (owner, 2026-12-24). That happens once for each page load, and only with the ride's lock, which
+  one tab at a time can hold: a second tab, a tab that was open all along and a browser without Web Locks take no ride
+  by themselves. An older ride, and one that its rider had paused, is offered on the ride screen: "Resume" or "Finish it
+  now". At most the current second is lost. The cues (§ 5) begin with the first tap after the load, because browsers let
+  no page sound before one. Sensors come back without a tap in Bluefy; Chrome needs one tap per sensor (it has no
+  `getDevices`). The break is recorded as a gap.
 - **Screen.** The wake lock is held while `recording` and re-taken whenever the page becomes visible. If the page was
   hidden anyway, the time away is a gap: no interpolation. Distance across the gap is still right on a wheel sensor,
   whose counter is cumulative; on GPS-only rides it is the straight line between the fixes either side, marked.
 - **No service worker (Bluefy).** The page cannot load without a connection, but once open it records and queues
   offline as above. The start screen says so on such a browser: "Open this screen before you lose signal." If the
   page reloads, crashes or is evicted with no signal, recording stops there: the samples are safe on the phone, and
-  the next time the page loads it offers "Resume" or "Finish it now" (ending at the last sample). On Chrome the same
-  reload resumes offline. (Decided by the owner.)
+  the next time the page loads the ride goes on, or is offered to resume or to finish at its last sample, as above. On
+  Chrome the same reload resumes offline. (Decided by the owner.)
 - **Storage.** Unsynced rides sit in browser storage, which the browser may evict unless it grants the app
   persistence. The history shows "On this phone only" on such rides, and the kit's sync status carries the count.
 

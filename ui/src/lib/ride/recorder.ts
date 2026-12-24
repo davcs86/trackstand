@@ -226,7 +226,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		watching = false;
 		gapNext = true;
 		const sealed = sealOps();
-		const row = setRide({ ...r, state: 'paused' });
+		const row = setRide({ ...r, state: 'paused', autoPaused: auto });
 		return persist((tx) => {
 			writeSealed(tx, sealed, r.id);
 			tx.put('rides', row);
@@ -238,7 +238,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		paused.set(undefined);
 		slow = 0;
 		gapNext = true;
-		const row = setRide({ ...ride!, state: 'recording' });
+		const row = setRide({ ...ride!, state: 'recording', autoPaused: false });
 		return persist((tx) => tx.put('rides', row));
 	}
 
@@ -391,7 +391,12 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		async pause() {
 			if (busy) return;
 			// A tap makes an automatic pause a manual one.
-			if (current() === 'paused') paused.update((p) => p && { ...p, auto: false });
+			if (current() === 'paused' && get(paused)?.auto) {
+				paused.update((p) => p && { ...p, auto: false });
+				const row = setRide({ ...ride!, autoPaused: false });
+				await persist((tx) => tx.put('rides', row)).catch(() => undefined);
+				return;
+			}
 			if (current() !== 'recording') return;
 			await pauseNow(false).catch(() => undefined);
 		},
@@ -425,7 +430,9 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			}
 			const now = deps.now();
 			gapNext = true;
-			missed.set({ from: ride!.startedAt + (samples.at(-1)?.tMs ?? 0), to: now });
+			const { startedAt } = ride!;
+			missed.set({ from: startedAt + (samples.at(-1)?.tMs ?? 0), to: now });
+			figures.set({ elapsedMs: now - startedAt, sample: samples.at(-1), summary: computeSummary(samples, settings), samples });
 			state.set('recording');
 			if (ride!.state !== 'recording') void resumeNow().catch(() => undefined);
 			run(now);
