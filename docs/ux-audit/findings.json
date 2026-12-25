@@ -4507,8 +4507,8 @@
     "ride-detail-static": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: comes in a later update."
+   "status": "fixed",
+   "resolution": "Built: the page of a ride with a heart rate has the card \"Time in heart-rate zones\", a table of the five zones, their bounds when the ride was recorded, and the time in each. A line says that seconds below zone 1 or without a heart rate are left out."
   },
   {
    "id": "TS-136",

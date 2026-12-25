@@ -21,7 +21,7 @@
 | minor | [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows | fixed |
 | minor | [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons | fixed |
 | minor | [TS-132](../../README.md#ts-132) In History the line of a ride runs on across a stretch that was not recorded | fixed |
-| minor | [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere | open |
+| minor | [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere | fixed |
 | polish | [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps | fixed |
 | polish | [TS-125](../../README.md#ts-125) Without JavaScript a date without a clock has UTC after it | fixed |
 | polish | [TS-134](../../README.md#ts-134) The ascent does not say that it is approximate | fixed |

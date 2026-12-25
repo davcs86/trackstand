@@ -164,9 +164,11 @@ apps' music; that is the browser's.
 ## 6. History
 
 Server-rendered, under `(app)`: a list of the rider's rides, newest first, with totals per week and month (the newest 8
-weeks and 12 months that have a ride); a ride page with the summary, the track (§ 7) and charts of speed, heart rate,
-cadence and power over time, drawn on the server as SVG from downsampled chunks; rename and delete (delete removes the
-ride, its chunks and its shares, after the design system's confirmation pattern).
+weeks and 12 months that have a ride); a ride page with the summary, the time in each heart-rate zone, the track (§ 7) and
+charts of speed, heart rate, cadence and power over time, drawn on the server as SVG from downsampled chunks; rename and
+delete (delete removes the ride, its chunks and its shares, after the design system's confirmation pattern). The zones
+are those that the ride was recorded under, with their bounds: "Zone 2 114 to 132 bpm". "Seconds below zone 1 or
+without a heart rate are left out."
 
 Every page writes a moment the same way (owner, 2026-12-24): "09:37" today, "Yesterday 09:37", "22 Dec, 09:37" this
 year. One of an earlier year keeps its clock while its day lies at most 30 days back, "31 Dec 2026, 09:37", and is

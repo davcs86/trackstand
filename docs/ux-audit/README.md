@@ -37,7 +37,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 41 | 0 | 0 | 0 | 42 |
-| minor | 2 | 69 | 0 | 0 | 0 | 71 |
+| minor | 1 | 70 | 0 | 0 | 0 | 71 |
 | polish | 0 | 15 | 0 | 0 | 0 | 15 |
 
 ## Consolidated: one cause, several screens
@@ -1510,13 +1510,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-135
 
-**The time in each heart-rate zone is worked out and shown nowhere** · content · this repository · **open**
+**The time in each heart-rate zone is worked out and shown nowhere** · content · this repository · **fixed**
 
 - **Seen:** Found when docs/design.md was compared with the code. The summary of every ride holds the seconds in each of the five zones, and no page shows them.
 - **Why it matters:** A rider who trains by zones looks for this figure first.
 - **Fix:** The page of a ride shows the time in each zone.
 - **Code:** ui/src/lib/ride/history.ts
-- **Resolution:** Open: comes in a later update.
+- **Resolution:** Built: the page of a ride with a heart rate has the card "Time in heart-rate zones", a table of the five zones, their bounds when the ride was recorded, and the time in each. A line says that seconds below zone 1 or without a heart rate are left out.
 - **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: on a trainer](screens/ride-detail-static/README.md)
 
 ### TS-136
