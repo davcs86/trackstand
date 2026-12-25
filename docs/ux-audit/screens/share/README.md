@@ -13,6 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | fixed |
+| minor | [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons | fixed |
 | polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
 | polish | [TS-42](../../README.md#ts-42) Apostrophes are straight | open |
 
@@ -21,6 +22,7 @@
 ### phone-390-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -30,6 +32,7 @@
 ### phone-390-dark
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -39,6 +42,7 @@
 ### phone-360-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -48,6 +52,7 @@
 ### tablet-768-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -57,6 +62,7 @@
 ### desktop-1280-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -66,6 +72,7 @@
 ### desktop-1280-dark
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -75,6 +82,7 @@
 ### desktop-1920-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 <img src="before/desktop-1920-light.webp" width="720" alt="A shared ride, live with the map, desktop-1920-light">

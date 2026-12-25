@@ -205,8 +205,8 @@
 		{#if live.length > 0 || revoking.length > 0}
 			<ul class="grid gap-2">
 				{#each live as row (row.id)}
-					<li class="flex items-center justify-between gap-2">
-						<span>{words(row)}</span>
+					<li class="flex flex-wrap items-center justify-between gap-2">
+						<span class="min-w-0 grow basis-24">{words(row)}</span>
 						<Button variant="outline" disabled={busy} onclick={() => revoke([row])}>Revoke</Button>
 					</li>
 				{/each}

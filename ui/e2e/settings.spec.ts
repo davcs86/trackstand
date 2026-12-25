@@ -132,6 +132,16 @@ test('text at 200 %: nothing on Settings is wider than the phone or runs over a 
 	}
 });
 
+test('text at 200 %: Account is no wider than the phone', async ({ page }) => {
+	await signIn(page, rider);
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await page.goto('/account');
+		await expect(page.getByRole('link', { name: 'Open Settings', exact: true })).toBeVisible();
+		expect.soft(await bigTextMisfits(page), `${width} px`).toEqual([]);
+	}
+});
+
 test('saving the wheel size in Settings lets a static ride start', async ({ page }) => {
 	await signIn(page, newcomer);
 	const start = page.getByRole('button', { name: 'Start', exact: true });

@@ -7,5 +7,5 @@
 
 <div class="grid justify-items-start gap-3">
 	<p>Sharing privacy is in Settings now.</p>
-	<Button href="/settings#sharing-privacy" variant="outline">Open Settings</Button>
+	<Button href="/settings#sharing-privacy" variant="outline" class="text-center whitespace-normal">Open Settings</Button>
 </div>

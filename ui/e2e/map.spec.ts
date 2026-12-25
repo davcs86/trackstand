@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { makeRider, newRider, seedRide, workerActive, type SeedSample } from './ride';
+import { bigTextMisfits, makeRider, newRider, seedRide, workerActive, type SeedSample } from './ride';
 
 // The map on the history ride page (design § 7). The tile server is never called: every tile request is routed to a stub.
 // The UI runs with the default MAP_TILE_URL (scripts/ui-e2e.sh is generated and sets none).
@@ -67,6 +67,17 @@ test('the map replaces the drawn line, with the track, both marks and the attrib
 	await expect(page.getByText('Start: circle. End: square.')).toBeVisible();
 	await expect(page.getByText("The map couldn’t load.")).toHaveCount(0);
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('text at 200 %: the attribution lies beside the zoom buttons, not over them', async ({ page }) => {
+	await stubTiles(page);
+	await signIn(page, rider);
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await page.goto(`/history/${routeId}`);
+		await expect(map(page)).toBeVisible();
+		expect.soft(await bigTextMisfits(page), `${width} px`).toEqual([]);
+	}
 });
 
 for (const theme of ['light', 'dark'] as const)

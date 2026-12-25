@@ -19,6 +19,7 @@
 | minor | [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride | fixed |
 | minor | [TS-27](../../README.md#ts-27) Start and end are marked in two ways | fixed |
 | minor | [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows | fixed |
+| minor | [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons | fixed |
 | polish | [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps | fixed |
 
 ## Screenshots
@@ -26,7 +27,7 @@
 ### phone-390-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps
 
 | Before | After |
@@ -36,7 +37,7 @@
 ### phone-390-dark
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps
 
 | Before | After |
@@ -46,7 +47,7 @@
 ### phone-360-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps
 
 | Before | After |
@@ -56,7 +57,7 @@
 ### reflow-320-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps
 
 <img src="before/reflow-320-light.webp" width="260" alt="A ride: route, map and charts, reflow-320-light">
@@ -64,7 +65,7 @@
 ### tablet-768-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 
 | Before | After |
 |---|---|
@@ -74,7 +75,7 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 
 | Before | After |
 |---|---|
@@ -84,7 +85,7 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 
 | Before | After |
 |---|---|
@@ -94,6 +95,6 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-26](../../README.md#ts-26) The summary and the charts give different figures for one ride; [TS-27](../../README.md#ts-27) Start and end are marked in two ways; [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 
 <img src="before/desktop-1920-light.webp" width="720" alt="A ride: route, map and charts, desktop-1920-light">

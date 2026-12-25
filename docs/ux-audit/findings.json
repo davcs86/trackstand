@@ -4078,6 +4078,26 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. The page fits windows of 320, 360 and 390 px with 200 % text, with every cue turned on. At 100 % it looks as before."
+  },
+  {
+   "id": "TS-112",
+   "severity": "minor",
+   "category": "accessibility",
+   "owner": "tenant",
+   "title": "With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons",
+   "evidence": "Missed by the audit and found when every page was measured with 200 % text. At 320 px Account is 12 px wider than the window, and the sheet Share this ride scrolls 9 px sideways. The attribution of the map lies on the zoom buttons at 320 and 360 px, on a ride also at 390 px.",
+   "why": "A person who needs large text has to scroll sideways, and a tap on Zoom out can open the copyright page of the map.",
+   "fix": "The words of Open Settings wrap, Revoke goes below the words of its link, and the map keeps room for its buttons and its attribution.",
+   "code": "ui/src/lib/slots/PrivacySection.svelte; ui/src/lib/ride/ShareSheet.svelte; ui/src/lib/components/TrackMap.svelte",
+   "where": {
+    "account": "all",
+    "ride-share-live": "all",
+    "ride-detail": "all",
+    "share": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. The zoom buttons are 44 px at every text size, and the map is never lower than the buttons and three lines of attribution. At 100 % all of it looks as before."
   }
  ]
 }

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, finishRide } from './ride';
+import { bigTextMisfits, fakeSensors, makeRider, newRider, finishRide } from './ride';
 import { sharedRouteRide } from './share';
 
 // Sharing a ride in progress (design § 9): the sheet on the ride screen mints a link shown once and revokes it through
@@ -340,6 +340,30 @@ test('a paused ride reads as paused, silent or not, and not as a rider without a
 	await expect(notice).toHaveCount(0);
 	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
 	await viewer.close();
+});
+
+test('text at 200 %: the sheet with the link and the list of links is no wider than the phone', async ({ browser }) => {
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS });
+	await fakeSensors(context, FAKES);
+	const page = await context.newPage();
+	await signIn(page, rider);
+	await page.goto('/ride');
+	await page.getByRole('radio', { name: /^Route/ }).check();
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	await shareButton(page).click();
+	await page.getByRole('radio', { name: 'Figures and the track on a map' }).check();
+	await createLink(page).click();
+	await expect(page.locator('[data-share-link]')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Revoke', exact: true })).toBeVisible();
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		expect.soft(await bigTextMisfits(page, '[role=dialog]'), `${width} px`).toEqual([]);
+	}
+	await page.getByRole('button', { name: 'Done', exact: true }).click();
+	await finishRide(page);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await context.close();
 });
 
 test('a phone goes on sending in a pause, without what stands still', async ({ browser }) => {

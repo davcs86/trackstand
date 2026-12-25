@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 107 of the 111 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 108 of the 112 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -37,7 +37,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 32 | 0 | 0 | 0 | 33 |
-| minor | 0 | 59 | 0 | 1 | 0 | 60 |
+| minor | 0 | 60 | 0 | 1 | 0 | 61 |
 | polish | 1 | 8 | 0 | 1 | 0 | 10 |
 
 ## Consolidated: one cause, several screens
@@ -129,6 +129,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [TS-101](README.md#ts-101) Account does not show where the person is signed in | kit | 1 | KIT-63 |
 | [TS-102](README.md#ts-102) After the session has ended, a user who was not added is announced as added | kit | 1 | KIT-66 |
 | [TS-103](README.md#ts-103) A save whose answer was lost is told as not saved | kit | 2 | KIT-67 |
+| [TS-112](README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons | tenant | 4 | - |
 
 ## Critical
 
@@ -1306,6 +1307,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Resolution:** Built as written. The page fits windows of 320, 360 and 390 px with 200 % text, with every cue turned on. At 100 % it looks as before.
 - **Screens:** [Settings](screens/settings/README.md)
 
+### TS-112
+
+**With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons** · accessibility · this repository · **fixed**
+
+- **Seen:** Missed by the audit and found when every page was measured with 200 % text. At 320 px Account is 12 px wider than the window, and the sheet Share this ride scrolls 9 px sideways. The attribution of the map lies on the zoom buttons at 320 and 360 px, on a ride also at 390 px.
+- **Why it matters:** A person who needs large text has to scroll sideways, and a tap on Zoom out can open the copyright page of the map.
+- **Fix:** The words of Open Settings wrap, Revoke goes below the words of its link, and the map keeps room for its buttons and its attribution.
+- **Code:** ui/src/lib/slots/PrivacySection.svelte; ui/src/lib/ride/ShareSheet.svelte; ui/src/lib/components/TrackMap.svelte
+- **Resolution:** Built as written. The zoom buttons are 44 px at every text size, and the map is never lower than the buttons and three lines of attribution. At 100 % all of it looks as before.
+- **Screens:** [Account](screens/account/README.md), [Ride, sharing: a live link](screens/ride-share-live/README.md), [A ride: route, map and charts](screens/ride-detail/README.md), [A shared ride, live with the map](screens/share/README.md)
+
 ## Polish
 
 ### TS-39
@@ -1429,7 +1441,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Sign in](screens/login/README.md) | `/login` | 7 | 0 | 0 | 1 | 0 |
 | [Sign in, wrong password](screens/login-refused/README.md) | `/login` | 7 | 0 | 0 | 2 | 0 |
 | [Unknown page, signed in](screens/not-found/README.md) | `/no-such-page` | 7 | 0 | 1 | 0 | 0 |
-| [Account](screens/account/README.md) | `/account` | 7 | 0 | 3 | 5 | 1 |
+| [Account](screens/account/README.md) | `/account` | 7 | 0 | 3 | 6 | 1 |
 | [More sheet](screens/more-sheet/README.md) | `/` | 3 | 0 | 2 | 2 | 0 |
 | [Change theme sheet](screens/theme-sheet/README.md) | `/` | 8 | 0 | 0 | 2 | 0 |
 | [Users](screens/admin-users/README.md) | `/admin/users` | 7 | 1 | 2 | 6 | 0 |
@@ -1463,7 +1475,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, recording with no connection](screens/ride-offline/README.md) | `/ride` | 8 | 0 | 3 | 0 | 0 |
 | [Ride, sharing: what the link shows](screens/ride-share/README.md) | `/ride` | 8 | 0 | 3 | 1 | 0 |
 | [Ride, sharing: the link, shown once](screens/ride-share-link/README.md) | `/ride` | 8 | 0 | 2 | 1 | 0 |
-| [Ride, sharing: a live link](screens/ride-share-live/README.md) | `/ride` | 7 | 0 | 2 | 1 | 0 |
+| [Ride, sharing: a live link](screens/ride-share-live/README.md) | `/ride` | 7 | 0 | 2 | 2 | 0 |
 | [Ride, just finished](screens/ride-finished/README.md) | `/ride` | 8 | 0 | 0 | 2 | 0 |
 | [Ride, one left unfinished](screens/ride-recovered/README.md) | `/ride` | 8 | 1 | 1 | 2 | 0 |
 | [Ride: goes on by itself after a page load](screens/ride-went-on/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
@@ -1480,7 +1492,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [History](screens/history/README.md) | `/history` | 8 | 0 | 5 | 6 | 0 |
 | [History, older rides](screens/history-older/README.md) | `/history?after=…` | 7 | 0 | 1 | 4 | 0 |
 | [History, a new rider](screens/history-empty/README.md) | `/history` | 7 | 0 | 0 | 3 | 0 |
-| [A ride: route, map and charts](screens/ride-detail/README.md) | `/history/[id]` | 8 | 1 | 1 | 5 | 1 |
+| [A ride: route, map and charts](screens/ride-detail/README.md) | `/history/[id]` | 8 | 1 | 1 | 6 | 1 |
 | [A ride: 163 km and a 90-character name](screens/ride-detail-long/README.md) | `/history/[id]` | 7 | 1 | 0 | 2 | 0 |
 | [A ride, imperial units](screens/ride-detail-imperial/README.md) | `/history/[id]` | 7 | 1 | 0 | 1 | 0 |
 | [A ride: on a trainer](screens/ride-detail-static/README.md) | `/history/[id]` | 7 | 0 | 0 | 2 | 0 |
@@ -1495,7 +1507,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Settings, a section saved](screens/settings-saved/README.md) | `/settings` | 7 | 0 | 1 | 0 | 0 |
 | [Settings, values refused](screens/settings-refused/README.md) | `/settings` | 7 | 0 | 2 | 3 | 0 |
 | [Account, sharing privacy refused](screens/account-privacy-refused/README.md) | `/settings, before: /account` | 7 | 0 | 1 | 3 | 0 |
-| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 0 | 0 | 2 |
+| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 0 | 1 | 2 |
 | [A shared ride, figures only](screens/share-figures/README.md) | `/share` | 7 | 0 | 0 | 0 | 1 |
 | [A shared ride, before its first figures](screens/share-waiting/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
 | [A shared ride, no signal from the rider](screens/share-silent/README.md) | `/share` | 7 | 1 | 1 | 0 | 1 |
