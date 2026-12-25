@@ -323,6 +323,78 @@ test('rename, with JavaScript', async ({ page }) => {
 	await expect(heading(page, 'Renamed with script')).toBeVisible();
 });
 
+test('Rename opened again has the name of now', async ({ page, context }) => {
+	await signIn(page, rider);
+	const id = await seedRide(page.request, {
+		kind: 'RIDE_KIND_STATIC',
+		startedAt: '2026-12-10T08:00:00Z',
+		name: 'Named first',
+		samples: samples(10, { fixes: false, hr: false, cadence: false })
+	});
+	await openForm(page, `/history/${id}`);
+	const rename = main(page).getByRole('link', { name: 'Rename', exact: true });
+	const sheet = page.getByRole('dialog', { name: 'Rename ride' });
+	await rename.click();
+	await expect(sheet.getByLabel('Name')).toHaveValue('Named first');
+	await sheet.getByRole('button', { name: 'Cancel' }).click();
+	await expect(sheet).toHaveCount(0);
+	const other = await context.newPage();
+	await openForm(other, `/history/${id}/rename`);
+	await other.getByLabel('Name').fill('Named elsewhere');
+	await other.getByRole('button', { name: 'Rename' }).click();
+	await expect(heading(other, 'Named elsewhere')).toBeVisible();
+	await other.close();
+	await rename.click();
+	await expect(sheet.getByLabel('Name')).toHaveValue('Named elsewhere');
+});
+
+test('a ride being recorded does not notice a sheet: nothing but the sheet is loaded, and no second is missing', async ({ page, context }) => {
+	await fakeSensors(context, { wheelRevsPerS: 4 });
+	await signIn(page, newcomer);
+	const id = await seedRide(page.request, {
+		kind: 'RIDE_KIND_STATIC',
+		startedAt: '2026-12-10T08:00:00Z',
+		name: 'Renamed on the way',
+		samples: samples(10, { fixes: false, hr: false, cadence: false })
+	});
+	await workerActive(page);
+	await page.goto('/ride');
+	const loads: string[] = [];
+	page.on('request', (r) => {
+		const { pathname } = new URL(r.url());
+		if (pathname.endsWith('/__data.json')) loads.push(pathname);
+	});
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await page.getByRole('button', { name: 'Share this ride', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Share this ride' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	expect(loads).toEqual([]);
+
+	const nav = page.getByRole('navigation', { name: 'Primary' });
+	await nav.getByRole('link', { name: 'History', exact: true }).click();
+	await main(page).getByRole('link', { name: /^Renamed on the way/ }).click();
+	await expect(heading(page, 'Renamed on the way')).toBeVisible();
+	loads.length = 0;
+	const sheet = page.getByRole('dialog', { name: 'Rename ride' });
+	for (let time = 1; time <= 2; time++) {
+		await main(page).getByRole('link', { name: 'Rename', exact: true }).click();
+		await expect(sheet.getByLabel('Name')).toHaveValue('Renamed on the way');
+		await page.waitForTimeout(1500);
+		await sheet.getByRole('button', { name: 'Cancel' }).click();
+		await expect(sheet).toHaveCount(0);
+		expect(loads).toEqual(Array(time).fill(`/history/${id}/rename/__data.json`));
+	}
+	await nav.getByRole('link', { name: 'Ride', exact: true }).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	const kept = (await onDevice(page)).samples.sort((a, b) => a.i - b.i);
+	expect(kept.length).toBeGreaterThan(3);
+	expect(kept.map((s) => s.i)).toEqual([...kept.keys()]);
+	expect(kept.filter((s) => s.sample.gap)).toEqual([]);
+	await finishRide(page);
+});
+
 test('delete, with JavaScript: it asks first, Cancel keeps the ride, Delete removes it and goes to the list', async ({ page }) => {
 	await signIn(page, rider);
 	const id = await seedRide(page.request, {

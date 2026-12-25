@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { AlertDialog, AppShell, Button, drawerRoutes, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
 	import { removeIdentity } from '@hom3lab/tenant-kit-ui/offline';
@@ -71,6 +72,12 @@
 	// The app's own pages that open in a sheet, after the kit's.
 	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
 	const sheets = $derived(drawer && { match: (path: string) => drawer.match(path) ?? own.match(path) });
+
+	// SvelteKit would show the answer a sheet was opened with at its next opening too: it is dropped once the sheet is
+	// open. Nothing is loaded by it. The kit does this from 1.10.0 on.
+	$effect(() => {
+		if ((page.state as { drawer?: unknown }).drawer) void invalidate(() => false, true);
+	});
 
 	// On whichever page the load ended a ride: it goes on there.
 	$effect(() => {
