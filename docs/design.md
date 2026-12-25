@@ -259,7 +259,9 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
     the page is not sent where it is (owner, 2026-12-24). Once the ride has finished, nothing within the end distance of
     its last fix is drawn either. The phone may still hold the last minute of the ride then, so the server keeps the
     newest position it was sent, and hides the end round it, until `FinishRide` says that every chunk is there. Before
-    that, and without an accurate position (a new link, only rough fixes so far), nothing is drawn at all.
+    that, and without an accurate position (a new link, only rough fixes so far), nothing is drawn at all. A position
+    older than the last chunk counts for nothing. One with the same time may be older or newer, as a ride's time stands
+    still while a clock that was set back catches up: the end is hidden round both.
   - **The hidden circle** (owner, 2026-12-25). A ride that passes a hidden place again leaves a hole in its line, and
     the hole's middle must not be the place. So the world is divided into fixed squares, and the circle's middle is the
     middle of the square that the place lies in. For a distance r a square is as wide as the largest of 75 m × 2^k that

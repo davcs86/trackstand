@@ -19,6 +19,9 @@ type Point struct {
 	BreakBefore bool
 	// Rough: accuracy worse than 30 m. Never drawn, but the first fix anchors the start circle whatever its accuracy.
 	Rough bool
+	// Tied: the position sent last, with the time of the last sample; either may be the newer. Never drawn, but the end
+	// is hidden round it too.
+	Tied bool
 }
 
 // MaxAccuracyM is the worst fix drawn, as for GPS distance (design § 4).
@@ -130,9 +133,9 @@ func walk(first Point, fixes []Point, d float64) square {
 // Visible returns the points a shared ride may show, in order, from p's fixes that are not Rough. Hidden: the circle
 // (square.hide) of startHideM over the first fix and over the first accurate one (a cold start's rough first fix may
 // be the true start), the last endHideM of path, and the circle of endHideM over the newest fix, live or finished
-// (finished no longer changes the result). A path shorter than startHideM+endHideM shows nothing; a distance of 0
-// turns its hiding off. BreakBefore is set on a kept point (not the first) that follows dropped ones or whose line from
-// the previous kept point would cross a hidden circle.
+// (finished no longer changes the result), and over a Tied one at the end of p. A path shorter than
+// startHideM+endHideM shows nothing; a distance of 0 turns its hiding off. BreakBefore is set on a kept point (not the
+// first) that follows dropped ones or whose line from the previous kept point would cross a hidden circle.
 func Visible(p []Point, startHideM, endHideM float64, finished bool) []Point {
 	out, _ := visible(p, startHideM, endHideM, finished)
 	return out
@@ -141,7 +144,7 @@ func Visible(p []Point, startHideM, endHideM float64, finished bool) []Point {
 func visible(p []Point, startHideM, endHideM float64, finished bool) ([]Point, []circle) {
 	var good []Point
 	for _, q := range p {
-		if !q.Rough {
+		if !q.Rough && !q.Tied {
 			good = append(good, q)
 		}
 	}
@@ -163,6 +166,9 @@ func visible(p []Point, startHideM, endHideM float64, finished bool) ([]Point, [
 	// Live too: a rider standing still adds path length by GPS wander, which alone would use up the end distance.
 	if endHideM > 0 {
 		hidden = append(hidden, walk(p[0], good, endHideM).hide(endHideM))
+		if last := p[len(p)-1]; last.Tied {
+			hidden = append(hidden, walk(p[0], append(good, last), endHideM).hide(endHideM))
+		}
 	}
 	var out []Point
 	gap := false

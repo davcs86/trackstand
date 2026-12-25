@@ -1446,3 +1446,41 @@ func TestNothingIsDrawnBeforeThePositionIsKnown(t *testing.T) {
 		})
 	}
 }
+
+// TestStandingClockKeepsTheRiderHidden: after the phone's clock was set back and the page loaded again, the ride's time
+// stands still, so the position sent and the last chunk have one time. Either may be the newer: both are hidden.
+func TestStandingClockKeepsTheRiderHidden(t *testing.T) {
+	ride := ridden(0, 400, 200) // the clock stands from the turn on
+	for _, s := range ride[400:] {
+		s.TMs = ride[400].TMs
+	}
+	home := ride[len(ride)-1]
+	for name, c := range map[string]struct {
+		uploaded, published int // the first of the ride's seconds that is not
+	}{
+		"the last chunks queued":           {len(ride) - 120, len(ride)},
+		"the last chunk queued":            {len(ride) - 30, len(ride)},
+		"all uploaded":                     {len(ride), len(ride)},
+		"snapshots lost since a while ago": {len(ride), len(ride) - 130},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			_, token := e.signIn(t, "rider1", "rider")
+			r := newRide(t, time.Now().Add(-20*time.Minute))
+			link := e.mustMint(t, token, r, true)
+			e.upload(t, token, r.GetId(), 0, ride[:c.uploaded])
+			at := ride[c.published-1]
+			e.publishAt(t, token, r.GetId(), at)
+			trk := e.mustShared(t, link.GetToken()).GetTrack()
+			if len(trk) == 0 {
+				t.Fatal("no track, the test does not exercise the rule")
+			}
+			if near := nearest(trk, home); near < 500 {
+				t.Errorf("drawn %.0f m from the rider, want at least 500", near)
+			}
+			if near := nearest(trk, at); near < 500 {
+				t.Errorf("drawn %.0f m from the position sent, want at least 500", near)
+			}
+		})
+	}
+}

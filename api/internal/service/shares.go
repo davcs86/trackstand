@@ -156,8 +156,8 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 }
 
 // sharedTrack returns the visible track of the ride's chunks from seq 0 up to the first one missing (a later chunk
-// could move the start or the end), followed until the ride is complete by the latest snapshot's position when that is
-// newer than those chunks; without an accurate one there is no track, as the end may be on the phone. It is cached
+// could move the start or the end), followed until the ride is complete by the latest snapshot's position unless that is
+// older than those chunks; without an accurate one there is no track, as the end may be on the phone. It is cached
 // until any of those, or the privacy distances, change.
 func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.SharedRide, privacy *apiv1.Privacy) (track.Shared, error) {
 	n, lastT, err := store.ContiguousChunks(ctx, tx, ride.RideID, ride.ChunkLimit)
@@ -171,7 +171,9 @@ func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.Shared
 		if !ok {
 			return track.Shared{}, nil
 		}
-		if p.T > lastT {
+		// Not older by its time: a phone's ride time never falls, but stands while a clock that was set back catches up.
+		if p.T >= lastT {
+			p.Tied = p.T == lastT
 			key.Snapshot = p
 		}
 	}

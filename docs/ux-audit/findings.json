@@ -4386,6 +4386,23 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. The page then has its sentence for a ride without a track, and no distance."
+  },
+  {
+   "id": "TS-129",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "After the clock was set back a shared page can show where the rider is",
+   "evidence": "Missed by the audit, found in a review. When the phone’s clock was set back and the page loaded again, the time of the ride stands still until the clock has caught up. The position sent then has the time of the last chunk, and the server ignored it.",
+   "why": "With the last chunks still on the phone the line is drawn right up to a rider who is at a place passed before.",
+   "fix": "A position with the time of the last chunk counts too. Which of the two is newer nobody can tell, so the end is hidden round both.",
+   "code": "api/internal/service/shares.go; api/internal/track/track.go",
+   "where": {
+    "share": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. A lower time does not occur: the phone never lets the time of a ride fall."
   }
  ]
 }
