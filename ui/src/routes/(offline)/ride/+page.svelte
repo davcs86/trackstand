@@ -40,7 +40,7 @@
 	import ShareSheet from '../../../lib/ride/ShareSheet.svelte';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
 	import WheelQuestion from '../../../lib/ride/WheelQuestion.svelte';
-	import { clockTime, when } from '../../../lib/ride/when.js';
+	import { clockTime, deviceZone, when } from '../../../lib/ride/when.js';
 
 	// The ride screen (design § 3). Everything it shows comes from this phone: the profile kept by profile-sync.ts and
 	// the recorder's store. On a phone an open ride has the whole window, and Pause and Finish never leave it.
@@ -531,7 +531,7 @@
 						<Card.Header>
 							<Card.Title level={2}>A ride on this phone was not finished</Card.Title>
 							<Card.Description>
-								Started: {when(recovered.startedAt, Date.now())}. Resume it, or finish it at its
+								Started: {when(recovered.startedAt, Date.now(), deviceZone())}. Resume it, or finish it at its
 								last second.
 							</Card.Description>
 						</Card.Header>

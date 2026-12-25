@@ -11,7 +11,7 @@
 	import RideFigures from '../../../../lib/ride/RideFigures.svelte';
 	import SaveProblem from '../../../../lib/ride/SaveProblem.svelte';
 	import type { Told } from '../../../../lib/ride/told.js';
-	import { when } from '../../../../lib/ride/when.js';
+	import { deviceZone, when } from '../../../../lib/ride/when.js';
 
 	let { data, form } = $props();
 
@@ -21,9 +21,9 @@
 	let asking = $state(false);
 	let failure = $state.raw<Told>();
 	// The server does not know the rider's time zone: it draws UTC and says so, the page then the rider's own.
-	let zone = $state<'UTC' | undefined>('UTC');
-	onMount(() => (zone = undefined));
-	const started = $derived(`${kindWord(data.kind)}, ${when(data.startedAt, Date.now(), zone)}`);
+	let zone = $state<string>();
+	onMount(() => (zone = deviceZone()));
+	const started = $derived(`${kindWord(data.kind)}, ${when(data.startedAt, Date.now(), zone ?? 'UTC')}${zone ? '' : ' UTC'}`);
 	const name = $derived(data.name || started);
 
 	const submitDelete = once(() => {

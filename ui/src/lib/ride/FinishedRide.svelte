@@ -7,7 +7,7 @@
 	import { kindWord } from './history.js';
 	import RideFigures from './RideFigures.svelte';
 	import type { Units } from './units.js';
-	import { when } from './when.js';
+	import { deviceZone, when } from './when.js';
 
 	// The ride just finished on this page: its figures, whether it has reached the server, and its own page once it has.
 	let { o, id, units }: { o: Offline; id: string; units: Units } = $props();
@@ -34,7 +34,7 @@
 {#if row}
 	<Card.Root tier="summary">
 		<Card.Header>
-			<Card.Title level={2}>{row.name || kindWord(row.kind)}, {when(row.startedAt, Date.now())}</Card.Title>
+			<Card.Title level={2}>{row.name || kindWord(row.kind)}, {when(row.startedAt, Date.now(), deviceZone())}</Card.Title>
 			<Card.Description>
 				{#if sent === 'uploaded'}
 					Uploaded

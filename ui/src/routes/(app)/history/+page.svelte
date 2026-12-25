@@ -5,16 +5,16 @@
 	import { kindWord } from '../../../lib/ride/history.js';
 	import { formatDistance, formatDuration } from '../../../lib/ride/units.js';
 	import WaitingRides from '../../../lib/ride/WaitingRides.svelte';
-	import { when } from '../../../lib/ride/when.js';
+	import { deviceZone, when } from '../../../lib/ride/when.js';
 
 	let { data } = $props();
 
 	// The server does not know the rider's time zone: it draws UTC and says so, the page then the rider's own.
-	let zone = $state<'UTC' | undefined>('UTC');
-	onMount(() => (zone = undefined));
+	let zone = $state<string>();
+	onMount(() => (zone = deviceZone()));
 
 	function detail(ride: (typeof data.rides)[number]): string {
-		const parts = [when(ride.startedAt, Date.now(), zone)];
+		const parts = [when(ride.startedAt, Date.now(), zone ?? 'UTC') + (zone ? '' : ' UTC')];
 		if (ride.recording || !ride.summary) parts.push('Not finished or not fully uploaded');
 		else {
 			if (ride.summary.hasDistance) parts.push(formatDistance(ride.summary.distanceM, data.units));

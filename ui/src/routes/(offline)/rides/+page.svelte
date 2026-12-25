@@ -18,7 +18,7 @@
 	import { rideSession } from '../../../lib/ride/session.js';
 	import { deleteRide } from '../../../lib/ride/shares.js';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
-	import { when } from '../../../lib/ride/when.js';
+	import { deviceZone, when } from '../../../lib/ride/when.js';
 
 	// What this phone holds (design § 6): rides not uploaded yet, with "Send again" and "Delete from this phone" once
 	// the server refused or keeps failing one or nothing would send it, and the last 20 finished summaries, refreshed
@@ -203,7 +203,7 @@
 	}
 
 	const title = (ride: { name: string; kind: RideKind; startedAt: number }) =>
-		`${ride.name || kindWord(ride.kind)}, ${when(ride.startedAt, Date.now())}`;
+		`${ride.name || kindWord(ride.kind)}, ${when(ride.startedAt, Date.now(), deviceZone())}`;
 	function figures(summary: RideSummary | undefined): string {
 		if (!summary) return '';
 		const parts = [formatDuration(summary.elapsedS)];
