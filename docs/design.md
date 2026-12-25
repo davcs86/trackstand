@@ -90,7 +90,7 @@ The ride screen (`(offline)/ride`) is a state machine persisted on every change:
   lock, which one tab at a time can hold: a second tab, a tab that was open all along and a browser without Web Locks
   take no ride by themselves. An older ride, one that its rider had paused, and one whose last second is still to come
   because the phone's clock was set back, are offered on the ride screen: "Resume" or "Finish it now". At most the
-  current second is lost. The cues (§ 5) begin with the first tap after the load, because browsers
+  current second is lost. The cues (§ 5) begin with the first tap after the load that is not on Finish, because browsers
   let no page sound before one. Sensors come back without a tap in Bluefy; Chrome needs one tap per sensor (it has no
   `getDevices`). The break is recorded as a gap.
 - **Screen.** The wake lock is held while `recording` and re-taken whenever the page becomes visible. If the page was

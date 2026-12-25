@@ -408,7 +408,7 @@
 	{:else}
 		<Button {size} disabled={busy} onclick={resume}>Resume</Button>
 	{/if}
-	<Button {size} variant="outline" disabled={busy} onclick={() => (asking = true)}>Finish</Button>
+	<Button {size} variant="outline" data-finish disabled={busy} onclick={() => (asking = true)}>Finish</Button>
 {/snippet}
 
 {#snippet extras()}
@@ -579,7 +579,7 @@
 			<AlertDialog.Description class="tabular-nums">{soFar}</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer class={settling ? 'pointer-events-none' : ''}>
-			<Button disabled={busy} onclick={finish}>Finish</Button>
+			<Button data-finish disabled={busy} onclick={finish}>Finish</Button>
 			<AlertDialog.Cancel>Keep riding</AlertDialog.Cancel>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>

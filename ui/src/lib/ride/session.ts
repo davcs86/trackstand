@@ -168,10 +168,13 @@ export class RideSession {
 		this.shares.set([]);
 	}
 
-	/** No browser lets a page sound before a tap: the cues begin inside the first one that leaves the ride recording. */
+	/**
+	 * No browser lets a page sound before a tap: the cues begin inside the first one that leaves the ride recording. A tap
+	 * on a Finish is not it: a ride that ends does not say that it was resumed.
+	 */
 	private speakAtTap(): void {
-		const tap = () => {
-			if (get(this.recorder.state) !== 'recording') return;
+		const tap = (e: MouseEvent) => {
+			if (get(this.recorder.state) !== 'recording' || (e.target as Element).closest('[data-finish]')) return;
 			this.untap?.();
 			this.cues.begin('Ride resumed');
 		};

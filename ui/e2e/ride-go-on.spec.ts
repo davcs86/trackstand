@@ -151,6 +151,31 @@ test('a last second ahead of the clock, which was set back: the ride screen asks
 	await finishRide(page);
 });
 
+test('a ride whose first tap after a page load is Finish does not say that it was resumed', async ({ page, context }) => {
+	await hearSpeech(context);
+	await ride(page, context);
+	await page.reload();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await button(page, 'Finish').click();
+	const ask = page.getByRole('alertdialog', { name: 'Finish this ride?' });
+	await ask.getByRole('button', { name: 'Finish', exact: true }).click();
+	await expect(button(page, 'Start a new ride')).toBeVisible();
+	expect(await said(page)).toEqual([]);
+
+	// "Keep riding" is a tap that leaves the ride recording.
+	await button(page, 'Start a new ride').click();
+	await button(page, 'Start').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(1);
+	await page.reload();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await button(page, 'Finish').click();
+	expect(await said(page)).toEqual([]);
+	await ask.getByRole('button', { name: 'Keep riding', exact: true }).click();
+	await expect.poll(() => said(page)).toEqual(['Ride resumed']);
+	await finishRide(page);
+});
+
 test('a browser that cannot keep a second tab off the ride asks', async ({ page, context }) => {
 	await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'locks', { value: undefined }));
 	await ride(page, context);
