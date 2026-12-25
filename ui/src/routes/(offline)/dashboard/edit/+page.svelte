@@ -8,7 +8,7 @@
 	import { hold, offline } from '../../../../lib/offline/client.js';
 	import DashboardEditor from '../../../../lib/ride/dashboard/DashboardEditor.svelte';
 	import { exampleContext } from '../../../../lib/ride/dashboard/example.js';
-	import { REPLACED, saveProfile, syncProfile, watchStaleProfile } from '../../../../lib/ride/profile-sync.js';
+	import { ProfileChanged, REPLACED, saveProfile, syncProfile, watchStaleProfile } from '../../../../lib/ride/profile-sync.js';
 
 	// "Edit dashboard" (design § 8) for one ride kind (?kind=static|route): the layout is changed here and kept on this
 	// phone with one Save, which the outbox sends as SaveProfile.
@@ -55,11 +55,7 @@
 				layout = layoutOf(profile, isRoute);
 				ready = true;
 				// Another device saved settings first: the server's are shown, and the edits here go.
-				unwatch = watchStaleProfile(opened, (kept) => {
-					profile = kept.profile;
-					layout = layoutOf(kept.profile, isRoute);
-					replaced = true;
-				});
+				unwatch = watchStaleProfile(opened, (kept) => replace(kept.profile, isRoute));
 			},
 			() => undefined
 		);
@@ -78,18 +74,25 @@
 		if (edited) return hold();
 	});
 
+	function replace(by: Profile, isRoute: boolean) {
+		profile = by;
+		layout = layoutOf(by, isRoute);
+		replaced = true;
+	}
+
 	async function save() {
 		if (!store || !profile || !layout || busy) return;
 		busy = true;
 		failure = undefined;
 		replaced = false;
-		const next: Profile = route ? { ...profile, routeLayout: layout } : { ...profile, staticLayout: layout };
+		const isRoute = route;
 		try {
-			await saveProfile(store, next);
-			profile = next;
+			profile = await saveProfile(store, profile, isRoute ? { routeLayout: layout } : { staticLayout: layout });
 			toast(SAVED);
-		} catch {
-			failure = FAILED;
+		} catch (e) {
+			// Another tab saved this dashboard first.
+			if (e instanceof ProfileChanged) replace(e.kept, isRoute);
+			else failure = FAILED;
 		} finally {
 			busy = false;
 		}

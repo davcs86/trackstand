@@ -28,6 +28,7 @@ import { power3s, tileShown, tileUnit, TRACK_TILE_POINTS, trackPoints, type Tile
 import {
 	keptProfile,
 	profileApplied,
+	ProfileChanged,
 	REPLACED,
 	replaceStaleProfile,
 	saveProfile,
@@ -281,7 +282,7 @@ test.describe('profile sync', () => {
 	test('a save keeps the profile on this phone and queues SaveProfile from the stored version', async () => {
 		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
 		const kept = (await keptProfile(store))!;
-		await saveProfile(store, { ...kept.profile, staticLayout: layoutOf([POWER]) });
+		await saveProfile(store, kept.profile, { staticLayout: layoutOf([POWER]) });
 		expect(kinds((await keptProfile(store))!.profile.staticLayout!)).toEqual([[POWER]]);
 		const [entry, ...rest] = await store.entries();
 		expect(rest).toEqual([]);
@@ -294,7 +295,7 @@ test.describe('profile sync', () => {
 
 	test("a new rider's first save names no base version", async () => {
 		const store = await storeWith(serverProfile(undefined));
-		await saveProfile(store, (await keptProfile(store))!.profile);
+		await saveProfile(store, (await keptProfile(store))!.profile, {});
 		const [entry] = await store.entries();
 		expect(fromJson(SaveProfileRequestSchema, entry.body).baseUpdatedAt).toBeUndefined();
 	});
@@ -302,8 +303,8 @@ test.describe('profile sync', () => {
 	test('a second save before the first is sent replaces it, from the same base', async () => {
 		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
 		const kept = (await keptProfile(store))!;
-		await saveProfile(store, { ...kept.profile, staticLayout: layoutOf([POWER]) });
-		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([CADENCE]) });
+		await saveProfile(store, kept.profile, { staticLayout: layoutOf([POWER]) });
+		await saveProfile(store, (await keptProfile(store))!.profile, { staticLayout: layoutOf([CADENCE]) });
 		const entries = await store.entries();
 		expect(entries).toHaveLength(1);
 		const req = fromJson(SaveProfileRequestSchema, entries[0].body);
@@ -311,12 +312,45 @@ test.describe('profile sync', () => {
 		expect(kinds(req.profile!.staticLayout!)).toEqual([[CADENCE]]);
 	});
 
+	test('a save changes its own fields only, on the profile as it is kept by then', async () => {
+		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
+		const read = (await keptProfile(store))!.profile;
+		// Another tab saved the other dashboard, and that save waits.
+		await saveProfile(store, read, { routeLayout: layoutOf([CADENCE]) });
+		const next = await saveProfile(store, read, { staticLayout: layoutOf([POWER]) });
+		expect([kinds(next.staticLayout!), kinds(next.routeLayout!)]).toEqual([[[POWER]], [[CADENCE]]]);
+		const [entry, ...rest] = await store.entries();
+		expect(rest).toEqual([]);
+		const sent = fromJson(SaveProfileRequestSchema, entry.body).profile!;
+		expect([kinds(sent.staticLayout!), kinds(sent.routeLayout!)]).toEqual([[[POWER]], [[CADENCE]]]);
+	});
+
+	test('a save of fields that were changed since the screen read them is refused, and nothing is written', async () => {
+		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
+		const read = (await keptProfile(store))!.profile;
+		await saveProfile(store, read, { wheelMm: 2200, wheelConfirmed: true });
+		const before = await store.entries();
+		const refused = await saveProfile(store, read, { wheelMm: 2105, wheelConfirmed: true }).catch((e: unknown) => e);
+		expect(refused).toBeInstanceOf(ProfileChanged);
+		expect((refused as ProfileChanged).kept.wheelMm).toBe(2200);
+		expect(await store.entries()).toEqual(before);
+		expect((await keptProfile(store))!.profile.wheelMm).toBe(2200);
+	});
+
+	test('two saves of one dashboard at once: the second is refused', async () => {
+		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
+		const read = (await keptProfile(store))!.profile;
+		const saves = await Promise.allSettled([POWER, CADENCE].map((k) => saveProfile(store, read, { staticLayout: layoutOf([k]) })));
+		expect(saves.map((r) => r.status)).toEqual(['fulfilled', 'rejected']);
+		expect(kinds((await keptProfile(store))!.profile.staticLayout!)).toEqual([[POWER]]);
+	});
+
 	test('a save made while an earlier one is stuck replaces it: the older one never applies after it', async () => {
 		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
-		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([POWER]) });
+		await saveProfile(store, (await keptProfile(store))!.profile, { staticLayout: layoutOf([POWER]) });
 		const [first] = await store.entries();
 		store.stick(first.id);
-		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([CADENCE]) });
+		await saveProfile(store, (await keptProfile(store))!.profile, { staticLayout: layoutOf([CADENCE]) });
 		const entries = await store.entries();
 		expect(entries).toHaveLength(1);
 		expect(entries[0].id).not.toBe(first.id);
@@ -327,27 +361,27 @@ test.describe('profile sync', () => {
 
 	test('once applied, the profile on this phone carries the version the server returned', async () => {
 		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
-		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([POWER]) });
+		await saveProfile(store, (await keptProfile(store))!.profile, { staticLayout: layoutOf([POWER]) });
 		const [entry] = await store.entries();
 		await store.acknowledge(entry.id, profileApplied, { updatedAt: '2026-12-17T09:00:00Z' });
 		const kept = (await keptProfile(store))!;
 		expect(kept.profile.updatedAt).toEqual(at('2026-12-17T09:00:00Z'));
 		expect(kinds(kept.profile.staticLayout!)).toEqual([[POWER]]);
 		// The next save starts from it.
-		await saveProfile(store, kept.profile);
+		await saveProfile(store, kept.profile, {});
 		expect(fromJson(SaveProfileRequestSchema, (await store.entries())[0].body).baseUpdatedAt).toEqual(at('2026-12-17T09:00:00Z'));
 	});
 
 	test('an online start keeps the edit on this phone while its save waits', async () => {
 		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
-		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([POWER]) });
+		await saveProfile(store, (await keptProfile(store))!.profile, { staticLayout: layoutOf([POWER]) });
 		const kept = (await syncProfile(store))!;
 		expect(kinds(kept.profile.staticLayout!)).toEqual([[POWER]]);
 	});
 
 	test("a save refused as stale is dropped, and the server's profile is taken", async () => {
 		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
-		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([POWER]) });
+		await saveProfile(store, (await keptProfile(store))!.profile, { staticLayout: layoutOf([POWER]) });
 		const [entry] = await store.entries();
 		// Another device saved first.
 		served = toJson(ProfileSchema, serverProfile('2026-12-17T10:00:00Z', layoutOf([CADENCE])));
@@ -362,7 +396,7 @@ test.describe('profile sync', () => {
 
 	test('a stale refusal waits for the server to answer before anything is dropped', async () => {
 		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
-		await saveProfile(store, { ...(await keptProfile(store))!.profile, staticLayout: layoutOf([POWER]) });
+		await saveProfile(store, (await keptProfile(store))!.profile, { staticLayout: layoutOf([POWER]) });
 		const [entry] = await store.entries();
 		store.refuse(entry.id, 'stale_profile');
 		served = undefined;
@@ -374,7 +408,7 @@ test.describe('profile sync', () => {
 
 	test('another refusal of the save is left for the sync sheet', async () => {
 		const store = await storeWith(serverProfile('2026-12-17T08:00:00Z'));
-		await saveProfile(store, (await keptProfile(store))!.profile);
+		await saveProfile(store, (await keptProfile(store))!.profile, {});
 		const [entry] = await store.entries();
 		store.refuse(entry.id, 'invalid_argument');
 		expect(await replaceStaleProfile(store)).toBeUndefined();

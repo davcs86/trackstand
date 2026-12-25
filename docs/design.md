@@ -207,7 +207,9 @@ kept per ride kind in the profile; a new rider gets a default for each. A tile w
 and the missing sensor's name, never a stale number. The profile uploads through the outbox: `SaveProfile` names the
 server version it was edited from and is refused (`stale_profile`) when the server holds a newer one; the phone then
 takes the server's and says "Your settings were changed on another device. Those are shown now." A week-old queued
-edit therefore cannot overwrite a newer one.
+edit therefore cannot overwrite a newer one. A screen that saves on the phone (the wheel question, "Edit dashboard" for
+one ride kind) changes only its own fields, on the profile the phone holds at that moment. If another tab changed those
+fields since the screen read them, the save is refused in the same words.
 
 Digits are as large as their tile lets them be on one line (owner, 2026-12-24), up to 48 px in a 1×1 tile, 64 px in a
 2×1 and 96 px in a 2×2, with 15 px labels, and high-contrast inside the kit's palette and tokens; the design system's

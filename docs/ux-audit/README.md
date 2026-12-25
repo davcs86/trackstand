@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 111 of the 115 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 112 of the 116 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -36,7 +36,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | Severity | open | fixed | kit | deferred | rejected | total |
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
-| major | 1 | 32 | 0 | 0 | 0 | 33 |
+| major | 1 | 33 | 0 | 0 | 0 | 34 |
 | minor | 0 | 61 | 0 | 1 | 0 | 62 |
 | polish | 1 | 10 | 0 | 1 | 0 | 12 |
 
@@ -131,6 +131,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [TS-103](README.md#ts-103) A save whose answer was lost is told as not saved | kit | 2 | KIT-67 |
 | [TS-112](README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons | tenant | 4 | - |
 | [TS-115](README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time | tenant | 4 | - |
+| [TS-116](README.md#ts-116) A tab that was open undoes a tightened Sharing privacy | tenant | 3 | - |
 
 ## Critical
 
@@ -610,6 +611,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Code:** ui/src/lib/ride/shares.ts; proto/trackstand/v1/shares.proto
 - **Resolution:** Built with a new method, ListShares, which gives a rider the live links of the own ride and never their secret part. A lost link is on the list and can be revoked while the ride is open. After Finish it ends by itself 15 minutes after the server learns of it.
 - **Screens:** [Ride, a share link that got no answer](screens/ride-share-err-failed/README.md), [Ride, five live links](screens/ride-share-err-limit/README.md)
+
+### TS-116
+
+**A tab that was open undoes a tightened Sharing privacy** · state · this repository · **fixed**
+
+- **Seen:** Missed by the audit, found in a review. One tab shows the wheel question. In another the rider hides 2000 and 3000 m. "Use this" in the first tab sets both back to 500 m, and nobody is told. "Edit dashboard" does the same.
+- **Why it matters:** A link that is already out shows the way home again, which the rider had just hidden.
+- **Fix:** A screen changes only its own fields, on the profile as it is kept when it saves. If those fields were changed since the screen read them, the save is refused and says so.
+- **Code:** ui/src/lib/ride/profile-sync.ts
+- **Resolution:** Built as written. The dashboards of the two kinds of ride are fields of their own. The sentence is the one that a change on another phone has.
+- **Screens:** [Ride: the wheel size, asked for once](screens/ride-wheel/README.md), [Edit dashboard, static rides](screens/dashboard-edit/README.md), [Edit dashboard, settings changed on another device](screens/dashboard-edit-err-replaced/README.md)
 
 ## Minor
 
@@ -1495,7 +1507,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, before the start](screens/ride-ready/README.md) | `/ride` | 8 | 0 | 5 | 3 | 1 |
 | [Ride, before the start, sensors connected](screens/ride-ready-sensors/README.md) | `/ride` | 8 | 0 | 0 | 1 | 0 |
 | [Ride, a new rider (no wheel size)](screens/ride-ready-new/README.md) | `/ride` | 8 | 0 | 1 | 2 | 0 |
-| [Ride: the wheel size, asked for once](screens/ride-wheel/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
+| [Ride: the wheel size, asked for once](screens/ride-wheel/README.md) | `/ride` | 4 | 0 | 1 | 0 | 0 |
 | [Ride: another wheel size](screens/ride-wheel-change/README.md) | `/ride` | 4 | 0 | 0 | 0 | 1 |
 | [Ride: a route ride begun with no confirmed wheel size](screens/ride-gps-only-on/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
 | [Ride, no JavaScript](screens/ride-nojs/README.md) | `/ride` | 7 | 0 | 0 | 1 | 0 |
@@ -1513,7 +1525,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, just finished](screens/ride-finished/README.md) | `/ride` | 8 | 0 | 0 | 2 | 1 |
 | [Ride, one left unfinished](screens/ride-recovered/README.md) | `/ride` | 8 | 1 | 1 | 2 | 0 |
 | [Ride: goes on by itself after a page load](screens/ride-went-on/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
-| [Edit dashboard, static rides](screens/dashboard-edit/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 1 | 3 | 0 |
+| [Edit dashboard, static rides](screens/dashboard-edit/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 2 | 3 | 0 |
 | [Edit dashboard, route rides with two pages](screens/dashboard-edit-route/README.md) | `/dashboard/edit?kind=route` | 8 | 0 | 0 | 4 | 0 |
 | [Edit dashboard, just saved](screens/dashboard-edit-saved/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 1 | 0 | 0 |
 | [On this phone](screens/rides/README.md) | `/rides` | 8 | 0 | 5 | 3 | 1 |
@@ -1602,7 +1614,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, the browser gives the app no storage](screens/ride-err-storage/README.md) | `/ride` | 7 | 0 | 0 | 1 | 0 |
 | [Ride, the session ends within four hours](screens/ride-err-session-short/README.md) | `/ride` | 7 | 0 | 1 | 0 | 0 |
 | [Ride, the session ended during a recording](screens/ride-err-sign-in/README.md) | `/ride` | 6 | 0 | 2 | 1 | 0 |
-| [Edit dashboard, settings changed on another device](screens/dashboard-edit-err-replaced/README.md) | `/dashboard/edit` | 6 | 0 | 0 | 1 | 0 |
+| [Edit dashboard, settings changed on another device](screens/dashboard-edit-err-replaced/README.md) | `/dashboard/edit` | 6 | 0 | 1 | 1 | 0 |
 | [Edit dashboard, Save refused by the phone’s storage: what the person sees](screens/dashboard-edit-err-storage/README.md) | `/dashboard/edit` | 6 | 0 | 2 | 0 | 0 |
 | [Ride, a share link refused by the server](screens/ride-share-err-refused/README.md) | `/ride` | 6 | 0 | 0 | 1 | 0 |
 | [Ride, a share link that got no answer](screens/ride-share-err-failed/README.md) | `/ride` | 6 | 0 | 2 | 0 | 0 |

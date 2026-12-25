@@ -31,7 +31,7 @@
 	import FinishedRide from '../../../lib/ride/FinishedRide.svelte';
 	import { goOn } from '../../../lib/ride/go-on.js';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
-	import { keptProfile, REPLACED, saveProfile, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
+	import { keptProfile, ProfileChanged, REPLACED, saveProfile, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
 	import { RideTaken, type LiveFigures, type Lost, type Missed, type Pause, type RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
 	import { rideShell, SIGN_IN_AFTER } from '../../../lib/ride/screen.js';
@@ -144,11 +144,7 @@
 				if (gone) return;
 				show();
 				// Another device saved settings first: the server's are taken and said so.
-				unwatch = watchStaleProfile(opened, (kept) => {
-					s.profile = kept.profile;
-					profile = kept.profile;
-					replaced = true;
-				});
+				unwatch = watchStaleProfile(opened, (kept) => replace(s, kept.profile));
 			},
 			() => undefined
 		);
@@ -201,12 +197,22 @@
 		}, 'Ride not started.');
 	};
 
+	function replace(s: RideSession, by: Profile) {
+		s.profile = profile = by;
+		replaced = true;
+	}
+
 	/** The wheel size, kept on this phone and sent as every save of the settings is. */
 	async function confirmWheel(wheelMm: number) {
 		if (!o || !session || !profile) return;
-		const next: Profile = { ...profile, wheelMm, wheelConfirmed: true };
-		await saveProfile(o.store, next);
-		session.profile = profile = next;
+		replaced = false;
+		try {
+			session.profile = profile = await saveProfile(o.store, profile, { wheelMm, wheelConfirmed: true });
+		} catch (e) {
+			// Another tab saved the wheel first.
+			if (!(e instanceof ProfileChanged)) throw e;
+			return replace(session, e.kept);
+		}
 		toast('Wheel saved');
 		// Start moves to where the question was.
 		settle();

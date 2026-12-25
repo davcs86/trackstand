@@ -4152,6 +4152,25 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. Each takes between 1 and 8 of its 30 seconds, and the time limit is unchanged."
+  },
+  {
+   "id": "TS-116",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A tab that was open undoes a tightened Sharing privacy",
+   "evidence": "Missed by the audit, found in a review. One tab shows the wheel question. In another the rider hides 2000 and 3000 m. \"Use this\" in the first tab sets both back to 500 m, and nobody is told. \"Edit dashboard\" does the same.",
+   "why": "A link that is already out shows the way home again, which the rider had just hidden.",
+   "fix": "A screen changes only its own fields, on the profile as it is kept when it saves. If those fields were changed since the screen read them, the save is refused and says so.",
+   "code": "ui/src/lib/ride/profile-sync.ts",
+   "where": {
+    "ride-wheel": "all",
+    "dashboard-edit": "all",
+    "dashboard-edit-err-replaced": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. The dashboards of the two kinds of ride are fields of their own. The sentence is the one that a change on another phone has."
   }
  ]
 }

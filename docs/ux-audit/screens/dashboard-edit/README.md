@@ -13,6 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | fixed |
+| major | [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy | fixed |
 | minor | [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it | fixed |
 | minor | [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited | fixed |
 | minor | [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text | fixed |
@@ -21,6 +22,7 @@
 
 ### phone-390-light
 
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
 - **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text
 
 | Before | After |
@@ -29,6 +31,7 @@
 
 ### phone-390-dark
 
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
 - **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
 
 | Before | After |
@@ -37,6 +40,7 @@
 
 ### phone-360-light
 
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
 - **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
 
 | Before | After |
@@ -45,12 +49,14 @@
 
 ### landscape-844-light
 
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
 - **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
 
 <img src="before/landscape-844-light.webp" width="720" alt="Edit dashboard, static rides, landscape-844-light">
 
 ### tablet-768-light
 
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
 - **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
 
 | Before | After |
@@ -59,7 +65,7 @@
 
 ### desktop-1280-light
 
-- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
+- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content; [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
 - **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
 
 | Before | After |
@@ -68,7 +74,7 @@
 
 ### desktop-1280-dark
 
-- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
+- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content; [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
 - **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
 
 | Before | After |
@@ -77,7 +83,7 @@
 
 ### desktop-1920-light
 
-- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
+- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content; [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
 - **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
 
 <img src="before/desktop-1920-light.webp" width="720" alt="Edit dashboard, static rides, desktop-1920-light">
