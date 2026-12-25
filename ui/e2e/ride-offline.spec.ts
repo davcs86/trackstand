@@ -375,9 +375,9 @@ test('a session that ends mid-ride defers the sign-in, and the ride goes on reco
 	await start(page).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await expect(status(page, 'Synced')).toBeVisible();
+	// A 401 ends the sync: that of the first chunk at 60 s, or that of a question who is signed in, still on its way here.
+	const refused = page.waitForResponse((r) => /\/offline\/(outbox|identity)$/.test(r.url()) && r.status() === 401);
 	await signOut(page.request);
-	// The first chunk is uploaded at 60 s and answered 401.
-	const refused = page.waitForResponse((r) => r.url().endsWith('/offline/outbox') && r.status() === 401);
 	await seconds(page, 61);
 	await refused;
 	// The status is a button: it says so in the sheet, which leads nowhere.
