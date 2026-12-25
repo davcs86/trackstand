@@ -73,8 +73,8 @@
 	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
 	const sheets = $derived(drawer && { match: (path: string) => drawer.match(path) ?? own.match(path) });
 
-	// SvelteKit would show the answer a sheet was opened with at its next opening too: it is dropped once the sheet is
-	// open. Nothing is loaded by it. The kit does this from 1.10.0 on.
+	// The kit drops the answer that a sheet was opened with since 1.10.0, but not while a load of the page is owed:
+	// this effect covers that. Nothing is loaded by it.
 	$effect(() => {
 		if ((page.state as { drawer?: unknown }).drawer) void invalidate(() => false, true);
 	});
