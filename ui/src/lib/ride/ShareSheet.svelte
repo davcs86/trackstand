@@ -14,9 +14,8 @@
 		open = $bindable(false),
 		session,
 		o,
-		recording,
 		nowMs
-	}: { open?: boolean; session: RideSession; o: Offline; recording: boolean; nowMs: number } = $props();
+	}: { open?: boolean; session: RideSession; o: Offline; nowMs: number } = $props();
 
 	const shares = $derived(session.shares);
 	const live = $derived(liveLinks($shares, nowMs));
@@ -92,6 +91,7 @@
 			const got = ride ? await mintShare(session.store, ride, withLocation) : 'failed';
 			await session.reloadShares();
 			if (typeof got !== 'string') {
+				session.sendLiveNow();
 				link = `${location.origin}/share?t=${got.token}`;
 				await tick();
 				sendButton?.focus();
@@ -172,8 +172,6 @@
 			</Card.Root>
 		{:else if !online}
 			<p>Sharing needs the phone online.</p>
-		{:else if !recording}
-			<p>A link can be made while the ride is recording.</p>
 		{:else if live.length >= MAX_LIVE_LINKS}
 			<p>This ride has {MAX_LIVE_LINKS} live links. Revoke one to make another.</p>
 		{:else}

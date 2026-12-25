@@ -68,6 +68,36 @@ test('a new link stays until Done, the links are told apart, and Revoke all ends
 	await finishRide(page);
 });
 
+test('a link made in a pause shows the pause at once, and the ride as it goes on', async ({ page, context, browser }) => {
+	await page.clock.install();
+	await ride(page, context);
+	await button(page, 'Pause').click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
+	await button(page, 'Share this ride').click();
+	await expect(button(page, 'Create link')).toBeVisible();
+	// The page's timers stand still: what the link shows does not wait for the next turn of the feed.
+	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+	const sent = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/live');
+	await button(page, 'Create link').click();
+	await expect(link(page)).toBeVisible();
+	expect((await sent).status()).toBe(204);
+
+	const viewer = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('ride-share') });
+	const watch = await viewer.newPage();
+	await watch.goto((await link(page).textContent())!);
+	await expect(watch.getByRole('status')).toHaveText(/^Paused since \d\d:\d\d$/);
+	await expect(watch.getByRole('heading', { level: 2, name: 'Last figures', exact: true })).toBeVisible();
+
+	await page.clock.resume();
+	await button(page, 'Done').click();
+	await button(page, 'Resume').click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	await expect(watch.getByRole('heading', { level: 2, name: 'Now', exact: true })).toBeVisible({ timeout: 20_000 });
+	await expect(watch.getByRole('status')).toHaveCount(0);
+	await viewer.close();
+	await finishRide(page);
+});
+
 test('a refusal says which one it is', async ({ page, context }) => {
 	await ride(page, context);
 	await page.route('**/api/shares?ride=*', (route) => route.abort('failed'));

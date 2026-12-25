@@ -12,7 +12,7 @@ import type { RideRow } from './chunks';
 import { browserAudio } from './cue-audio';
 import { createCueRunner } from './cue-runner';
 import { GpsSource } from './gps';
-import { endLive, startLive } from './live';
+import { endLive, sendLive, startLive, type LiveLinks } from './live';
 import { rideLock, type RideLock } from './lock';
 import { createRecorder, type Recorder, type RecorderState } from './recorder';
 import { sensors } from './sensors/registry';
@@ -230,16 +230,24 @@ export class RideSession {
 		}
 	}
 
+	private readonly watched: LiveLinks = () => {
+		const live = liveLinks(get(this.shares), Date.now());
+		return live.length === 0
+			? undefined
+			: { location: live.some((r) => r.withLocation), paused: get(this.recorder.state) === 'paused' };
+	};
+
+	/** A new link shows the ride as it is, paused too, without waiting for the feed's next turn. */
+	sendLiveNow(): void {
+		const id = this.openRide();
+		if (id !== undefined) sendLive(id, this.recorder.figures, this.watched);
+	}
+
 	/** Snapshots go out while the ride is open, paused too; at finish the server is told, so the ride's links end. */
 	private feed(s: RecorderState): void {
 		const id = this.rideId;
 		if ((s === 'recording' || s === 'paused') && id !== undefined) {
-			this.stopLive ??= startLive(id, this.recorder.figures, () => {
-				const live = liveLinks(get(this.shares), Date.now());
-				return live.length === 0
-					? undefined
-					: { location: live.some((r) => r.withLocation), paused: get(this.recorder.state) === 'paused' };
-			});
+			this.stopLive ??= startLive(id, this.recorder.figures, this.watched);
 			return;
 		}
 		this.stopLive?.();

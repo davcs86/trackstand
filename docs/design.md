@@ -235,12 +235,12 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
 
 ## 9. Sharing a ride in progress
 
-- **Mint.** On a recording ride, online, the rider chooses "Share this ride", with or without location, and gets
-  `https://<host>/share?t=<token>`: 32 random bytes, base64url. The server stores only its hash. The link is shown once,
-  with the browser's share sheet or, where there is none, "Copy link". A ride has at most 5 live links. `MintShare`
-  carries the ride's creation fields and creates the ride when its `CreateRide` is still queued, so minting never waits
-  on the outbox. `ListShares` gives the rider the live links of a ride, never a token, so that a link whose answer was
-  lost is on the list too.
+- **Mint.** While a ride is recorded or paused (owner, 2026-12-25), online, the rider chooses "Share this ride", with
+  or, on a route ride, without location, and gets `https://<host>/share?t=<token>`: 32 random bytes, base64url. The
+  server stores only its hash. The link is shown once, with the browser's share sheet or, where there is none, "Copy
+  link". A ride has at most 5 live links. `MintShare` carries the ride's creation fields and creates the ride when its
+  `CreateRide` is still queued, so minting never waits on the outbox. `ListShares` gives the rider the live links of a
+  ride, never a token, so that a link whose answer was lost is on the list too.
 - **Revoke.** From the ride screen, one link or, with several, all of them ("Revoke all"). It goes through the outbox
   (replay-marked), so offline it says "Will be revoked when you’re back online"; offline the feed has stopped anyway.
 - **Lifetime.** A link ends at revocation, at its expiry, or 15 minutes after the server learns the ride finished,
@@ -252,11 +252,12 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
 - **Feed.** While a link is live and the phone is online, the page that holds the ride posts a snapshot every 5 s,
   whichever page of the app it shows (`PublishLive`, not through the outbox: a late snapshot is worthless, so failures
   are dropped). A snapshot holds ride time, distance, the current speed, heart rate, cadence and power, and with
-  location the current position. The track comes from the ride's uploaded chunks, so it trails by up to a minute. A
-  paused phone goes on sending (owner, 2026-12-24): the snapshot says that the ride is paused, leaves out speed, heart
-  rate, cadence and power, and its time stays that of the last second recorded. The position sent is the newest the ride
-  has, and the server keeps the newest it was sent when a snapshot comes without one, so a second without a fix does not
-  move the hidden end to an older place.
+  location the current position. A new link gets one at once, so that a link made in a pause shows the pause. The track
+  comes from the ride's uploaded chunks, so it trails by up to a minute. A paused phone goes on sending (owner,
+  2026-12-24): the snapshot says that the ride is paused, leaves out speed, heart rate, cadence and power, and its time
+  stays that of the last second recorded. The position sent is the newest the ride has, and the server keeps the newest
+  it was sent when a snapshot comes without one, so a second without a fix does not move the hidden end to an older
+  place.
 - **Viewer.** `/share`, one of the tenant's `ui.public_paths` (kit § 9), server-rendered through the anonymous client
   and the public RPC `GetSharedRide`: the figures, the track when shared with location, "updated N seconds ago", and "No
   signal from the rider since HH:MM" above "Last figures" after 30 s without a snapshot. Without JavaScript the times

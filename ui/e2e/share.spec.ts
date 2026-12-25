@@ -119,7 +119,8 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}’s ride` })).toBeVisible();
 	await expect(watch.getByText(UPDATED)).toBeVisible({ timeout: 15_000 });
 	await expect(watch.getByText(/^140 bpm$/)).toBeVisible({ timeout: 15_000 });
-	await expect(watch.getByText(/^90 rpm$/)).toBeVisible();
+	// The first snapshot goes at once, and a ride of a second has no cadence yet.
+	await expect(watch.getByText(/^90 rpm$/)).toBeVisible({ timeout: 15_000 });
 	await expect(watch.getByText(/^200 W$/)).toBeVisible();
 	expect(await watch.content()).not.toContain(token);
 	expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);

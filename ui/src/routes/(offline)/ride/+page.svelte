@@ -572,7 +572,7 @@
 {/if}
 
 {#if session && o && open}
-	<ShareSheet bind:open={sharing} {session} {o} recording={$rec === 'recording'} nowMs={wallClock} />
+	<ShareSheet bind:open={sharing} {session} {o} nowMs={wallClock} />
 {/if}
 
 <AlertDialog.Root bind:open={asking}>

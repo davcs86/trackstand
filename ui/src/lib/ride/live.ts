@@ -63,14 +63,17 @@ export const browserLive: LiveDeps = {
 	post: postJson
 };
 
+/** Posts one snapshot of the ride, if a link is live and the page is online. */
+export function sendLive(rideId: string, figures: Readable<LiveFigures>, links: LiveLinks, deps: LiveDeps = browserLive): void {
+	const live = links();
+	if (!live || !deps.online()) return;
+	const request = create(PublishLiveRequestSchema, { rideId, snapshot: snapshotOf(get(figures), live.location, live.paused) });
+	deps.post('/api/live', toJson(PublishLiveRequestSchema, request, { useProtoFieldName: true })).catch(() => undefined);
+}
+
 /** Posts a snapshot of the ride every 5 s while a link is live and the page is online. Returns the stop. */
 export function startLive(rideId: string, figures: Readable<LiveFigures>, links: LiveLinks, deps: LiveDeps = browserLive): () => void {
-	return deps.every(LIVE_EVERY_MS, () => {
-		const live = links();
-		if (!live || !deps.online()) return;
-		const request = create(PublishLiveRequestSchema, { rideId, snapshot: snapshotOf(get(figures), live.location, live.paused) });
-		deps.post('/api/live', toJson(PublishLiveRequestSchema, request, { useProtoFieldName: true })).catch(() => undefined);
-	});
+	return deps.every(LIVE_EVERY_MS, () => sendLive(rideId, figures, links, deps));
 }
 
 /** Tells the server the ride finished, so its links end 15 minutes later; offline, or failing, FinishRide does it. */
