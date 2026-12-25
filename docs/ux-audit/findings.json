@@ -4403,6 +4403,24 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. A lower time does not occur: the phone never lets the time of a ride fall."
+  },
+  {
+   "id": "TS-130",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "While the clock of the phone is behind, the ride time stands still",
+   "evidence": "Missed by the audit, found in a review. After the clock was set back and the page loaded again, 90 seconds of riding left the ride time at 0:00:22. It goes on once the clock has passed the last second recorded.",
+   "why": "The ride time, and every figure worked out from it, is too low for the rest of the ride.",
+   "fix": "The ride goes on from its last second, whatever the clock says.",
+   "code": "ui/src/lib/ride/recorder.ts",
+   "where": {
+    "ride-went-on": "all",
+    "ride-recovered": "all"
+   },
+   "same_as": [],
+   "status": "open",
+   "resolution": "Open: written down only, not part of this update."
   }
  ]
 }

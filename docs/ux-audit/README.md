@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 125 of the 129 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 125 of the 130 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -37,7 +37,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 41 | 0 | 0 | 0 | 42 |
-| minor | 0 | 65 | 0 | 1 | 0 | 66 |
+| minor | 1 | 65 | 0 | 1 | 0 | 67 |
 | polish | 1 | 11 | 0 | 1 | 0 | 13 |
 
 ## Consolidated: one cause, several screens
@@ -1475,6 +1475,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Resolution:** Built as written.
 - **Screens:** [History](screens/history/README.md)
 
+### TS-130
+
+**While the clock of the phone is behind, the ride time stands still** · state · this repository · **open**
+
+- **Seen:** Missed by the audit, found in a review. After the clock was set back and the page loaded again, 90 seconds of riding left the ride time at 0:00:22. It goes on once the clock has passed the last second recorded.
+- **Why it matters:** The ride time, and every figure worked out from it, is too low for the rest of the ride.
+- **Fix:** The ride goes on from its last second, whatever the clock says.
+- **Code:** ui/src/lib/ride/recorder.ts
+- **Resolution:** Open: written down only, not part of this update.
+- **Screens:** [Ride: goes on by itself after a page load](screens/ride-went-on/README.md), [Ride, one left unfinished](screens/ride-recovered/README.md)
+
 ## Polish
 
 ### TS-39
@@ -1667,8 +1678,8 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, sharing: the link, shown once](screens/ride-share-link/README.md) | `/ride` | 8 | 0 | 2 | 1 | 0 |
 | [Ride, sharing: a live link](screens/ride-share-live/README.md) | `/ride` | 7 | 0 | 2 | 2 | 0 |
 | [Ride, just finished](screens/ride-finished/README.md) | `/ride` | 8 | 0 | 0 | 2 | 1 |
-| [Ride, one left unfinished](screens/ride-recovered/README.md) | `/ride` | 8 | 1 | 1 | 3 | 0 |
-| [Ride: goes on by itself after a page load](screens/ride-went-on/README.md) | `/ride` | 4 | 0 | 0 | 2 | 0 |
+| [Ride, one left unfinished](screens/ride-recovered/README.md) | `/ride` | 8 | 1 | 1 | 4 | 0 |
+| [Ride: goes on by itself after a page load](screens/ride-went-on/README.md) | `/ride` | 4 | 0 | 0 | 3 | 0 |
 | [Edit dashboard, static rides](screens/dashboard-edit/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 2 | 4 | 0 |
 | [Edit dashboard, route rides with two pages](screens/dashboard-edit-route/README.md) | `/dashboard/edit?kind=route` | 8 | 0 | 0 | 5 | 0 |
 | [Edit dashboard, just saved](screens/dashboard-edit-saved/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 1 | 0 | 0 |
