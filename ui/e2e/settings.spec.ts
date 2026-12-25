@@ -268,6 +268,22 @@ test('sharing privacy is for people who can share: an administrator does not see
 	expect(res.status()).toBe(404);
 });
 
+test('Settings without the permission to share have no Sharing privacy card', async ({ page }) => {
+	await signIn(page, rider);
+	await openForm(page, '/history');
+	// No role of today has the one without the other: the server's answer to such a person, without the card's values.
+	await page.route('**/settings/__data.json*', async (route) => {
+		const response = await route.fetch();
+		const body = (await response.json()) as { nodes: ({ data?: Record<string, number>[] } | null)[] };
+		const own = body.nodes.find((n) => n?.data?.[0] && 'privacy' in n.data[0])!;
+		own.data![0].privacy = -1; // devalue's undefined
+		await route.fulfill({ response, json: body });
+	});
+	await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Settings', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 2, name: 'Spoken cues' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Sharing privacy' })).toHaveCount(0);
+});
+
 const STALE = 'Your settings were changed on another device. Check this card and save again.';
 
 test('a wheel save from an older copy is refused and the settings changed elsewhere are shown', async ({ page, context }) => {

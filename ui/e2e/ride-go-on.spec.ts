@@ -151,6 +151,27 @@ test('a last second ahead of the clock, which was set back: the ride screen asks
 	await finishRide(page);
 });
 
+test('an automatic pause goes on after a page load', async ({ page, context }) => {
+	await page.clock.install({ time: yesterdayAt(10, 0, 30) });
+	// 0.2 m/s on the wheel.
+	await fakeSensors(context, { wheelRevsPerS: 0.1 });
+	await signIn(page, rider);
+	await workerActive(page);
+	await page.goto('/ride');
+	await page.getByRole('radio', { name: /^Route/ }).check();
+	await button(page, 'Start').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await seconds(page, 10);
+	await expect(page.getByText('Paused. Goes on when you move.')).toBeVisible();
+	const before = (await samplesOf(page)).length;
+	await page.reload();
+	await expect(told(page)).toBeVisible();
+	await expect(page.getByText(ASKS)).toHaveCount(0);
+	await seconds(page, 2);
+	await expect.poll(async () => (await samplesOf(page)).length).toBeGreaterThan(before);
+	await finishRide(page);
+});
+
 test('a ride whose first tap after a page load is Finish does not say that it was resumed', async ({ page, context }) => {
 	await hearSpeech(context);
 	await ride(page, context);
