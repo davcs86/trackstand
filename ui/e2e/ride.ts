@@ -127,6 +127,38 @@ export const newerWorkerWaits = (page: Page) =>
 /** The header's sync status, by the words it shows. */
 export const status = (page: Page, words: string | RegExp) => page.getByRole('link', { name: words });
 
+/** With text at 200 %: how far the page or sheet scrolls sideways, and the words that run out of a control or over one. */
+export const bigTextMisfits = (page: Page, scope = 'main') =>
+	page.evaluate((scope) => {
+		document.documentElement.style.fontSize = '200%';
+		const main = document.querySelector(scope)!;
+		const shown = (el: Element) => el.checkVisibility() && el.getBoundingClientRect().width > 1;
+		const controls = [...main.querySelectorAll('a, button, input:not([type=hidden]), select')].filter(shown);
+		const found: string[] = [];
+		const wide = document.documentElement.scrollWidth - innerWidth;
+		if (wide > 0) found.push(`the page scrolls ${wide} px sideways`);
+		if (main.scrollWidth > main.clientWidth) found.push(`${scope} scrolls ${main.scrollWidth - main.clientWidth} px sideways`);
+		const words = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+		for (let node = words.nextNode(); node; node = words.nextNode()) {
+			if (!node.textContent!.trim() || !shown(node.parentElement!)) continue;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			for (const text of range.getClientRects())
+				for (const el of controls) {
+					const inside = el.contains(node);
+					const misfit = (box: DOMRect) => {
+						const across = Math.min(text.right, box.right) - Math.max(text.left, box.left);
+						const down = Math.min(text.bottom, box.bottom) - Math.max(text.top, box.top);
+						return inside ? across < text.width - 1 : across > 1 && down > 4;
+					};
+					// A link in a sentence has a box for each of its lines.
+					if ((inside ? [el.getBoundingClientRect()] : [...el.getClientRects()]).some(misfit))
+						found.push(`"${node.textContent!.trim()}" ${inside ? 'runs out of' : 'runs over'} ${el.getAttribute('aria-label') ?? (el.textContent!.trim() || el.id)}`);
+				}
+		}
+		return [...new Set(found)];
+	}, scope);
+
 /** Finishes the ride on /ride: Finish, then the question's own Finish. */
 export async function finishRide(page: Page) {
 	await page.getByRole('button', { name: 'Finish', exact: true }).click();

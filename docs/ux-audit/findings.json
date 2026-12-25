@@ -4061,6 +4061,23 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built with a new method, ListShares, which gives a rider the live links of the own ride and never their secret part. A lost link is on the list and can be revoked while the ride is open. After Finish it ends by itself 15 minutes after the server learns of it."
+  },
+  {
+   "id": "TS-111",
+   "severity": "minor",
+   "category": "accessibility",
+   "owner": "tenant",
+   "title": "Settings is wider than the phone with 200 % text",
+   "evidence": "Missed by the audit. With 200 % text the page is 206 px wider than a window of 320 px, 166 px at 360 and 136 px at 390, because each spoken cue keeps its interval on the line of its name. \"Set from maximum heart rate\" runs over the edges of its button.",
+   "why": "A person who needs large text has to scroll sideways to read the page and to set an interval.",
+   "fix": "The interval of a cue goes to a line of its own where it does not fit beside the name, and the words of the button wrap.",
+   "code": "ui/src/lib/ride/CueInterval.svelte; ui/src/routes/(app)/settings/+page.svelte",
+   "where": {
+    "settings": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. The page fits windows of 320, 360 and 390 px with 200 % text, with every cue turned on. At 100 % it looks as before."
   }
  ]
 }

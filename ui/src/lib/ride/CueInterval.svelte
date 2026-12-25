@@ -17,9 +17,10 @@
 </script>
 
 <div class="group">
-	<div class="flex items-center justify-between gap-3">
-		<Checkbox {name} {checked}>{label}</Checkbox>
-		<div class="flex shrink-0 items-center gap-1.5 {hides}">
+	<!-- 6rem holds "Distance", the longest word of a label: with less beside it, the interval takes its own line. -->
+	<div class="flex flex-wrap items-center justify-between gap-x-3">
+		<div class="max-w-max grow basis-24"><Checkbox {name} {checked}>{label}</Checkbox></div>
+		<div class="flex flex-wrap items-center gap-1.5 {hides}">
 			<span aria-hidden="true">Every</span>
 			<Input
 				id={field}

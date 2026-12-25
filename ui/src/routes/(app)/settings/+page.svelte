@@ -73,7 +73,7 @@
 						<Input {...control} name="max_hr" inputmode="numeric" autocomplete="off" value={card.value('max_hr', data.maxHr)} />
 					{/snippet}
 				</Field>
-				<Button type="submit" name="intent" value="fill" variant="outline">Set from maximum heart rate</Button>
+				<Button type="submit" name="intent" value="fill" variant="outline" class="whitespace-normal">Set from maximum heart rate</Button>
 				{#each ZONES as z (z)}
 					<Field id="zone_floor_{z}" label="Zone {z} starts at (bpm)" error={errors[`zone_floor_${z}`]}>
 						{#snippet children(control)}

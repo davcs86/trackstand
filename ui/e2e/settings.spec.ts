@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, person, signIn } from './env';
-import { fakeSensors, finishRide, makeRider, newRider, openForm } from './ride';
+import { bigTextMisfits, fakeSensors, finishRide, makeRider, newRider, openForm } from './ride';
 import { sharedRouteRide } from './share';
 
 // The settings screens (design § 3, § 9): units, wheel, heart rate, auto-pause and sharing privacy under
@@ -120,6 +120,16 @@ test('changing units converts the distance cue interval and keeps its meaning', 
 	await page.getByRole('radio', { name: 'Metric' }).check();
 	await saveIn(page, 'units');
 	await expect(page.getByLabel('Distance: every (kilometres)')).toHaveValue('10');
+});
+
+test('text at 200 %: nothing on Settings is wider than the phone or runs over a control', async ({ page }) => {
+	await signIn(page, rider);
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await openForm(page, '/settings');
+		for (const cue of ['Distance', 'Time', 'Speak my figures']) await page.getByRole('checkbox', { name: cue, exact: true }).check();
+		expect.soft(await bigTextMisfits(page), `${width} px`).toEqual([]);
+	}
 });
 
 test('saving the wheel size in Settings lets a static ride start', async ({ page }) => {
