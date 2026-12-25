@@ -81,7 +81,8 @@ test('each refusal the API names for a call of the outbox has a sentence', () =>
 	const direct = ['too_many_shares', 'no_live_share', 'page_token_invalid'];
 	const queued = named.filter((n) => !direct.includes(n));
 	expect(queued.length).toBeGreaterThan(5);
-	expect(Object.keys(refusals)).toEqual(expect.arrayContaining(queued));
+	// The kit's name for a request that breaks a rule of the contract.
+	expect(Object.keys(refusals)).toEqual(expect.arrayContaining([...queued, 'invalid_argument']));
 	// The kit writes the full stop.
 	for (const sentence of Object.values(refusals)) expect(sentence).toMatch(/^[A-Z].*[^.]$/);
 });

@@ -44,6 +44,7 @@ export const refusals: Record<string, string> = {
 	stale_profile: 'Your settings were changed on another device',
 	share_not_found: 'This link does not exist any more',
 	'permission denied': 'Your account may not save this',
+	invalid_argument: 'Something in it is not allowed',
 	expired: 'It waited on this phone for more than 89 days'
 };
 

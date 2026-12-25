@@ -1337,7 +1337,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Fix:** Let a tenant give a sentence for each refusal, as it gives display names for methods, and fall back to the code.
 - **Code:** ui/packages/tenant-kit-ui/src/lib/patterns/SyncSheet.svelte
 - **Same cause as:** KIT-47
-- **Resolution:** Built with tenant kit 1.9.0: the app has a sentence for each refusal its server names. A value that the server’s validation rules refuse still shows the server’s own English text, until kit 1.10.0 names that refusal.
+- **Resolution:** Built with tenant kit 1.9.0: the app has a sentence for each refusal its server names. That includes a value that the server’s validation rules refuse, which kit 1.10.0 names: "Something in it is not allowed".
 - **Screens:** [Sync sheet, a refused ride](screens/sync-refused/README.md)
 
 ### TS-98

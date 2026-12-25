@@ -79,8 +79,8 @@ The ride screen (`(offline)/ride`) is a state machine persisted on every change:
   never a row-by-row clean-up: on "On this phone" (`/rides`) it says "Not uploaded" with two actions, "Send again" and
   "Delete from this phone". "Send again" enqueues `CreateRide`, every sealed chunk and, for a finished ride,
   `FinishRide` afresh, and only then discards the ride's earlier entries: a page closed in between leaves a ride that is
-  queued twice, never one that nothing sends. The sync sheet says each refusal in the app's own sentence; for one the
-  validation rules give, it still shows the server's.
+  queued twice, never one that nothing sends. The sync sheet says each refusal in the app's own sentence, also one
+  that the validation rules give: "Something in it is not allowed".
 - **Settings.** A ride needs the rider's profile (wheel size, zones). The app fetches it at every online start;
   "Start" is refused on a browser that has never fetched it: "Connect once to load your settings." A wrong default
   would make a ride's distance wrong for good, so the rider confirms the wheel size once (owner, 2026-12-24). A static
