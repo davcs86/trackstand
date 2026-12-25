@@ -251,7 +251,7 @@ test('a finished ride that waits to be sent, on a page whose sync status is not 
 	await finishRide(page);
 	await context.route('**/offline/outbox', (route) => route.abort('failed'));
 	await context.setOffline(false);
-	const second = await accountHeld(page, context, 'samples');
+	const second = await accountHeld(page, context, 'samples', '__outbox');
 	await signOutButton(page).click();
 	await second.waitForTimeout(500);
 	await freeStore(second);

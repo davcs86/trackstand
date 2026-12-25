@@ -141,12 +141,11 @@
 		if ('reason' in o) return postSignOut();
 		const found = await unfinishedRide(o.store, rideLock(o.identity.userId));
 		if (found) return ask(found === 'silent' ? { why: found } : found);
-		await kitSignOut();
+		kitSignOut();
 	}
 
-	/** Asks about what waits to be sent. The page has it only once SyncHost's own look at the store is over. */
-	async function kitSignOut() {
-		for (const end = Date.now() + ANSWER_MS; !sync && Date.now() < end; ) await new Promise((r) => setTimeout(r, 50));
+	/** Asks about what waits to be sent. There is none for a store that does not open. */
+	function kitSignOut() {
 		if (sync) sync.signOut();
 		else ask({ why: 'silent' });
 	}
