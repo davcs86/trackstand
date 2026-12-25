@@ -156,8 +156,8 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 }
 
 // sharedTrack returns the visible track of the ride's chunks from seq 0 up to the first one missing (a later chunk
-// could move the start or the end), followed while it is live by the latest snapshot's position when that is newer
-// than those chunks and accurate. It is cached until any of those, or the privacy distances, change.
+// could move the start or the end), followed until the ride is complete by the latest snapshot's position when that is
+// newer than those chunks and accurate. It is cached until any of those, or the privacy distances, change.
 func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.SharedRide, privacy *apiv1.Privacy) (track.Shared, error) {
 	n, lastT, err := store.ContiguousChunks(ctx, tx, ride.RideID, ride.ChunkLimit)
 	if err != nil || n == 0 {
@@ -165,7 +165,7 @@ func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.Shared
 	}
 	key := track.Key{Chunks: n, StartHideM: float64(privacy.GetStartHideM()), EndHideM: float64(privacy.GetEndHideM()),
 		Finished: ride.Finished}
-	if p, ok := track.FromSnapshot(ride.Snapshot); ok && !ride.Finished && p.T > lastT {
+	if p, ok := track.FromSnapshot(ride.Snapshot); ok && !ride.Complete && p.T > lastT {
 		key.Snapshot = p
 	}
 	if shared, ok := s.tracks.Get(ride.RideID, key); ok {

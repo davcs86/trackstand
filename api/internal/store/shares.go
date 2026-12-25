@@ -157,14 +157,12 @@ func PublishLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, snap 
 	return nil
 }
 
-// EndLiveTx records that the caller's ride finished, keeping an earlier record, and forgets its live position.
+// EndLiveTx records that the caller's ride finished, keeping an earlier record. The live position stays until
+// FinishRide: the last chunk may still be on the phone, and the end is hidden round it.
 func EndLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, now time.Time) error {
 	res, err := tx.ExecContext(ctx, `UPDATE rides SET finish_known_at = COALESCE(finish_known_at, ?) WHERE id = ? AND user_id = ?`,
 		now.Unix(), rideID, userID)
-	if err := affectedOne("end live", res, err); err != nil {
-		return err
-	}
-	return forgetLivePosition(ctx, tx, rideID)
+	return affectedOne("end live", res, err)
 }
 
 // liveSnapshot returns the ride's stored snapshot, nil before the first.
@@ -213,7 +211,9 @@ type SharedRide struct {
 	Finished bool
 	// FinishedAt is the ride's end, or when the server learned of the finish until FinishRide tells it; zero before.
 	FinishedAt time.Time
-	// ChunkLimit bounds the chunks the track is drawn from: chunk_count once finished.
+	// Complete: FinishRide was applied, so every chunk is here. Until then the phone may hold the end of the ride.
+	Complete bool
+	// ChunkLimit bounds the chunks the track is drawn from: chunk_count once complete.
 	ChunkLimit uint32
 	// Snapshot is nil before the first PublishLive.
 	Snapshot   *trackstandv1.Snapshot
@@ -247,7 +247,8 @@ func SharedRideByTokenTx(ctx context.Context, tx *sql.Tx, tokenHash []byte, now 
 		r.Kind = trackstandv1.RideKind_RIDE_KIND_ROUTE
 	}
 	r.StartedAt = time.Unix(started, 0)
-	r.Finished = status == statusFinished || known.Valid
+	r.Complete = status == statusFinished
+	r.Finished = r.Complete || known.Valid
 	if ended.Valid {
 		r.FinishedAt = time.Unix(ended.Int64, 0)
 	} else if known.Valid {

@@ -4350,6 +4350,24 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written."
+  },
+  {
+   "id": "TS-127",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "Finish uncovers the hidden end until the last minute is uploaded",
+   "evidence": "Missed by the audit, found in a review. When the rider tapped Finish, the server forgot the position at once. The last chunk was still on the phone, so the end was hidden round an older place. A ride that passed its end on the way out was drawn right up to it.",
+   "why": "Whoever looks at the link in those seconds, or for as long as the phone has no connection afterwards, sees where the rider lives.",
+   "fix": "The server keeps the position until every chunk is there, and hides the end round it.",
+   "code": "api/internal/store/shares.go; api/internal/service/shares.go",
+   "where": {
+    "share": "all",
+    "share-finished": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. The position still stands in no answer, and FinishRide forgets it."
   }
  ]
 }

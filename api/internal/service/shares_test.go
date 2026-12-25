@@ -1256,51 +1256,107 @@ func TestAnonymousReachesOnlyGetSharedRide(t *testing.T) {
 	}
 }
 
-// Once the server learns the ride finished, the stored snapshot keeps its figures for the grace period but not the
-// rider's position.
+// The stored snapshot keeps the rider's position until FinishRide tells that every chunk is here, and its figures for the
+// grace period.
 func TestFinishForgetsLivePosition(t *testing.T) {
-	for _, how := range []string{"EndLive", "FinishRide"} {
-		t.Run(how, func(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-10*time.Minute))
+	chunks := e.record(t, token, r, 300)
+	link := e.mustMint(t, token, r, true)
+	if err := e.publish(token, r.GetId(), fix(400)); err != nil {
+		t.Fatal(err)
+	}
+	stored := func() *apiv1.Snapshot {
+		t.Helper()
+		var b []byte
+		if err := e.db.Reader().QueryRow(`SELECT snapshot FROM live WHERE ride_id = ?`, r.GetId()).Scan(&b); err != nil {
+			t.Fatal(err)
+		}
+		s := &apiv1.Snapshot{}
+		if err := proto.Unmarshal(b, s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	for _, step := range []struct {
+		name string
+		do   func() error
+		kept bool
+	}{
+		{"PublishLive", func() error { return nil }, true},
+		{"EndLive", func() error { return e.endLive(token, r.GetId()) }, true},
+		{"FinishRide", func() error { return e.finish(t, token, r.GetId(), chunks, time.Now()) }, false},
+	} {
+		if err := step.do(); err != nil {
+			t.Fatal(err)
+		}
+		s := stored()
+		if kept := s.Lat != nil && s.Lon != nil && s.Accuracy != nil; kept != step.kept || !kept && (s.Lat != nil || s.Lon != nil || s.Accuracy != nil) {
+			t.Fatalf("the snapshot stored after %s: %v; position kept %v, want %v", step.name, s, kept, step.kept)
+		}
+		if s.GetHr() != 140 || s.GetRideTimeS() != 400 {
+			t.Fatalf("stored snapshot after %s lost its figures: %v", step.name, s)
+		}
+		got := e.mustShared(t, link.GetToken()).GetSnapshot()
+		if got.GetHr() != 140 || got.Lat != nil || got.Lon != nil || got.Accuracy != nil {
+			t.Fatalf("the link after %s: %v, want the last figures and no position", step.name, got)
+		}
+	}
+}
+
+func (e env) endLive(token, rideID string) error {
+	_, err := e.client.EndLive(context.Background(), as(token, &apiv1.EndLiveRequest{RideId: rideID}))
+	return err
+}
+
+// nearest is how close the track comes to at, in metres.
+func nearest(trk []*apiv1.TrackPoint, at *apiv1.Sample) float64 {
+	near := math.Inf(1)
+	for _, p := range trk {
+		near = min(near, track.Distance(pt(p), track.Point{Lat: at.GetLat(), Lon: at.GetLon()}))
+	}
+	return near
+}
+
+// TestFinishKeepsTheEndHidden: the rider passed home on the way out and finishes there. The server hears of the finish
+// before the phone has uploaded the last seconds.
+func TestFinishKeepsTheEndHidden(t *testing.T) {
+	ride := ridden(0, 400, 200)
+	home := ride[len(ride)-1]
+	for _, late := range []int{0, 30, 59, 119, 179} {
+		t.Run(fmt.Sprintf("%d s late", late), func(t *testing.T) {
 			e := newEnv(t)
 			_, token := e.signIn(t, "rider1", "rider")
-			r := newRide(t, time.Now().Add(-10*time.Minute))
-			chunks := e.record(t, token, r, 300)
+			r := newRide(t, time.Now().Add(-20*time.Minute))
 			link := e.mustMint(t, token, r, true)
-			if err := e.publish(token, r.GetId(), fix(400)); err != nil {
-				t.Fatal(err)
-			}
-			stored := func() *apiv1.Snapshot {
+			look := func(when string) {
 				t.Helper()
-				var b []byte
-				if err := e.db.Reader().QueryRow(`SELECT snapshot FROM live WHERE ride_id = ?`, r.GetId()).Scan(&b); err != nil {
-					t.Fatal(err)
+				trk := e.mustShared(t, link.GetToken()).GetTrack()
+				if len(trk) == 0 {
+					t.Fatalf("%s: no track, the test does not exercise the rule", when)
 				}
-				s := &apiv1.Snapshot{}
-				if err := proto.Unmarshal(b, s); err != nil {
-					t.Fatal(err)
+				if near := nearest(trk, home); near < 500 {
+					t.Errorf("%s: drawn %.0f m from where the ride ended, want at least 500", when, near)
 				}
-				return s
 			}
-			if s := stored(); s.Lat == nil || s.Lon == nil {
-				t.Fatal("test does not exercise the rule: no position stored while live")
-			}
-			if how == "EndLive" {
-				if _, err := e.client.EndLive(context.Background(), as(token, &apiv1.EndLiveRequest{RideId: r.GetId()})); err != nil {
-					t.Fatal(err)
-				}
-			} else if err := e.finish(t, token, r.GetId(), chunks, time.Now()); err != nil {
+			chunks := e.upload(t, token, r.GetId(), 0, ride[:len(ride)-late])
+			if err := e.publish(token, r.GetId(), &apiv1.Snapshot{TMs: home.TMs, Lat: home.Lat, Lon: home.Lon, Accuracy: home.Accuracy}); err != nil {
 				t.Fatal(err)
 			}
-			s := stored()
-			if s.Lat != nil || s.Lon != nil || s.Accuracy != nil {
-				t.Fatalf("stored snapshot after %s keeps a position: %v", how, s)
+			look("before Finish")
+			if err := e.endLive(token, r.GetId()); err != nil {
+				t.Fatal(err)
 			}
-			if s.GetHr() != 140 || s.GetRideTimeS() != 400 {
-				t.Fatalf("stored snapshot after %s lost its figures: %v", how, s)
+			look("after Finish")
+			if late > 0 {
+				chunks = e.upload(t, token, r.GetId(), chunks, ride[len(ride)-late:])
 			}
-			if got := e.mustShared(t, link.GetToken()); got.GetSnapshot().GetHr() != 140 {
-				t.Fatalf("the link no longer shows the last figures: %v", got.GetSnapshot())
+			look("all uploaded")
+			if err := e.finish(t, token, r.GetId(), chunks, time.Now()); err != nil {
+				t.Fatal(err)
 			}
+			look("the ride finished on the server")
 		})
 	}
 }
