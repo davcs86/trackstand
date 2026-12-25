@@ -11,3 +11,4 @@ exposure: public
 external_accounts: provision
 ui: {offline: true, public_paths: [/share], token_screen: false}
 sessions: {ttl: 720h, sliding: true}
+codegen_digest: sha256:46f728d740106dfbf9a3e20e3a3c909c785ef66edc47f6c834629c301daa20f7
