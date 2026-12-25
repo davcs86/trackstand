@@ -50,6 +50,18 @@ test('a paused ride says so, without speed, heart rate, cadence and power, at th
 	expect(snapshotOf(f, false, true).lat).toBeUndefined();
 });
 
+test('a second without a fix, recorded or before a pause, sends the newest position the ride has, with location only', () => {
+	const at = (tMs: number, fix?: [number, number, number]) =>
+		create(SampleSchema, { tMs, ...(fix && { lat: fix[0], lon: fix[1], accuracy: fix[2] }) });
+	const samples = [at(1000, [51.5, -0.12, 4]), at(2000, [51.6, -0.13, 6]), at(3000), at(4000)];
+	const f: LiveFigures = { ...figures({ tMs: 4000, speed: 8 }), samples };
+	for (const paused of [false, true]) {
+		const snap = snapshotOf(f, true, paused);
+		expect([snap.tMs, snap.lat, snap.lon, snap.accuracy]).toEqual([4000, 51.6, -0.13, 6]);
+		expect(snapshotOf(f, false, paused).lat).toBeUndefined();
+	}
+});
+
 function fakeDeps() {
 	let tick: (() => void) | undefined;
 	const posts: { path: string; body: JsonValue }[] = [];

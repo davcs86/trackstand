@@ -234,7 +234,9 @@ rules apply, and the ride screens fall under its `(offline)` exception (kit § 7
   distance, the current speed, heart rate, cadence and power, and with location the current position. The track
   comes from the ride's uploaded chunks, so it trails by up to a minute. A paused phone goes on sending (owner,
   2026-12-24): the snapshot says that the ride is paused, leaves out speed, heart rate, cadence and power, and its
-  time and position stay those of the last second recorded.
+  time stays that of the last second recorded. The position sent is the newest the ride has, and the server keeps the
+  newest it was sent when a snapshot comes without one, so a second without a fix does not move the hidden end to an
+  older place.
 - **Viewer.** `/share`, one of the tenant's `ui.public_paths` (kit § 9), server-rendered through the anonymous client and the public RPC
   `GetSharedRide`: the figures, the track when shared with location, "updated N seconds ago", and "No signal from
   the rider since HH:MM" above "Last figures" after 30 s without a snapshot. Without JavaScript the times are UTC and

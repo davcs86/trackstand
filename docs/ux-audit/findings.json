@@ -4171,6 +4171,24 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. The dashboards of the two kinds of ride are fields of their own. The sentence is the one that a change on another phone has."
+  },
+  {
+   "id": "TS-117",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A shared ride shows where a rider paused who had no fix in the last second",
+   "evidence": "Missed by the audit, found in a review. The phone sends no position with a pause whose last second had no fix, and the server forgets the one that it knew. Until the last minute is uploaded the end is hidden around an older place: with 30 seconds missing the line came within 222 m of a rider who hides 500 m, with 54 seconds up to the door.",
+   "why": "The hidden end is what a rider relies on when stopping at home.",
+   "fix": "The phone sends the newest position that the ride has. The server keeps the newest one that it knows when a message brings none.",
+   "code": "ui/src/lib/ride/live.ts; api/internal/store/shares.go",
+   "where": {
+    "share": "all",
+    "share-paused-silent": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written, for a pause and for a second without a fix while recording. The server covers phones that still run the page of the version before."
   }
  ]
 }

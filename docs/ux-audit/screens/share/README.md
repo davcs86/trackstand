@@ -13,6 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | fixed |
+| major | [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second | fixed |
 | minor | [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons | fixed |
 | polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
 | polish | [TS-42](../../README.md#ts-42) Apostrophes are straight | open |
@@ -22,6 +23,7 @@
 ### phone-390-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second
 - **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
@@ -32,6 +34,7 @@
 ### phone-390-dark
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second
 - **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
@@ -42,6 +45,7 @@
 ### phone-360-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second
 - **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
@@ -52,6 +56,7 @@
 ### tablet-768-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second
 - **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
@@ -62,6 +67,7 @@
 ### desktop-1280-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second
 - **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
@@ -72,6 +78,7 @@
 ### desktop-1280-dark
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second
 - **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
@@ -82,6 +89,7 @@
 ### desktop-1920-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second
 - **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 

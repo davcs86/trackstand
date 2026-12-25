@@ -38,6 +38,18 @@ func FromSamples(samples []*trackstandv1.Sample) []Point {
 	return out
 }
 
+// FromSnapshot returns the position of s, and false when s has none that a shared track may be drawn to (Rough).
+func FromSnapshot(s *trackstandv1.Snapshot) (Point, bool) {
+	if s == nil || s.Lat == nil || s.Lon == nil || (s.Accuracy != nil && s.GetAccuracy() > MaxAccuracyM) {
+		return Point{}, false
+	}
+	p := Point{Lat: s.GetLat(), Lon: s.GetLon(), T: s.GetTMs()}
+	if s.PositionTMs != nil {
+		p.T = s.GetPositionTMs()
+	}
+	return p, true
+}
+
 // Downsample picks at most limit items of p, evenly spaced (i*(n-1)/(limit-1)), always keeping the first and last.
 func Downsample[T any](p []T, limit int) []T {
 	n := len(p)

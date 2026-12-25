@@ -127,7 +127,7 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 	}
 	if ride.Snapshot != nil {
 		res.Snapshot = proto.Clone(ride.Snapshot).(*apiv1.Snapshot)
-		res.Snapshot.Lat, res.Snapshot.Lon, res.Snapshot.Accuracy = nil, nil, nil
+		res.Snapshot.Lat, res.Snapshot.Lon, res.Snapshot.Accuracy, res.Snapshot.PositionTMs = nil, nil, nil, nil
 		res.SnapshotAt = timestamppb.New(ride.SnapshotAt)
 	}
 	if !ride.WithLocation {
@@ -158,9 +158,8 @@ func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.Shared
 	}
 	key := track.Key{Chunks: n, StartHideM: float64(privacy.GetStartHideM()), EndHideM: float64(privacy.GetEndHideM()),
 		Finished: ride.Finished}
-	if snap := ride.Snapshot; !ride.Finished && snap != nil && snap.Lat != nil && snap.Lon != nil && snap.GetTMs() > lastT &&
-		(snap.Accuracy == nil || snap.GetAccuracy() <= track.MaxAccuracyM) {
-		key.Snapshot = track.Point{Lat: snap.GetLat(), Lon: snap.GetLon(), T: snap.GetTMs()}
+	if p, ok := track.FromSnapshot(ride.Snapshot); ok && !ride.Finished && p.T > lastT {
+		key.Snapshot = p
 	}
 	if points, ok := s.tracks.Get(ride.RideID, key); ok {
 		return points, nil

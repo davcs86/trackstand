@@ -5,6 +5,8 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -498,6 +500,117 @@ func TestPausedRiderStaysHidden(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// upload sends the samples as chunks of 60 from seq on, and returns the next seq.
+func (e env) upload(t *testing.T, token, rideID string, seq uint32, samples []*apiv1.Sample) uint32 {
+	t.Helper()
+	for chunk := range slices.Chunk(samples, 60) {
+		if _, err := e.client.AppendRideChunk(context.Background(), keyed(token, newID(t),
+			&apiv1.AppendRideChunkRequest{RideId: rideID, Seq: seq, Samples: chunk})); err != nil {
+			t.Fatal(err)
+		}
+		seq++
+	}
+	return seq
+}
+
+// TestNoFixDoesNotUncoverTheRider: the rider passed home on the way out and is back there, where the phone has no fix.
+// While the last chunk is late, snapshots without a drawable position do not move the hidden end back along the ride.
+func TestNoFixDoesNotUncoverTheRider(t *testing.T) {
+	const home = 200 // of ~11 m each from the start; the ride turns at 400
+	var ride []*apiv1.Sample
+	add := func(k int, fix bool) {
+		s := &apiv1.Sample{TMs: uint32(len(ride) * 1000)}
+		if fix {
+			s.Lat, s.Lon, s.Accuracy = proto.Float64(4.6+float64(k)*1e-4), proto.Float64(-74.1), proto.Float32(5)
+		}
+		ride = append(ride, s)
+	}
+	for k := range 400 {
+		add(k, true)
+	}
+	for k := 400; k >= home; k-- {
+		add(k, true)
+	}
+	last := ride[len(ride)-1]
+	for range 5 {
+		add(home, false)
+	}
+	at := track.Point{Lat: last.GetLat(), Lon: last.GetLon()}
+	rough := func(s *apiv1.Snapshot) {
+		s.Lat, s.Lon, s.Accuracy = proto.Float64(4.63), proto.Float64(-74.1), proto.Float32(80)
+	}
+	for _, late := range []int{30, 54, 120} {
+		for name, c := range map[string]struct {
+			state apiv1.SnapshotState
+			with  func(*apiv1.Snapshot)
+		}{
+			"paused":                {apiv1.SnapshotState_SNAPSHOT_STATE_PAUSED, nil},
+			"recording":             {apiv1.SnapshotState_SNAPSHOT_STATE_RECORDING, nil},
+			"paused, a rough fix":   {apiv1.SnapshotState_SNAPSHOT_STATE_PAUSED, rough},
+			"an app from before it": {apiv1.SnapshotState_SNAPSHOT_STATE_UNSPECIFIED, nil},
+		} {
+			t.Run(fmt.Sprintf("%s, %d s late", name, late), func(t *testing.T) {
+				e := newEnv(t)
+				_, token := e.signIn(t, "rider1", "rider")
+				r := newRide(t, time.Now().Add(-20*time.Minute))
+				link := e.mustMint(t, token, r, true)
+				look := func(when string) {
+					t.Helper()
+					trk := e.mustShared(t, link.GetToken()).GetTrack()
+					if len(trk) == 0 {
+						t.Fatalf("%s: no track, the test does not exercise the rule", when)
+					}
+					near := math.Inf(1)
+					for _, p := range trk {
+						near = min(near, track.Distance(pt(p), at))
+					}
+					if near < 500 {
+						t.Fatalf("%s: drawn %.0f m from where the rider is, want at least 500", when, near)
+					}
+				}
+				chunks := e.upload(t, token, r.GetId(), 0, ride[:len(ride)-late])
+				if err := e.publish(token, r.GetId(), &apiv1.Snapshot{TMs: last.TMs, Lat: last.Lat, Lon: last.Lon, Accuracy: last.Accuracy,
+					State: apiv1.SnapshotState_SNAPSHOT_STATE_RECORDING.Enum()}); err != nil {
+					t.Fatal(err)
+				}
+				look("at the last fix")
+				for range 3 {
+					snap := &apiv1.Snapshot{TMs: ride[len(ride)-1].TMs, State: c.state.Enum()}
+					if c.with != nil {
+						c.with(snap)
+					}
+					if err := e.publish(token, r.GetId(), snap); err != nil {
+						t.Fatal(err)
+					}
+					look("without a fix")
+				}
+				e.upload(t, token, r.GetId(), chunks, ride[len(ride)-late:])
+				look("all uploaded")
+			})
+		}
+	}
+}
+
+// TestPauseWithoutFixKeepsItsTime: a pause minutes after the last fix keeps the position known and says when it began.
+func TestPauseWithoutFixKeepsItsTime(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-10*time.Minute))
+	link := e.mustMint(t, token, r, true)
+	for _, snap := range []*apiv1.Snapshot{fix(100), {TMs: 400_000, State: apiv1.SnapshotState_SNAPSHOT_STATE_PAUSED.Enum()}} {
+		if err := e.publish(token, r.GetId(), snap); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := e.mustShared(t, link.GetToken()).GetSnapshot()
+	if got.GetTMs() != 400_000 {
+		t.Fatalf("paused at %d ms, want 400000", got.GetTMs())
+	}
+	if got.Lat != nil || got.PositionTMs != nil {
+		t.Fatal("the answer has the position or its time")
 	}
 }
 

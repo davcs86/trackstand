@@ -3,14 +3,16 @@
 // so a failed post is dropped, never retried. The position goes only when some live link shares it.
 import { create, toJson, type JsonValue } from '@bufbuild/protobuf';
 import { get, type Readable } from 'svelte/store';
+import type { Sample } from '../gen/trackstand/v1/rides_pb';
 import { PublishLiveRequestSchema, SnapshotSchema, SnapshotState, type Snapshot } from '../gen/trackstand/v1/shares_pb';
 import type { LiveFigures } from './recorder';
 
 export const LIVE_EVERY_MS = 5_000;
 
 /**
- * The snapshot of `figures`: ride time, distance and the latest sample's readings; its position only with location.
- * A pause leaves the readings out and keeps the position: round the newest one it has, the server hides the end distance.
+ * The snapshot of `figures`: ride time, distance and the latest sample's readings; the ride's newest position only with
+ * location. A pause leaves the readings out and keeps the position: round the newest one it has, the server hides the end
+ * distance.
  */
 export function snapshotOf(figures: LiveFigures, withLocation: boolean, paused = false): Snapshot {
 	const s = figures.sample;
@@ -25,10 +27,12 @@ export function snapshotOf(figures: LiveFigures, withLocation: boolean, paused =
 		...(now?.cadence !== undefined && { cadence: now.cadence }),
 		...(now?.power !== undefined && { power: now.power })
 	});
-	if (withLocation && s?.lat !== undefined && s.lon !== undefined) {
-		snap.lat = s.lat;
-		snap.lon = s.lon;
-		if (s.accuracy !== undefined) snap.accuracy = s.accuracy;
+	const fixed = (x: Sample | undefined) => x?.lat !== undefined && x.lon !== undefined;
+	const at = fixed(s) ? s : figures.samples.findLast(fixed);
+	if (withLocation && at) {
+		snap.lat = at.lat;
+		snap.lon = at.lon;
+		if (at.accuracy !== undefined) snap.accuracy = at.accuracy;
 	}
 	return snap;
 }

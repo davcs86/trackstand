@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 112 of the 116 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 113 of the 117 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -36,7 +36,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | Severity | open | fixed | kit | deferred | rejected | total |
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
-| major | 1 | 33 | 0 | 0 | 0 | 34 |
+| major | 1 | 34 | 0 | 0 | 0 | 35 |
 | minor | 0 | 61 | 0 | 1 | 0 | 62 |
 | polish | 1 | 10 | 0 | 1 | 0 | 12 |
 
@@ -622,6 +622,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Code:** ui/src/lib/ride/profile-sync.ts
 - **Resolution:** Built as written. The dashboards of the two kinds of ride are fields of their own. The sentence is the one that a change on another phone has.
 - **Screens:** [Ride: the wheel size, asked for once](screens/ride-wheel/README.md), [Edit dashboard, static rides](screens/dashboard-edit/README.md), [Edit dashboard, settings changed on another device](screens/dashboard-edit-err-replaced/README.md)
+
+### TS-117
+
+**A shared ride shows where a rider paused who had no fix in the last second** · state · this repository · **fixed**
+
+- **Seen:** Missed by the audit, found in a review. The phone sends no position with a pause whose last second had no fix, and the server forgets the one that it knew. Until the last minute is uploaded the end is hidden around an older place: with 30 seconds missing the line came within 222 m of a rider who hides 500 m, with 54 seconds up to the door.
+- **Why it matters:** The hidden end is what a rider relies on when stopping at home.
+- **Fix:** The phone sends the newest position that the ride has. The server keeps the newest one that it knows when a message brings none.
+- **Code:** ui/src/lib/ride/live.ts; api/internal/store/shares.go
+- **Resolution:** Built as written, for a pause and for a second without a fix while recording. The server covers phones that still run the page of the version before.
+- **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride: paused, and then nothing more from the phone](screens/share-paused-silent/README.md)
 
 ## Minor
 
@@ -1553,7 +1564,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Settings, a section saved](screens/settings-saved/README.md) | `/settings` | 7 | 0 | 1 | 0 | 0 |
 | [Settings, values refused](screens/settings-refused/README.md) | `/settings` | 7 | 0 | 2 | 3 | 0 |
 | [Account, sharing privacy refused](screens/account-privacy-refused/README.md) | `/settings, before: /account` | 7 | 0 | 1 | 3 | 0 |
-| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 0 | 1 | 2 |
+| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 1 | 1 | 2 |
 | [A shared ride, figures only](screens/share-figures/README.md) | `/share` | 7 | 0 | 0 | 0 | 1 |
 | [A shared ride, before its first figures](screens/share-waiting/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
 | [A shared ride, no signal from the rider](screens/share-silent/README.md) | `/share` | 7 | 1 | 1 | 1 | 1 |
@@ -1591,7 +1602,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, opened in a second tab while the first one records](screens/ride-err-second-tab/README.md) | `/ride` | 6 | 1 | 0 | 0 | 0 |
 | [Ride, History tapped with no connection during a recording](screens/ride-err-offline-nav/README.md) | `/history` | 6 | 0 | 1 | 0 | 0 |
 | [A shared ride whose rider stopped at a light: the app paused by itself](screens/share-err-paused/README.md) | `/share` | 6 | 0 | 1 | 0 | 0 |
-| [A shared ride: paused, and then nothing more from the phone](screens/share-paused-silent/README.md) | `/share` | 4 | 0 | 0 | 0 | 0 |
+| [A shared ride: paused, and then nothing more from the phone](screens/share-paused-silent/README.md) | `/share` | 4 | 0 | 1 | 0 | 0 |
 | [Settings, Save tapped twice while the answer is held back](screens/settings-err-twice/README.md) | `/settings` | 6 | 0 | 0 | 1 | 0 |
 | [A ride: Delete tapped twice while the answer is held back](screens/ride-detail-err-delete-twice/README.md) | `/history/[id]` | 6 | 0 | 1 | 1 | 0 |
 | [Sign in, both fields blank](screens/login-err-blank/README.md) | `/login` | 6 | 0 | 0 | 2 | 0 |

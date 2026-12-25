@@ -95,7 +95,10 @@ type Snapshot struct {
 	Accuracy *float32 `protobuf:"fixed32,10,opt,name=accuracy,proto3,oneof" json:"accuracy,omitempty"`
 	// Unset by an app from before the field. A paused phone goes on publishing, without speed, hr, cadence and power;
 	// t_ms and the position stay those of the last second recorded.
-	State         *SnapshotState `protobuf:"varint,11,opt,name=state,proto3,enum=trackstand.v1.SnapshotState,oneof" json:"state,omitempty"`
+	State *SnapshotState `protobuf:"varint,11,opt,name=state,proto3,enum=trackstand.v1.SnapshotState,oneof" json:"state,omitempty"`
+	// As t_ms, of the sample the position is from; unset: the snapshot's own. The server sets it when it keeps the
+	// position of an earlier snapshot, because a later one brought none. GetSharedRide never returns it.
+	PositionTMs   *uint32 `protobuf:"varint,12,opt,name=position_t_ms,json=positionTMs,proto3,oneof" json:"position_t_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -205,6 +208,13 @@ func (x *Snapshot) GetState() SnapshotState {
 		return *x.State
 	}
 	return SnapshotState_SNAPSHOT_STATE_UNSPECIFIED
+}
+
+func (x *Snapshot) GetPositionTMs() uint32 {
+	if x != nil && x.PositionTMs != nil {
+		return *x.PositionTMs
+	}
+	return 0
 }
 
 type MintShareRequest struct {
@@ -887,7 +897,7 @@ var File_trackstand_v1_shares_proto protoreflect.FileDescriptor
 
 const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\n" +
-	"\x1atrackstand/v1/shares.proto\x12\rtrackstand.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19trackstand/v1/rides.proto\"\x90\x04\n" +
+	"\x1atrackstand/v1/shares.proto\x12\rtrackstand.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x19trackstand/v1/rides.proto\"\xcb\x04\n" +
 	"\bSnapshot\x12\x1e\n" +
 	"\vride_time_s\x18\x01 \x01(\rR\trideTimeS\x12+\n" +
 	"\n" +
@@ -903,7 +913,8 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\baccuracy\x18\n" +
 	" \x01(\x02B\f\xbaH\t\n" +
 	"\a@\x01-\x00\x00\x00\x00H\aR\baccuracy\x88\x01\x01\x12A\n" +
-	"\x05state\x18\v \x01(\x0e2\x1c.trackstand.v1.SnapshotStateB\b\xbaH\x05\x82\x01\x02\x10\x01H\bR\x05state\x88\x01\x01B\r\n" +
+	"\x05state\x18\v \x01(\x0e2\x1c.trackstand.v1.SnapshotStateB\b\xbaH\x05\x82\x01\x02\x10\x01H\bR\x05state\x88\x01\x01\x12'\n" +
+	"\rposition_t_ms\x18\f \x01(\rH\tR\vpositionTMs\x88\x01\x01B\r\n" +
 	"\v_distance_mB\b\n" +
 	"\x06_speedB\x05\n" +
 	"\x03_hrB\n" +
@@ -913,7 +924,8 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\x04_latB\x06\n" +
 	"\x04_lonB\v\n" +
 	"\t_accuracyB\b\n" +
-	"\x06_state\"u\n" +
+	"\x06_stateB\x10\n" +
+	"\x0e_position_t_ms\"u\n" +
 	"\x10MintShareRequest\x12<\n" +
 	"\x04ride\x18\x01 \x01(\v2 .trackstand.v1.CreateRideRequestB\x06\xbaH\x03\xc8\x01\x01R\x04ride\x12#\n" +
 	"\rwith_location\x18\x02 \x01(\bR\fwithLocation\"\x7f\n" +

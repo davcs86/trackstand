@@ -9,6 +9,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/davcs86/trackstand/api/internal/track"
 	trackstandv1 "github.com/davcs86/trackstand/gen/trackstand/v1"
 )
 
@@ -110,8 +111,8 @@ func RevokeShareTx(ctx context.Context, tx *sql.Tx, userID, shareID string, now 
 	return nil
 }
 
-// PublishLiveTx stores the latest snapshot of the caller's ride. The ride must have a live link and not be known
-// finished (ErrNoLiveShare).
+// PublishLiveTx stores the latest snapshot of the caller's ride; one without a drawable position keeps the newest
+// position known. The ride must have a live link and not be known finished (ErrNoLiveShare).
 func PublishLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, snap *trackstandv1.Snapshot, now time.Time) error {
 	var owner, status string
 	var known sql.NullInt64
@@ -132,6 +133,17 @@ func PublishLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, snap 
 	}
 	if live == 0 {
 		return ErrNoLiveShare
+	}
+	if _, ok := track.FromSnapshot(snap); !ok {
+		// Without it the end distance would be hidden round an older place: the last chunk may still be on the phone.
+		known, err := liveSnapshot(ctx, tx, rideID)
+		if err != nil {
+			return err
+		}
+		if at, ok := track.FromSnapshot(known); ok {
+			snap = proto.Clone(snap).(*trackstandv1.Snapshot)
+			snap.Lat, snap.Lon, snap.Accuracy, snap.PositionTMs = known.Lat, known.Lon, known.Accuracy, proto.Uint32(at.T)
+		}
 	}
 	b, err := marshal.Marshal(snap)
 	if err != nil {
@@ -155,25 +167,32 @@ func EndLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, now time.
 	return forgetLivePosition(ctx, tx, rideID)
 }
 
-// forgetLivePosition drops the position from the ride's stored snapshot, keeping its figures for the links' grace.
-func forgetLivePosition(ctx context.Context, tx *sql.Tx, rideID string) error {
+// liveSnapshot returns the ride's stored snapshot, nil before the first.
+func liveSnapshot(ctx context.Context, tx *sql.Tx, rideID string) (*trackstandv1.Snapshot, error) {
 	var b []byte
 	err := tx.QueryRowContext(ctx, `SELECT snapshot FROM live WHERE ride_id = ?`, rideID).Scan(&b)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		return fmt.Errorf("store: forget live position: %w", err)
+		return nil, fmt.Errorf("store: live snapshot: %w", err)
 	}
 	snap := &trackstandv1.Snapshot{}
 	if err := proto.Unmarshal(b, snap); err != nil {
-		return fmt.Errorf("store: forget live position: %w", err)
+		return nil, fmt.Errorf("store: live snapshot: %w", err)
 	}
-	if snap.Lat == nil && snap.Lon == nil && snap.Accuracy == nil {
-		return nil
+	return snap, nil
+}
+
+// forgetLivePosition drops the position from the ride's stored snapshot, keeping its figures for the links' grace.
+func forgetLivePosition(ctx context.Context, tx *sql.Tx, rideID string) error {
+	snap, err := liveSnapshot(ctx, tx, rideID)
+	if err != nil || snap == nil || (snap.Lat == nil && snap.Lon == nil && snap.Accuracy == nil) {
+		return err
 	}
-	snap.Lat, snap.Lon, snap.Accuracy = nil, nil, nil
-	if b, err = marshal.Marshal(snap); err != nil {
+	snap.Lat, snap.Lon, snap.Accuracy, snap.PositionTMs = nil, nil, nil, nil
+	b, err := marshal.Marshal(snap)
+	if err != nil {
 		return fmt.Errorf("store: forget live position: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE live SET snapshot = ? WHERE ride_id = ?`, b, rideID); err != nil {

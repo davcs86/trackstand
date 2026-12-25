@@ -48,6 +48,9 @@ message Snapshot {
   // Unset by an app from before the field. A paused phone goes on publishing, without speed, hr, cadence and power;
   // t_ms and the position stay those of the last second recorded.
   optional SnapshotState state = 11 [(buf.validate.field).enum.defined_only = true];
+  // As t_ms, of the sample the position is from; unset: the snapshot's own. The server sets it when it keeps the
+  // position of an earlier snapshot, because a later one brought none. GetSharedRide never returns it.
+  optional uint32 position_t_ms = 12;
 }
 
 message MintShareRequest {
