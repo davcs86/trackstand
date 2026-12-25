@@ -533,6 +533,8 @@ test("a viewer who loses the connection is told so, not that the rider went quie
 	await expect(watch.getByText('Updated 1 minute ago')).toBeVisible();
 	await viewer.setOffline(false);
 	await expect(offline).toHaveCount(0);
+	// The refresh of coming back has landed: while one is under way the page skips its next.
+	await expect(watch.getByText(/^Updated (just now|\d+ seconds ago)$/)).toBeVisible();
 
 	// Online, and the server does not answer: said from the second time on, and it goes on trying.
 	let refused = 0;
