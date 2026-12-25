@@ -195,6 +195,10 @@
 				{/if}
 			</p>
 			{#if withLocation}
+				<p>
+					Someone who records this page during the whole ride can work out where you start and end. For a ride from or to
+					home, choose Figures only.
+				</p>
 				<a href="/settings#sharing-privacy" class="flex min-h-11 items-center justify-self-start font-semibold underline">
 					Sharing privacy in Settings
 				</a>

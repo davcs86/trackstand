@@ -461,7 +461,17 @@ test('text at 200 %: the sheet with the link and the list of links is no wider t
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
 	await shareButton(page).click();
+	const WARNING = 'Someone who records this page during the whole ride can work out where you start and end. For a ride from or to home, choose Figures only.';
+	const warning = sheet(page).getByText(WARNING, { exact: true });
+	await expect(page.locator('[data-share-privacy]')).toBeVisible();
+	await expect(warning).toHaveCount(0);
 	await page.getByRole('radio', { name: 'Figures and the track on a map' }).check();
+	await expect(warning).toBeVisible();
+	await expect(page.locator('[data-share-privacy] + p')).toHaveText(WARNING);
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		expect.soft(await bigTextMisfits(page, '[role=dialog]'), `before the link, ${width} px`).toEqual([]);
+	}
 	await createLink(page).click();
 	await expect(page.locator('[data-share-link]')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Revoke', exact: true })).toBeVisible();

@@ -312,7 +312,11 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
     ride, and a road map: the current speed and the steps of the line's end are then fitted to the roads. Measured with
     this code at 500 m, in a synthetic town and in the attacker's favour, that finds where the ride starts, and where it
     ends, to between 10 and 20 m after one recorded ride, and to under 10 m after three (medians). The way out for a
-    rider is a link with the figures only: it has no position in it.
+    rider is a link with the figures only: it has no position in it. So a live link with the track keeps its current
+    figures as they are (owner, 2026-12-25), since without the current speed the places are found as well, and only a
+    page with no live figure at all, drawn anew once a minute, would tell clearly less. The sheet says it instead, in a
+    paragraph of its own under the choice "Figures and the track on a map": "Someone who records this page during the
+    whole ride can work out where you start and end. For a ride from or to home, choose Figures only."
   - A ride shorter than the two distances together shows no track, and one a little longer may show none either. The page
     then says why (owner, 2026-12-25). While there may be a line later: "No part of the track can be shown yet: its start
     and its end are hidden." Once the ride is complete: "No part of the track can be shown: its start and its end are
