@@ -80,7 +80,7 @@ The ride screen (`(offline)/ride`) is a state machine persisted on every change:
   "Delete from this phone". "Send again" enqueues `CreateRide`, every sealed chunk and, for a finished ride,
   `FinishRide` afresh, and only then discards the ride's earlier entries: a page closed in between leaves a ride that is
   queued twice, never one that nothing sends. The sync sheet says each refusal in the app's own sentence, also one
-  that the validation rules give: "Something in it is not allowed".
+  that the validation rules give: "Something in it is not allowed" (owner, 2026-12-25).
 - **Settings.** A ride needs the rider's profile (wheel size, zones). The app fetches it at every online start;
   "Start" is refused on a browser that has never fetched it: "Connect once to load your settings." A wrong default
   would make a ride's distance wrong for good, so the rider confirms the wheel size once (owner, 2026-12-24). A static
@@ -141,7 +141,8 @@ A `Sensor` interface per kind with one Web Bluetooth implementation and one scri
   wheel source records time, cadence, heart rate and power, and shows no speed or distance.
 - Distance from wheel revolutions × the profile's circumference; from GPS by great-circle steps between fixes of
   30 m accuracy or better, ignoring jumps a bike cannot make. GPS speed is taken from the fix when supplied (Chrome)
-  and computed from positions when not (Bluefy). Ascent from GPS altitude, smoothed, labelled "Approx. ascent".
+  and computed from positions when not (Bluefy). Ascent from GPS altitude, smoothed, labelled "Approx. ascent"
+  (owner, 2026-12-25).
 
 ## 5. Audio cues
 
@@ -196,12 +197,12 @@ for them, north up. That line is the whole picture on the ride screen, offline, 
 do not load.
 
 On a shared ride the circle stands where the visible line begins, and the sentence under the track calls it "the first
-point shown": neither says that the ride began there (§ 9). It is drawn from the points that the page receives for the
-line, and from nothing else.
+point shown" (owner, 2026-12-25): neither says that the ride began there (§ 9). It is drawn from the points that the
+page receives for the line, and from nothing else.
 
 On the ride page in history a stretch that was not recorded is a dashed straight line between the fixes either side of
-it, drawn and on the map, and the sentence under the track ends with "Dashed line: not recorded." Fixes at most 30 m
-apart, a pause on the spot, are joined. The track tile of the dashboard leaves such a stretch out.
+it, drawn and on the map, and the sentence under the track ends with "Dashed line: not recorded." (owner, 2026-12-25).
+Fixes at most 30 m apart, a pause on the spot, are joined. The track tile of the dashboard leaves such a stretch out.
 
 On the ride page in history and on the share page, when the browser is online and runs JavaScript, the line is
 replaced by the same track on a map: OpenStreetMap's standard tiles through Leaflet (vendored from npm and pinned,
