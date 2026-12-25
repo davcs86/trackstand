@@ -4368,6 +4368,24 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. The position still stands in no answer, and FinishRide forgets it."
+  },
+  {
+   "id": "TS-128",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A new link shows where the rider is until the phone sends an accurate position",
+   "evidence": "Missed by the audit, found in a review. With no snapshot yet, or with rough fixes only, the end was hidden round the last chunk uploaded. A rider who had come back to a place passed before was drawn right up to it.",
+   "why": "A link made at home shows the home for the first seconds, and indoors for as long as the fixes are rough.",
+   "fix": "Until the server knows an accurate position or has every chunk, a link with location draws nothing.",
+   "code": "api/internal/service/shares.go",
+   "where": {
+    "share": "all",
+    "share-waiting": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. The page then has its sentence for a ride without a track, and no distance."
   }
  ]
 }
