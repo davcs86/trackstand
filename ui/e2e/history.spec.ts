@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { periodLabel, periodsOf } from '../src/lib/ride/history';
+import { when } from '../src/lib/ride/when';
 import { origin, ownAddress, signIn } from './env';
 import { fakeSensors, finishedRides, holdAnswer, makeRider, newRider, onDevice, openForm, seedRide, seconds, signOut, status, workerActive, type SeedSample, finishRide } from './ride';
 import { viewport, WIDTHS } from './views';
@@ -78,14 +80,14 @@ test('the list shows rides newest first, with totals per week and month beside i
 	await expect(heading(page, 'History')).toBeVisible();
 	const names = await main(page).getByRole('link', { name: /Trainer session|Morning loop|November spin/ }).allInnerTexts();
 	expect(names.map((n) => n.split('\n')[0])).toEqual(['Trainer session', 'Morning loop', 'November spin']);
-	// The year stands only on a period of another year than today's.
+	const now = periodsOf(Date.now());
 	for (const [period, rides] of [
-		['Week 51(, 2026)?', 2],
-		['Week 49(, 2026)?', 1],
-		['December( 2026)?', 2],
-		['November( 2026)?', 1]
-	])
-		await expect(page.getByRole('row', { name: new RegExp(`^${period} ${rides} \\d+\\.\\d km \\d+:\\d\\d:\\d\\d$`) })).toBeVisible();
+		['2026-W51', 2],
+		['2026-W49', 1],
+		['2026-12', 2],
+		['2026-11', 1]
+	] as const)
+		await expect(page.getByRole('row', { name: new RegExp(`^${periodLabel(period, now)} ${rides} \\d+\\.\\d km \\d+:\\d\\d:\\d\\d$`) })).toBeVisible();
 	await expect(main(page).getByText('Weeks and months in UTC').filter({ visible: true })).toHaveCount(2);
 	// Nothing waits on this phone: no line about it.
 	await expect(main(page).getByRole('link', { name: /only on this phone/ })).toHaveCount(0);
@@ -146,10 +148,11 @@ test('a ride has the rider\'s own time zone, and UTC only without JavaScript; th
 	const plain = await noScript.newPage();
 	await signIn(plain, rider);
 	await plain.goto('/history');
-	// The server's clock is the real one: a day of an earlier year has no time.
-	await expect(main(plain).getByRole('link', { name: /^November spin 30 Nov(, 09:00| 2026) UTC · / })).toBeVisible();
+	// The server's clock is the real one.
+	const started = when(Date.parse('2026-11-30T09:00:00Z'), Date.now(), 'UTC');
+	await expect(main(plain).getByRole('link', { name: new RegExp(`^November spin ${started} · `) })).toBeVisible();
 	await plain.goto(`/history/${oldId}`);
-	await expect(main(plain).getByText(/^Static ride, 30 Nov(, 09:00| 2026) UTC$/)).toBeVisible();
+	await expect(main(plain).getByText(`Static ride, ${started}`, { exact: true })).toBeVisible();
 	await signOut(plain.request);
 	await noScript.close();
 });
@@ -293,7 +296,8 @@ test('rename, with JavaScript', async ({ page }) => {
 	await expect(sheet).toHaveCount(0);
 	// On this phone takes the name over, and leads to the ride.
 	await page.goto('/rides');
-	const listed = main(page).getByRole('link', { name: /^Renamed with script, 10 Dec(, \d\d:\d\d| 2026)/ });
+	const started = when(Date.parse('2026-12-10T09:00:00Z'), await page.evaluate(() => Date.now()));
+	const listed = main(page).getByRole('link', { name: new RegExp(`^Renamed with script, ${started}`) });
 	await expect(listed).toHaveAttribute('href', `/history/${id}`);
 	await listed.click();
 	await expect(heading(page, 'Renamed with script')).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, leftLongAgo, makeRider, newRider, onDevice, seconds, status, workerActive } from './ride';
+import { fakeSensors, leftLongAgo, makeRider, newRider, onDevice, seconds, status, workerActive, yesterdayAt } from './ride';
 
 // Leaving the page during a ride stops its recording: the browser asks first, and a ride gone on with says what it misses.
 test.describe.configure({ mode: 'serial' });
@@ -75,7 +75,7 @@ test('a reload asks while a ride is recording or paused, on every page, and not 
 
 test('a ride gone on with says when nothing was recorded', async ({ page, context }) => {
 	await fakeSensors(context, { wheelRevsPerS: 4 });
-	await page.clock.install({ time: new Date(2026, 11, 22, 10, 0, 30) });
+	await page.clock.install({ time: yesterdayAt(10, 0, 30) });
 	await openRide(page);
 	await button(page, 'Start').click();
 	await seconds(page, 100);

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { origin, ownAddress, person, signIn } from './env';
-import { fakeSensors, holdAnswer, leftLongAgo, makeRider, newRider, onDevice, seconds, signOut, status, workerActive } from './ride';
+import { fakeSensors, holdAnswer, leftLongAgo, makeRider, newRider, onDevice, seconds, signOut, status, workerActive, yesterdayAt } from './ride';
 
 // A ride on a phone, upright and turned: one line, the tiles, and Pause and Finish, which are always in view. What the
 // shell had is in Menu, and the ride goes on behind every page and every error.
@@ -122,7 +122,7 @@ const textSize = (page: Page, percent: number) => page.evaluate((p) => void (doc
 
 test('text at 200 %: Pause, Finish and Menu are free and in view, and the figures keep their place', async ({ page, context }) => {
 	test.setTimeout(90_000);
-	await page.clock.install({ time: new Date(2026, 11, 22, 10, 41, 40) });
+	await page.clock.install({ time: yesterdayAt(10, 41, 40) });
 	await ride(page, context, 'Route');
 	await seconds(page, 5);
 	const look = async (state: string, first: string) => {

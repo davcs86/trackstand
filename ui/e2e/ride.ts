@@ -9,6 +9,14 @@ export type Rider = { username: string; password: string };
 export const newRider = (): Rider => ({ username: `e2e-${randomBytes(4).toString('hex')}`, password: randomBytes(16).toString('hex') });
 const id = () => randomBytes(16).toString('base64url');
 
+/** A fixed time of day for a page's clock. Yesterday's: the server refuses what a page queued more than 89 days ago. */
+export function yesterdayAt(hours: number, minutes: number, seconds: number): Date {
+	const day = new Date();
+	day.setDate(day.getDate() - 1);
+	day.setHours(hours, minutes, seconds, 0);
+	return day;
+}
+
 /** Opens a form page and waits for the app to hydrate: a fill made earlier is overwritten by the loaded value. */
 export async function openForm(page: Page, path: string) {
 	await page.goto(path);

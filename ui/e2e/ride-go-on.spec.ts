@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishRide, hearSpeech, leftLongAgo, makeRider, newRider, onDevice, said, seconds, status, workerActive } from './ride';
+import { fakeSensors, finishRide, hearSpeech, leftLongAgo, makeRider, newRider, onDevice, said, seconds, status, workerActive, yesterdayAt } from './ride';
 
 // A page load ends the page that records a ride (design § 3 "Crash, reload, dead battery"): the ride goes on by itself
 // while its last second is under five minutes old, in one tab only, and says so. Otherwise the ride screen asks.
@@ -45,7 +45,7 @@ async function goesOn(page: Page, before: number) {
 
 test('a reload on the ride screen: the ride goes on without a tap, with its figures, and says so', async ({ page, context }) => {
 	await hearSpeech(context);
-	await page.clock.install({ time: new Date(2026, 11, 22, 10, 0, 30) });
+	await page.clock.install({ time: yesterdayAt(10, 0, 30) });
 	await ride(page, context);
 	await seconds(page, 60);
 	const before = (await samplesOf(page)).length;
