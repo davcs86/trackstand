@@ -293,6 +293,8 @@ test('30 s without a snapshot, the viewer says since when there has been no sign
 	// The viewer's clock runs 2 minutes fast: ages are measured on the server's clock, so it fakes no "No signal".
 	await watch.clock.install({ time: Date.now() + 120_000 });
 	await watch.goto(`/share?t=${token}`);
+	// Hydrated, so the 5 s refresh runs on this clock.
+	await watch.waitForLoadState('networkidle');
 	await expect(watch.getByText(/^Updated (just now|1\d seconds ago)$/)).toBeVisible();
 	// Without location there is no track and no map.
 	await expect(watch.getByRole('heading', { name: 'Track' })).toHaveCount(0);
@@ -432,6 +434,7 @@ test("a viewer who loses the connection is told so, not that the rider went quie
 	const watch = await viewer.newPage();
 	await watch.clock.install();
 	await watch.goto(`/share?t=${token}`);
+	await watch.waitForLoadState('networkidle');
 	await expect(watch.getByText(UPDATED)).toBeVisible();
 	const quiet = watch.getByText(/^No signal from the rider/);
 	const offline = watch.getByText(/^You are offline\. These figures are from \d\d:\d\d\.$/);
