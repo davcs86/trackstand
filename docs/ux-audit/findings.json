@@ -1888,7 +1888,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built (owner, 2026-12-24). One function writes every date, shorter the nearer it is: \"09:37\", \"Yesterday 09:37\", \"22 Dec, 09:37\"; of an earlier year \"31 Dec 2026, 09:37\" at most 30 days back and \"22 Nov 2026\" beyond (owner, 2026-12-25). History draws a ride’s date again in the browser, in the rider’s own time zone; without JavaScript it stays in UTC and says so. Weeks and months are counted in UTC, and the page says that at the totals."
+   "resolution": "Built (owner, 2026-12-24). One function writes every date, shorter the nearer it is: \"09:37\", \"Yesterday 09:37\", \"22 Dec, 09:37\"; of an earlier year \"31 Dec 2026, 09:37\" at most 30 days back and \"22 Nov 2026\" beyond (owner, 2026-12-25). History draws a ride’s date again in the browser, in the rider’s own time zone; without JavaScript it stays in UTC, and one line on the page says so. Weeks and months are counted in UTC, and the page says that at the totals."
   },
   {
    "id": "TS-19",
@@ -4131,7 +4131,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as written. With JavaScript the times are in the follower’s own zone, as before."
+   "resolution": "Built. The page says it once and not at each time, as the kit’s rule on dates wants (owner, 2026-12-24): \"Times are in UTC\", and only where it shows a time. With JavaScript the times are in the follower’s own zone, as before."
   },
   {
    "id": "TS-115",
@@ -4332,7 +4332,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as written."
+   "resolution": "Built otherwise: no time has UTC after it any more. One line on the page says \"Times are in UTC\", as the kit’s rule on dates wants (owner, 2026-12-24)."
   },
   {
    "id": "TS-126",

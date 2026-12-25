@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
-	import { Alert, AlertDialog, Button, Card, FormActions, once, Page, PageHeader, readerZone, saveFailure, stillAt, toast, when } from '@hom3lab/tenant-kit-ui';
+	import { Alert, AlertDialog, Button, Card, FormActions, once, Page, PageHeader, readerZone, saveFailure, stillAt, toast, when, zoneLine } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../../lib/app.js';
 	import Chart from '../../../../lib/components/Chart.svelte';
 	import TrackMap from '../../../../lib/components/TrackMap.svelte';
@@ -10,7 +10,6 @@
 	import RideFigures from '../../../../lib/ride/RideFigures.svelte';
 	import SaveProblem from '../../../../lib/ride/SaveProblem.svelte';
 	import type { Told } from '../../../../lib/ride/told.js';
-	import { orUtc } from '../../../../lib/ride/when.js';
 
 	let { data, form } = $props();
 
@@ -19,9 +18,10 @@
 	const confirming = $derived(form?.action === 'delete' && form.confirm === true);
 	let asking = $state(false);
 	let failure = $state.raw<Told>();
-	// The server does not know the rider's time zone: it draws UTC and says so, the page then the rider's own.
+	// The server does not know the rider's time zone: it draws UTC, and one line says so without JavaScript; the
+	// page then draws the rider's own.
 	const zone = readerZone();
-	const started = $derived(`${kindWord(data.kind)}, ${orUtc(when(data.startedAt, Date.now(), zone.current ?? 'UTC'), zone.current)}`);
+	const started = $derived(`${kindWord(data.kind)}, ${when(data.startedAt, Date.now(), zone.current ?? 'UTC')}`);
 	const name = $derived(data.name || started);
 
 	const submitDelete = once(() => {
@@ -102,6 +102,7 @@
 	</PageHeader>
 
 	<Page.Main>
+		<noscript><p class="text-(length:--font-size-secondary) text-muted-foreground">{zoneLine('UTC', zone.current)}</p></noscript>
 		{#if data.recording || !data.summary}
 			<Alert.Root>
 				<Alert.Description>This ride is not finished, or its last part has not been uploaded yet.</Alert.Description>

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { periodLabel, periodsOf } from '../src/lib/ride/history';
-import { deviceZone, orUtc } from '../src/lib/ride/when';
+import { deviceZone } from '../src/lib/ride/when';
 import { origin, ownAddress, signIn } from './env';
 import { when } from './kit-dates';
 import { fakeSensors, finishedRides, holdAnswer, makeRider, newRider, onDevice, openForm, seedRide, seconds, signOut, status, workerActive, type SeedSample, finishRide } from './ride';
@@ -123,9 +123,10 @@ test('on a phone the newest totals stand above the list, the tables behind "All 
 	}
 });
 
-test('a ride has the rider\'s own time zone, and UTC only without JavaScript; the totals stay in UTC and say so', async ({ browser }) => {
+test('a ride has the rider\'s own time zone; without JavaScript one line says that it is UTC; the totals stay in UTC and say so', async ({ browser }) => {
 	const own = { baseURL: origin, extraHTTPHeaders: ownAddress('history'), timezoneId: 'America/New_York' };
 	const inUtc = (page: Page) => main(page).getByText('Weeks and months in UTC', { exact: true }).filter({ visible: true });
+	const zoneLine = (page: Page) => page.getByText(/^Times are in/);
 	const context = await browser.newContext(own);
 	const page = await context.newPage();
 	await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ status: 404 }));
@@ -137,11 +138,13 @@ test('a ride has the rider\'s own time zone, and UTC only without JavaScript; th
 	await expect(main(page).getByRole('link', { name: /^Morning loop Yesterday 05:00 · / })).toBeVisible();
 	await expect(main(page).getByRole('link', { name: /^November spin 30 Nov, 04:00 · / })).toBeVisible();
 	await expect(inUtc(page)).toHaveCount(2);
+	await expect(zoneLine(page)).toHaveCount(0);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(inUtc(page)).toHaveCount(1);
 	expect((await inUtc(page).boundingBox())!.y).toBeLessThan((await heading(page, 'Rides', 2).boundingBox())!.y);
 	await page.goto(`/history/${staticId}`);
 	await expect(main(page).getByText('Static ride, 13:00', { exact: true })).toBeVisible();
+	await expect(zoneLine(page)).toHaveCount(0);
 	await signOut(page.request);
 	await context.close();
 
@@ -150,10 +153,14 @@ test('a ride has the rider\'s own time zone, and UTC only without JavaScript; th
 	await signIn(plain, rider);
 	await plain.goto('/history');
 	// The server's clock is the real one.
-	const started = orUtc(when(Date.parse('2026-11-30T09:00:00Z'), Date.now(), 'UTC'), undefined);
+	const started = when(Date.parse('2026-11-30T09:00:00Z'), Date.now(), 'UTC');
 	await expect(main(plain).getByRole('link', { name: new RegExp(`^November spin ${started} · `) })).toBeVisible();
+	await expect(zoneLine(plain)).toHaveText(['Times are in UTC']);
+	await expect(zoneLine(plain)).toBeVisible();
 	await plain.goto(`/history/${oldId}`);
 	await expect(main(plain).getByText(`Static ride, ${started}`, { exact: true })).toBeVisible();
+	await expect(zoneLine(plain)).toHaveText(['Times are in UTC']);
+	await expect(zoneLine(plain)).toBeVisible();
 	await signOut(plain.request);
 	await noScript.close();
 });

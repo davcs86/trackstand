@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { untrack } from 'svelte';
-	import { Alert, Card, PageHeader } from '@hom3lab/tenant-kit-ui';
+	import { Alert, Card, clock, PageHeader, readerZone, zoneLine } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../lib/app.js';
 	import TrackMap from '../../lib/components/TrackMap.svelte';
 	import { kindWord } from '../../lib/ride/history.js';
@@ -13,7 +13,7 @@
 	// without it. A refresh that fails keeps what is shown and the next one tries again; only a link that has ended
 	// (404) turns the page into the 404 page. Ages are measured on the server's clock (an offset taken at each read), and
 	// "No signal" only from an answer, so neither a viewer's wrong clock nor their lost connection can fake it. The
-	// server renders times in UTC, and they say so; with the script, the viewer's.
+	// server renders times in UTC, and one line says so without the script; with it they are in the viewer's zone.
 	let { data } = $props();
 
 	const REFETCH_MS = 5_000;
@@ -25,7 +25,7 @@
 	// Server time minus the viewer's clock; 0 until the script runs, so the first render matches the server's.
 	let skew = $state(0);
 	let now = $state(untrack(() => data.renderedAt));
-	let timeZone = $state<string | undefined>('UTC');
+	const zone = readerZone();
 	let offline = $state(false);
 	let failed = $state(0);
 
@@ -59,7 +59,6 @@
 
 	$effect(() => {
 		now = Date.now();
-		timeZone = undefined;
 		offline = navigator.onLine === false;
 		const tick = setInterval(() => (now = Date.now()), 1000);
 		const refetch = setInterval(() => void refresh(), REFETCH_MS);
@@ -73,9 +72,7 @@
 	const age = $derived(view.snapshotAt === undefined ? undefined : Math.max(0, now + skew - view.snapshotAt));
 	const silent = $derived(view.snapshotAt !== undefined && view.renderedAt - view.snapshotAt > NO_SIGNAL_MS);
 	const paused = $derived(view.finished ? undefined : view.pausedSince);
-	const hhmm = (ms: number) =>
-		new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(ms) +
-		(timeZone ? ` ${timeZone}` : '');
+	const hhmm = (ms: number) => clock(ms, zone.current ?? 'UTC');
 
 	const from = $derived(view.snapshotAt === undefined ? '' : `These figures are from ${hhmm(view.snapshotAt)}.`);
 	// One notice: what the viewer's own connection does comes before what the rider's did.
@@ -89,6 +86,8 @@
 		return undefined;
 	});
 	const finishedAt = $derived(view.finishedAt === undefined ? '' : ` ${hhmm(view.finishedAt)}`);
+	// Of a finished ride the header has the time, of any other the notice.
+	const timed = $derived(view.finished ? finishedAt !== '' : notice !== undefined);
 
 	const figures = $derived.by(() => {
 		if (!s) return [];
@@ -125,6 +124,9 @@
 		<Alert.Root>
 			<Alert.Description>{notice}</Alert.Description>
 		</Alert.Root>
+	{/if}
+	{#if timed}
+		<noscript><p class="text-(length:--font-size-secondary) text-muted-foreground">{zoneLine('UTC', zone.current)}</p></noscript>
 	{/if}
 
 	<Card.Root tier="summary">

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { periodLabel, periodsOf } from '../src/lib/ride/history';
-import { deviceZone, orUtc, updatedAgo } from '../src/lib/ride/when';
+import { deviceZone, updatedAgo } from '../src/lib/ride/when';
 import { clock, when } from './kit-dates';
 
 // How the app writes an instant and an age, without a browser page.
@@ -38,15 +38,6 @@ test('the day and the clock are those of the zone it is asked for', () => {
 	expect(at('2027-01-01T03:00:00Z', '2027-01-30T12:00:00Z', 'UTC')).toBe('1 Jan, 03:00');
 	expect(at('2027-01-01T03:00:00Z', '2027-01-31T04:59:00Z', 'America/New_York')).toBe('31 Dec 2026, 22:00');
 	expect(at('2027-01-01T03:00:00Z', '2027-01-31T05:00:00Z', 'America/New_York')).toBe('31 Dec 2026');
-});
-
-test('without the device’s zone a time says that it is UTC, and a day without a time does not', () => {
-	const at = (iso: string, zone?: string) => orUtc(when(Date.parse(iso), Date.parse('2026-12-24T12:00:00Z'), zone ?? 'UTC'), zone);
-	expect(at('2026-12-24T07:05:00Z')).toBe('07:05 UTC');
-	expect(at('2026-12-23T07:05:00Z')).toBe('Yesterday 07:05 UTC');
-	expect(at('2026-12-02T07:05:00Z')).toBe('2 Dec, 07:05 UTC');
-	expect(at('2025-11-22T07:05:00Z')).toBe('22 Nov 2025');
-	expect(at('2026-12-24T07:05:00Z', 'America/New_York')).toBe('02:05');
 });
 
 test('the totals\' periods are ISO weeks and months in UTC, with a year only when it is another', () => {

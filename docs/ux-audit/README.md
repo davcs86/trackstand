@@ -755,7 +755,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** The rider was on the bike at 8:08. UTC is right for a server and wrong for a memory. DESIGN 1.5: dates have one definition.
 - **Fix:** One function for dates and times, "22 Dec 2026, 08:08", without seconds, used by the ride, phone, history and share pages. The server does not know the time zone, so History draws its dates again in the browser, as the share page does; without JavaScript they stay in UTC and say so. The totals stay in UTC weeks and months, so a ride near midnight can count in the week beside the one its date shows; the table says "Weeks and months in UTC". The name is stored with the ride on the phone and used in the title. Owner question: may History show dates in the rider’s own time zone while its totals stay in UTC?
 - **Code:** ui/src/lib/ride/history.ts:1, :10 (whenUtc); ui/src/routes/(offline)/rides/+page.svelte:166, :244; ride/+page.svelte:213
-- **Resolution:** Built (owner, 2026-12-24). One function writes every date, shorter the nearer it is: "09:37", "Yesterday 09:37", "22 Dec, 09:37"; of an earlier year "31 Dec 2026, 09:37" at most 30 days back and "22 Nov 2026" beyond (owner, 2026-12-25). History draws a ride’s date again in the browser, in the rider’s own time zone; without JavaScript it stays in UTC and says so. Weeks and months are counted in UTC, and the page says that at the totals.
+- **Resolution:** Built (owner, 2026-12-24). One function writes every date, shorter the nearer it is: "09:37", "Yesterday 09:37", "22 Dec, 09:37"; of an earlier year "31 Dec 2026, 09:37" at most 30 days back and "22 Nov 2026" beyond (owner, 2026-12-25). History draws a ride’s date again in the browser, in the rider’s own time zone; without JavaScript it stays in UTC, and one line on the page says so. Weeks and months are counted in UTC, and the page says that at the totals.
 - **Screens:** [On this phone](screens/rides/README.md), [On this phone, a ride the server refused](screens/rides-refused/README.md), [On this phone, a ride the server keeps failing on](screens/rides-err-stuck/README.md), [On this phone, a refused ride still being recorded](screens/rides-err-open/README.md), [Ride, one left unfinished](screens/ride-recovered/README.md), [History](screens/history/README.md), [History, older rides](screens/history-older/README.md), [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: on a trainer](screens/ride-detail-static/README.md)
 
 ### TS-19
@@ -1428,7 +1428,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** A follower takes figures from minutes ago for the present ones, or reads a time that is hours off.
 - **Fix:** The title is "Last figures" whenever the figures are not from now. A time that the server writes says UTC.
 - **Code:** ui/src/routes/share/+page.svelte
-- **Resolution:** Built as written. With JavaScript the times are in the follower’s own zone, as before.
+- **Resolution:** Built. The page says it once and not at each time, as the kit’s rule on dates wants (owner, 2026-12-24): "Times are in UTC", and only where it shows a time. With JavaScript the times are in the follower’s own zone, as before.
 - **Screens:** [A shared ride, no signal from the rider](screens/share-silent/README.md)
 
 ### TS-120
@@ -1676,7 +1676,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** UTC says something about a clock, and there is none.
 - **Fix:** Only a time says that it is UTC.
 - **Code:** ui/src/lib/ride/when.ts
-- **Resolution:** Built as written.
+- **Resolution:** Built otherwise: no time has UTC after it any more. One line on the page says "Times are in UTC", as the kit’s rule on dates wants (owner, 2026-12-24).
 - **Screens:** [History](screens/history/README.md), [History, older rides](screens/history-older/README.md), [A ride: route, map and charts](screens/ride-detail/README.md)
 
 ### TS-133

@@ -1,10 +1,7 @@
-// What the kit's date functions leave to this app: the zone of the device, the word UTC, and an age.
+// What the kit's date functions leave to this app: the zone of the device, and an age.
 
 /** The zone of the device that draws the page. */
 export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-/** Words of the kit's `when` on a page the server draws: without the reader's zone they are in UTC, and a time says so. */
-export const orUtc = (words: string, zone: string | undefined) => (zone === undefined && words.includes(':') ? `${words} UTC` : words);
 
 /** How old figures are, for a line of its own: "Updated just now", "Updated 40 seconds ago", then minutes. */
 export function updatedAgo(ageMs: number): string {

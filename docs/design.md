@@ -171,9 +171,9 @@ ride, its chunks and its shares, after the design system's confirmation pattern)
 Every page writes a moment the same way (owner, 2026-12-24): "09:37" today, "Yesterday 09:37", "22 Dec, 09:37" this
 year. One of an earlier year keeps its clock while its day lies at most 30 days back, "31 Dec 2026, 09:37", and is
 "22 Nov 2026" beyond (owner, 2026-12-25). The days are those of the calendar in the zone the page uses. A ride has
-the rider's own time zone here too; the server does not know it, so without JavaScript the page shows UTC and says so
-after each clock. Weeks and months are counted in UTC, and the totals say so (owner, 2026-12-24): a ride near midnight
-can count in the period beside the one its date shows.
+the rider's own time zone here too; the server does not know it, so without JavaScript the page shows UTC and one line
+says so, "Times are in UTC" (owner, 2026-12-24). Weeks and months are counted in UTC, and the totals say so (owner,
+2026-12-24): a ride near midnight can count in the period beside the one its date shows.
 
 `FinishRide` computes the summary on the server from the chunks and stores it: distance, elapsed and moving time,
 average and maximum of speed, heart rate, cadence and power, ascent, time in each zone, energy (kJ, with power). The
@@ -261,12 +261,12 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
 - **Viewer.** `/share`, one of the tenant's `ui.public_paths` (kit § 9), server-rendered through the anonymous client
   and the public RPC `GetSharedRide`: the figures, the track when shared with location, "updated N seconds ago", and "No
   signal from the rider since HH:MM" above "Last figures" after 30 s without a snapshot. Without JavaScript the times
-  are UTC and say so. When the rider stands still, by hand or by the automatic pause, people with the link see it
-  (owner, 2026-12-24): "Paused since HH:MM" above "Last figures", and after 30 s without a snapshot "Paused since HH:MM.
-  Last heard from at HH:MM." in place of "No signal". It refreshes every 5 s by a small script, and every 15 s by a
-  `<meta>` refresh without JavaScript. Polling, not a held connection: cheaper for the server and indifferent to mobile
-  networks. The server caches a ride's downsampled track until its next chunk, a new position, its finish, or a change
-  of the two distances.
+  are in UTC, and one line says so where there is one (owner, 2026-12-24). When the rider stands still, by hand or by
+  the automatic pause, people with the link see it (owner, 2026-12-24): "Paused since HH:MM" above "Last figures", and
+  after 30 s without a snapshot "Paused since HH:MM. Last heard from at HH:MM." in place of "No signal". It refreshes
+  every 5 s by a small script, and every 15 s by a `<meta>` refresh without JavaScript. Polling, not a held connection:
+  cheaper for the server and indifferent to mobile networks. The server caches a ride's downsampled track until its next
+  chunk, a new position, its finish, or a change of the two distances.
 - **Privacy.** A link shows one ride and nothing else of the rider but their username (the kit has no display name).
   Without location it draws no track and no map. With location the viewer gets the track on a map (§ 7), with both ends
   hidden (decided by the owner, 2026-12-16). The hidden parts never leave the server: the page receives only the visible

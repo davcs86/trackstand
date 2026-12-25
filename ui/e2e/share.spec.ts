@@ -417,6 +417,7 @@ test('a paused ride reads as paused, silent or not, and not as a rider without a
 	const paused = hhmm(publishedAt - 50_000);
 	const before = hhmm(publishedAt - 55_000);
 	await expect(notice).toHaveText(new RegExp(`^Paused since (${paused}|${before})$`));
+	await expect(watch.getByText(/^Times are in/)).toHaveCount(0);
 	await expect(watch.getByRole('heading', { level: 2, name: 'Last figures', exact: true })).toBeVisible();
 	await expect(watch.getByRole('heading', { name: 'Now', exact: true })).toHaveCount(0);
 	await expect(watch.getByText('2.00 km', { exact: true })).toBeVisible();
@@ -437,18 +438,28 @@ test('a paused ride reads as paused, silent or not, and not as a rider without a
 	await viewer.close();
 });
 
-test('without JavaScript the times of the page say that they are UTC', async ({ browser, page }) => {
+test('without JavaScript one line says that the times of the page are in UTC, and only where there is one', async ({ browser, page }) => {
 	await signIn(page, rider);
 	const { token, rideId } = await sharedRouteRide(page.request, false);
+	const viewer = await viewerContext(browser, { javaScriptEnabled: false });
+	const watch = await viewer.newPage();
+	const zoneLine = watch.getByText(/^Times are in/);
+	await watch.goto(`/share?t=${token}`);
+	await expect(watch.getByText(UPDATED)).toBeVisible();
+	await expect(zoneLine).toHaveCount(0);
 	const res = await page.request.post('/api/live', {
 		headers: { origin },
 		data: { ride_id: rideId, snapshot: { ride_time_s: 70, distance_m: 2000, t_ms: 70_000, state: 'SNAPSHOT_STATE_PAUSED' } }
 	});
 	expect(res.status()).toBe(204);
-	const viewer = await viewerContext(browser, { javaScriptEnabled: false });
-	const watch = await viewer.newPage();
 	await watch.goto(`/share?t=${token}`);
-	await expect(watch.getByRole('status')).toHaveText(/^Paused since \d\d:\d\d UTC$/);
+	await expect(watch.getByRole('status')).toHaveText(/^Paused since \d\d:\d\d$/);
+	await expect(zoneLine).toHaveText(['Times are in UTC']);
+	await expect(zoneLine).toBeVisible();
+	expect((await page.request.post('/api/live/end', { headers: { origin }, data: { ride_id: rideId } })).status()).toBe(204);
+	await watch.goto(`/share?t=${token}`);
+	await expect(watch.getByText(/^Route ride, finished \d\d:\d\d$/)).toBeVisible();
+	await expect(zoneLine).toHaveText(['Times are in UTC']);
 	await viewer.close();
 	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
 });
