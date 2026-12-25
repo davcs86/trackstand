@@ -795,7 +795,10 @@ test('a clock that was set back neither shortens the ride time nor makes it nega
 	await loaded.rec.resume();
 	await loaded.clock.advance(180_000);
 	expect(time()).toBe(36_000);
-	expect((await store.list<SampleRow>('samples')).every((s) => (s.sample as { tMs?: number }).tMs! >= 0)).toBe(true);
+	// The server takes a position whose time is lower than a chunk's for the older one.
+	const times = (await store.list<SampleRow>('samples')).map((s) => (s.sample as { tMs: number }).tMs);
+	expect(times).toEqual(times.toSorted((a, b) => a - b));
+	expect(times[0]).toBeGreaterThanOrEqual(0);
 });
 
 test('the phone keeps whether a pause is the recorder’s own: a tap makes it the rider’s, and Resume ends both', async () => {

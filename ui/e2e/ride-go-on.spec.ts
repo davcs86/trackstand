@@ -129,15 +129,13 @@ test('a last second of five minutes or more, or a pause by hand: the ride screen
 	await expect(button(page, 'Start a new ride')).toBeVisible();
 });
 
-test('a last second ahead of the clock, which was set back: the ride screen asks, and the ride time is not negative', async ({ page, context }) => {
+test('a clock set back by less than five minutes: the ride goes on, and its time is not negative; by more, the ride screen asks', async ({ page, context }) => {
 	await page.clock.install({ time: yesterdayAt(10, 0, 30) });
 	await ride(page, context);
 	await seconds(page, 20);
 	await moveRide(page, 180_000);
 	await page.reload();
-	await expect(page.getByText(ASKS)).toBeVisible();
-	await expect(told(page)).toHaveCount(0);
-	await button(page, 'Resume').click();
+	await expect(told(page)).toBeVisible();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await expect(page.getByText(/^Not recorded from/)).toHaveCount(0);
 	const live = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/live');
@@ -148,7 +146,12 @@ test('a last second ahead of the clock, which was set back: the ride screen asks
 	const { snapshot } = (await live).postDataJSON() as { snapshot: { ride_time_s: number; t_ms: number } };
 	expect(snapshot.ride_time_s).toBeGreaterThanOrEqual(20);
 	expect(snapshot.ride_time_s).toBe(Math.floor(snapshot.t_ms / 1000));
-	await finishRide(page);
+	await moveRide(page, 180_000);
+	await page.reload();
+	await expect(page.getByText(ASKS)).toBeVisible();
+	await expect(told(page)).toHaveCount(0);
+	await button(page, 'Finish it now').click();
+	await expect(button(page, 'Start a new ride')).toBeVisible();
 });
 
 test('an automatic pause goes on after a page load', async ({ page, context }) => {

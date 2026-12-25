@@ -4,7 +4,7 @@ import { toast } from '@hom3lab/tenant-kit-ui';
 import type { Offline } from '../offline/client';
 import { lastSecond, openRide } from './chunks';
 
-/** A ride whose last second is this old or older asks, on the ride screen; so does one from ahead of the phone's clock. */
+/** A ride whose last second is this far from now or farther, either way, asks on the ride screen: clocks are set back. */
 const FRESH_MS = 5 * 60_000;
 
 async function take(o: Offline): Promise<void> {
@@ -12,8 +12,7 @@ async function take(o: Offline): Promise<void> {
 	const row = await openRide(o.store);
 	// A pause the rider made is the rider's to end.
 	if (!row || (row.state === 'paused' && !row.autoPaused)) return;
-	const age = Date.now() - (await lastSecond(o.store, row));
-	if (age < 0 || age >= FRESH_MS) return;
+	if (Math.abs(Date.now() - (await lastSecond(o.store, row))) >= FRESH_MS) return;
 	const [{ rideSession }, { keptProfile }] = await Promise.all([import('./session'), import('./profile-sync')]);
 	const s = rideSession(o);
 	s.profile ??= (await keptProfile(o.store))?.profile;

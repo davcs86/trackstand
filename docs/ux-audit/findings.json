@@ -4230,10 +4230,10 @@
    "severity": "minor",
    "category": "state",
    "owner": "tenant",
-   "title": "A clock that was set back takes a ride up without asking, with a negative ride time",
-   "evidence": "Missed by the audit, found in a review. When the clock of the phone goes back by a few minutes, a page load goes on with the ride although its last second is still to come. The ride time was then up to five minutes less than nothing.",
-   "why": "The rider reads a time that cannot be, and nobody asked whether the ride goes on.",
-   "fix": "A ride goes on by itself only if its last second lies between five minutes ago and now. The ride time never falls below that of the last second recorded.",
+   "title": "A clock that was set back takes a ride up with a negative ride time",
+   "evidence": "Missed by the audit, found in a review. When the clock of the phone goes back by a few minutes, a page load goes on with the ride, whose last second is still to come. The ride time was then up to five minutes less than nothing.",
+   "why": "The rider reads a time that cannot be.",
+   "fix": "The ride time never falls below that of the last second recorded. A ride goes on by itself while its last second lies less than five minutes from now, in either direction.",
    "code": "ui/src/lib/ride/go-on.ts; ui/src/lib/ride/recorder.ts",
    "where": {
     "ride-recovered": "all",
@@ -4241,7 +4241,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as written. The ride screen asks, as it does for an older ride."
+   "resolution": "Built as written. A first repair asked after any clock that was set back, even by a few seconds; that is gone."
   },
   {
    "id": "TS-121",

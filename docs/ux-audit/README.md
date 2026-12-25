@@ -1433,13 +1433,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-120
 
-**A clock that was set back takes a ride up without asking, with a negative ride time** · state · this repository · **fixed**
+**A clock that was set back takes a ride up with a negative ride time** · state · this repository · **fixed**
 
-- **Seen:** Missed by the audit, found in a review. When the clock of the phone goes back by a few minutes, a page load goes on with the ride although its last second is still to come. The ride time was then up to five minutes less than nothing.
-- **Why it matters:** The rider reads a time that cannot be, and nobody asked whether the ride goes on.
-- **Fix:** A ride goes on by itself only if its last second lies between five minutes ago and now. The ride time never falls below that of the last second recorded.
+- **Seen:** Missed by the audit, found in a review. When the clock of the phone goes back by a few minutes, a page load goes on with the ride, whose last second is still to come. The ride time was then up to five minutes less than nothing.
+- **Why it matters:** The rider reads a time that cannot be.
+- **Fix:** The ride time never falls below that of the last second recorded. A ride goes on by itself while its last second lies less than five minutes from now, in either direction.
 - **Code:** ui/src/lib/ride/go-on.ts; ui/src/lib/ride/recorder.ts
-- **Resolution:** Built as written. The ride screen asks, as it does for an older ride.
+- **Resolution:** Built as written. A first repair asked after any clock that was set back, even by a few seconds; that is gone.
 - **Screens:** [Ride, one left unfinished](screens/ride-recovered/README.md), [Ride: goes on by itself after a page load](screens/ride-went-on/README.md)
 
 ### TS-122
