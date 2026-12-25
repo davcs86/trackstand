@@ -26,7 +26,7 @@ message Snapshot {
   optional uint32 cadence = 5;
   optional uint32 power = 6;
   // The current position, as the phone publishes it. GetSharedRide never returns it: with location, the viewer's
-  // marker is the track's last visible point, which trails the rider by the end distance.
+  // marker is the track's last visible point, which trails the rider by the end distance or more.
   optional double lat = 7 [(buf.validate.field).double = {
     finite: true
     gte: -90

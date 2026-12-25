@@ -85,7 +85,7 @@ type Snapshot struct {
 	Cadence *uint32  `protobuf:"varint,5,opt,name=cadence,proto3,oneof" json:"cadence,omitempty"`
 	Power   *uint32  `protobuf:"varint,6,opt,name=power,proto3,oneof" json:"power,omitempty"`
 	// The current position, as the phone publishes it. GetSharedRide never returns it: with location, the viewer's
-	// marker is the track's last visible point, which trails the rider by the end distance.
+	// marker is the track's last visible point, which trails the rider by the end distance or more.
 	Lat *float64 `protobuf:"fixed64,7,opt,name=lat,proto3,oneof" json:"lat,omitempty"`
 	Lon *float64 `protobuf:"fixed64,8,opt,name=lon,proto3,oneof" json:"lon,omitempty"`
 	// Milliseconds since the ride's start of the sample the snapshot was taken from, as Sample.t_ms. The position is
