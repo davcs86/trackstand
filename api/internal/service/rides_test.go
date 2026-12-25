@@ -732,3 +732,51 @@ func TestGetRideTrackLeavesOutRoughFixes(t *testing.T) {
 		t.Fatalf("%d chart points, want all 4", len(res.Msg.GetChart()))
 	}
 }
+
+// A stretch that was not recorded is marked on the fix after it, however thin the track; a pause on the spot is none.
+func TestGetRideTrackMarksAStretchNotRecorded(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-2*time.Hour))
+	if _, err := e.client.CreateRide(context.Background(), keyed(token, newID(t), r)); err != nil {
+		t.Fatal(err)
+	}
+	const n = 3000
+	all := samples(0, n)
+	for i, s := range all {
+		s.Lat, s.Lon = proto.Float64(51+float64(i)*1e-5), proto.Float64(0)
+		if i >= 1501 {
+			*s.Lat += 0.02 // 2.2 km on
+		}
+	}
+	all[700].Gap = true // 1.1 m from the fix before it
+	all[1500].Gap = true
+	all[1500].Lat, all[1500].Lon = nil, nil // the first fix after the gap comes a second later
+	for seq := 0; seq*60 < n; seq++ {
+		_, err := e.client.AppendRideChunk(context.Background(), keyed(token, newID(t),
+			&apiv1.AppendRideChunkRequest{RideId: r.GetId(), Seq: uint32(seq), Samples: all[seq*60 : seq*60+60]}))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	res, err := e.client.GetRide(context.Background(), as(token, &apiv1.GetRideRequest{RideId: r.GetId()}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pts := res.Msg.GetTrack()
+	var marked []int
+	for i, p := range pts {
+		if p.GetBreakBefore() {
+			t.Errorf("point %d has break_before, which is for hidden points", i)
+		}
+		if p.GetUnrecordedBefore() {
+			marked = append(marked, i)
+		}
+	}
+	if len(marked) != 1 || marked[0] == 0 {
+		t.Fatalf("marked points %v, want one", marked)
+	}
+	if before, after := pts[marked[0]-1].GetLat(), pts[marked[0]].GetLat(); before != all[1499].GetLat() || after != all[1501].GetLat() {
+		t.Fatalf("the stretch runs from %v to %v, want %v to %v", before, after, all[1499].GetLat(), all[1501].GetLat())
+	}
+}

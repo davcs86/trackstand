@@ -4454,8 +4454,8 @@
     "ride-detail": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: comes in a later update."
+   "status": "fixed",
+   "resolution": "Built: the stretch is a dashed line, drawn and on the map, and the sentence under the track ends with \"Dashed line: not recorded.\" The server marks the fix after such a stretch, however thin the track. A pause on the spot, with fixes at most 30 m apart, is no such stretch."
   },
   {
    "id": "TS-133",

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fitTrack } from '../src/lib/ride/track';
+import { fitTrack, legendOf } from '../src/lib/ride/track';
 
 // The drawn track, without a browser (design § 7).
 const box = { w: 360, h: 280 };
@@ -33,6 +33,21 @@ test('a point with a break starts a new subpath: no line crosses it', () => {
 	expect(t.d.match(/M/g)).toHaveLength(2);
 	expect(t.d.match(/L/g)).toHaveLength(4);
 	expect(t.d).toMatch(/^M[\d. ]+ L[\d. ]+ L[\d. ]+ M[\d. ]+ L[\d. ]+ L[\d. ]+$/);
+});
+
+test('a stretch that was not recorded is a line of its own, from the point before it to the point after it', () => {
+	const points = pts(6, (i) => ({ lat: 51 + i * 0.001, lon: i * 0.001 }));
+	expect(fitTrack(points, box).gaps).toBe('');
+	const t = fitTrack(points.map((p, i) => ({ ...p, unrecordedBefore: i === 3 })), box);
+	expect(t.d).toMatch(/^M[\d. ]+ L[\d. ]+ L([\d. ]+) M([\d. ]+) L[\d. ]+ L[\d. ]+$/);
+	const [, before, after] = /L([\d.]+ [\d.]+) M([\d.]+ [\d.]+)/.exec(t.d)!;
+	expect(t.gaps).toBe(`M${before} L${after}`);
+	// A shared ride's break hides something: nothing joins it, and nothing says where it is.
+	const hidden = points.map((p, i) => ({ ...p, breakBefore: i === 3 }));
+	expect(fitTrack(hidden, box).gaps).toBe('');
+	expect(legendOf('ride', points)).toBe('Start: circle. End: square.');
+	expect(legendOf('ride', points.map((p, i) => ({ ...p, unrecordedBefore: i === 3 })))).toBe('Start: circle. End: square. Dashed line: not recorded.');
+	for (const of of ['rider', 'finished'] as const) expect(legendOf(of, hidden)).toBe(legendOf(of, points));
 });
 
 test('a lone point between breaks is a dot', () => {

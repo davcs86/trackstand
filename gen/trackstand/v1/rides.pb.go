@@ -758,9 +758,11 @@ type TrackPoint struct {
 	Lat   float64                `protobuf:"fixed64,1,opt,name=lat,proto3" json:"lat,omitempty"`
 	Lon   float64                `protobuf:"fixed64,2,opt,name=lon,proto3" json:"lon,omitempty"`
 	// Points were hidden before this one: start a new line here, never join it to the previous point.
-	BreakBefore   bool `protobuf:"varint,3,opt,name=break_before,json=breakBefore,proto3" json:"break_before,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	BreakBefore bool `protobuf:"varint,3,opt,name=break_before,json=breakBefore,proto3" json:"break_before,omitempty"`
+	// GetRide only: nothing was recorded between the previous point and this one, so no line from it is the way ridden.
+	UnrecordedBefore bool `protobuf:"varint,4,opt,name=unrecorded_before,json=unrecordedBefore,proto3" json:"unrecorded_before,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *TrackPoint) Reset() {
@@ -810,6 +812,13 @@ func (x *TrackPoint) GetLon() float64 {
 func (x *TrackPoint) GetBreakBefore() bool {
 	if x != nil {
 		return x.BreakBefore
+	}
+	return false
+}
+
+func (x *TrackPoint) GetUnrecordedBefore() bool {
+	if x != nil {
+		return x.UnrecordedBefore
 	}
 	return false
 }
@@ -1365,7 +1374,7 @@ type GetRideResponse struct {
 	Settings *RideSettings          `protobuf:"bytes,2,opt,name=settings,proto3" json:"settings,omitempty"`
 	// At most 600.
 	Chart []*ChartPoint `protobuf:"bytes,3,rep,name=chart,proto3" json:"chart,omitempty"`
-	// At most 1000; empty on a ride without fixes.
+	// At most 1000, and both ends of each stretch that was not recorded; empty on a ride without fixes.
 	Track         []*TrackPoint `protobuf:"bytes,4,rep,name=track,proto3" json:"track,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1687,12 +1696,13 @@ const file_trackstand_v1_rides_proto_rawDesc = "" +
 	"\x03_hrB\n" +
 	"\n" +
 	"\b_cadenceB\b\n" +
-	"\x06_power\"S\n" +
+	"\x06_power\"\x80\x01\n" +
 	"\n" +
 	"TrackPoint\x12\x10\n" +
 	"\x03lat\x18\x01 \x01(\x01R\x03lat\x12\x10\n" +
 	"\x03lon\x18\x02 \x01(\x01R\x03lon\x12!\n" +
-	"\fbreak_before\x18\x03 \x01(\bR\vbreakBefore\"\x9f\x02\n" +
+	"\fbreak_before\x18\x03 \x01(\bR\vbreakBefore\x12+\n" +
+	"\x11unrecorded_before\x18\x04 \x01(\bR\x10unrecordedBefore\"\x9f\x02\n" +
 	"\x11CreateRideRequest\x120\n" +
 	"\x02id\x18\x01 \x01(\tB \xbaH\x1d\xc8\x01\x01r\x182\x16^[A-Za-z0-9_-]{22,64}$R\x02id\x127\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x17.trackstand.v1.RideKindB\n" +

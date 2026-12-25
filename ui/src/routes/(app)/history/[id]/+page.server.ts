@@ -54,7 +54,7 @@ export const load: PageServerLoad = async (event) => {
 				: undefined,
 		chart: got.chart.map((p) => ({ t: p.tS, speed: p.speed, hr: p.hr, cadence: p.cadence, power: p.power })),
 		tileUrl: mapTileUrl(),
-		track: got.track.map((p) => ({ lat: p.lat, lon: p.lon, breakBefore: p.breakBefore }))
+		track: got.track.map((p) => ({ lat: p.lat, lon: p.lon, unrecordedBefore: p.unrecordedBefore }))
 	};
 };
 

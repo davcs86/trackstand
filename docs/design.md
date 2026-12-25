@@ -191,6 +191,10 @@ phone (ride screen): fitted to the box, start and current or end marks, a scale 
 for them, north up. That line is the whole picture on the ride screen, offline, without JavaScript, and whenever tiles
 do not load.
 
+On the ride page in history a stretch that was not recorded is a dashed straight line between the fixes either side of
+it, drawn and on the map, and the sentence under the track ends with "Dashed line: not recorded." Fixes at most 30 m
+apart, a pause on the spot, are joined. The track tile of the dashboard leaves such a stretch out.
+
 On the ride page in history and on the share page, when the browser is online and runs JavaScript, the line is
 replaced by the same track on a map: OpenStreetMap's standard tiles through Leaflet (vendored from npm and pinned,
 never a CDN). The OpenStreetMap Foundation's tile usage policy, read 2026-12-16, sets the rules:

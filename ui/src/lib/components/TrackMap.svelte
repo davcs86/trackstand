@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { LayerGroup, Map as LeafletMap } from 'leaflet';
-	import { segmentsOf } from '../ride/map.js';
-	import { LEGENDS, type TrackInput, type TrackOf } from '../ride/track.js';
+	import { gapsOf, segmentsOf } from '../ride/map.js';
+	import { legendOf, type TrackInput, type TrackOf } from '../ride/track.js';
 	import TrackLine from './TrackLine.svelte';
 
 	// A ride's track on OpenStreetMap tiles (design § 7), in place of the drawn line once a tile has loaded. Without
@@ -67,6 +67,7 @@
 				if (!map || track.length === 0) return;
 				layer.clearLayers();
 				for (const s of segmentsOf(track)) L.polyline(s, { className: 'track-line', weight: 4, interactive: false }).addTo(layer);
+				for (const g of gapsOf(track)) L.polyline(g, { className: 'track-line', weight: 3, dashArray: '10 7', lineCap: 'butt', interactive: false }).addTo(layer);
 				const start = track[0];
 				const end = track.at(-1)!;
 				if (of === 'ride')
@@ -110,7 +111,7 @@
 			<div bind:this={container} role="region" aria-label="Map of the ride" class="map size-full"></div>
 		</div>
 		{#if phase === 'map'}
-			<p class="mt-1 text-muted-foreground text-sm">{LEGENDS[of]}</p>
+			<p class="mt-1 text-muted-foreground text-sm">{legendOf(of, points)}</p>
 		{/if}
 	{/if}
 </div>

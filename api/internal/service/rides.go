@@ -171,18 +171,9 @@ func (s *Service) GetRide(ctx context.Context, req *connect.Request[apiv1.GetRid
 	if err != nil {
 		return nil, s.refusal(ctx, "get ride", err)
 	}
-	res := &apiv1.GetRideResponse{Ride: row.Ride, Settings: row.Settings}
-	var fixes []*apiv1.Sample
-	for _, smp := range samples {
-		if smp.Lat != nil && smp.Lon != nil && (smp.Accuracy == nil || smp.GetAccuracy() <= track.MaxAccuracyM) {
-			fixes = append(fixes, smp)
-		}
-	}
+	res := &apiv1.GetRideResponse{Ride: row.Ride, Settings: row.Settings, Track: track.OfRide(samples, maxTrackPoint)}
 	for _, smp := range track.Downsample(samples, maxChartPoint) {
 		res.Chart = append(res.Chart, &apiv1.ChartPoint{TS: smp.GetTMs() / 1000, Speed: smp.Speed, Hr: smp.Hr, Cadence: smp.Cadence, Power: smp.Power})
-	}
-	for _, f := range track.Downsample(fixes, maxTrackPoint) {
-		res.Track = append(res.Track, &apiv1.TrackPoint{Lat: f.GetLat(), Lon: f.GetLon()})
 	}
 	return connect.NewResponse(res), nil
 }

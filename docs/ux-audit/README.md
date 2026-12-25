@@ -37,7 +37,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 41 | 0 | 0 | 0 | 42 |
-| minor | 3 | 68 | 0 | 0 | 0 | 71 |
+| minor | 2 | 69 | 0 | 0 | 0 | 71 |
 | polish | 2 | 13 | 0 | 0 | 0 | 15 |
 
 ## Consolidated: one cause, several screens
@@ -1499,13 +1499,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-132
 
-**In History the line of a ride runs on across a stretch that was not recorded** · state · this repository · **open**
+**In History the line of a ride runs on across a stretch that was not recorded** · state · this repository · **fixed**
 
 - **Seen:** Found when docs/design.md was compared with the code. After a gap the line joins the last position before it to the first one after it, and nothing marks the stretch. The design says “marked”, and the track tile of the dashboard leaves such a stretch out.
 - **Why it matters:** The rider sees a road that nobody rode, such as a straight line over a lake.
 - **Fix:** The stretch is drawn differently, and the sentence under the track says what that means.
 - **Code:** ui/src/routes/(app)/history/[id]/+page.server.ts; ui/src/lib/ride/track.ts
-- **Resolution:** Open: comes in a later update.
+- **Resolution:** Built: the stretch is a dashed line, drawn and on the map, and the sentence under the track ends with "Dashed line: not recorded." The server marks the fix after such a stretch, however thin the track. A pause on the spot, with fixes at most 30 m apart, is no such stretch.
 - **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md)
 
 ### TS-135

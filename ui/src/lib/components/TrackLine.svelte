@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { fitTrack, LEGENDS, type TrackInput, type TrackOf } from '../ride/track.js';
+	import { fitTrack, legendOf, type TrackInput, type TrackOf } from '../ride/track.js';
 
 	// A ride's track as an SVG line (design § 7), fitted to the box, north up: a filled circle at the start, a square
 	// at the end (shape, not colour, tells them apart), a scale bar. It is the whole picture whenever there is no map.
@@ -30,6 +30,7 @@
 			stroke-linecap="round"
 			class="stroke-primary"
 		/>
+		{#if fit.gaps}<path d={fit.gaps} fill="none" stroke-width="2" stroke-dasharray="7 6" class="stroke-primary" />{/if}
 		{#if of === 'ride'}<circle cx={fit.start[0]} cy={fit.start[1]} r="6" class="fill-primary stroke-card" stroke-width="2" />{/if}
 		<rect x={fit.end[0] - 6} y={fit.end[1] - 6} width="12" height="12" class="fill-card stroke-primary" stroke-width="3" />
 		{#if fit.scaleBar.px > 0}
@@ -42,4 +43,4 @@
 		{#if fit.scaleBar.px > 0}<span class="absolute bottom-[6%] left-[3.3333%]">{fit.scaleBar.label}</span>{/if}
 	</div>
 </div>
-<p class="mt-1 text-muted-foreground text-sm wrap-anywhere">{LEGENDS[of]}</p>
+<p class="mt-1 text-muted-foreground text-sm wrap-anywhere">{legendOf(of, points)}</p>

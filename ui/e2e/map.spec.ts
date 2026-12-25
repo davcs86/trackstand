@@ -23,7 +23,11 @@ const samples: SeedSample[] = [...Array(120).keys()].map((i) => ({
 	distance: i * 8
 }));
 
+/** The same with 2 km between the 60th fix and the 61st, not recorded. */
+const holed = samples.map((s, i) => (i < 60 ? s : { ...s, lat: s.lat! + 0.018, ...(i === 60 && { gap: true }) }));
+
 let routeId = '';
+let holedId = '';
 
 test.beforeAll(async ({ browser }) => {
 	test.setTimeout(120_000);
@@ -32,6 +36,7 @@ test.beforeAll(async ({ browser }) => {
 	const page = await context.newPage();
 	await signIn(page, rider);
 	routeId = await seedRide(page.request, { kind: 'RIDE_KIND_ROUTE', startedAt: '2026-12-14T10:00:00Z', name: 'Map loop', samples });
+	holedId = await seedRide(page.request, { kind: 'RIDE_KIND_ROUTE', startedAt: '2026-12-13T10:00:00Z', name: 'With a gap', samples: holed });
 	await context.close();
 });
 
@@ -67,6 +72,30 @@ test('the map replaces the drawn line, with the track, both marks and the attrib
 	await expect(page.getByText('Start: circle. End: square.')).toBeVisible();
 	await expect(page.getByText("The map couldn’t load.")).toHaveCount(0);
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('a stretch that was not recorded is a dashed line, on the map, drawn, and without JavaScript; the sentence says so', async ({ page, browser }) => {
+	const SAYS = 'Start: circle. End: square. Dashed line: not recorded.';
+	await stubTiles(page);
+	await signIn(page, rider);
+	await page.goto(`/history/${holedId}`);
+	await expect(map(page)).toBeVisible();
+	await expect(page.getByText(SAYS, { exact: true })).toBeVisible();
+	const lines = map(page).locator('.leaflet-overlay-pane path.track-line');
+	await expect(lines).toHaveCount(3);
+	await expect(lines.and(page.locator('[stroke-dasharray]'))).toHaveCount(1);
+
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('map'), javaScriptEnabled: false });
+	const plain = await context.newPage();
+	await signIn(plain, rider);
+	await plain.goto(`/history/${holedId}`);
+	await expect(plain.getByText(SAYS, { exact: true })).toBeVisible();
+	await expect(track(plain).locator('path[data-track]')).toHaveAttribute('d', /^M[^M]+ M[^M]+$/);
+	await expect(track(plain).locator('path[stroke-dasharray]')).toHaveAttribute('d', /^M[\d.]+ [\d.]+ L[\d.]+ [\d.]+$/);
+	await plain.goto(`/history/${routeId}`);
+	await expect(plain.getByText('Start: circle. End: square.', { exact: true })).toBeVisible();
+	await expect(track(plain).locator('path[stroke-dasharray]')).toHaveCount(0);
+	await context.close();
 });
 
 test('text at 200 %: the attribution lies beside the zoom buttons, not over them', async ({ page }) => {
