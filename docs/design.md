@@ -235,7 +235,8 @@ rules apply, and the ride screens fall under its `(offline)` exception (kit § 7
   time and position stay those of the last second recorded.
 - **Viewer.** `/share`, one of the tenant's `ui.public_paths` (kit § 9), server-rendered through the anonymous client and the public RPC
   `GetSharedRide`: the figures, the track when shared with location, "updated N seconds ago", and "No signal from
-  the rider since HH:MM" after 30 s without a snapshot. When the rider stands still, by hand or by the automatic
+  the rider since HH:MM" above "Last figures" after 30 s without a snapshot. Without JavaScript the times are UTC and
+  say so. When the rider stands still, by hand or by the automatic
   pause, people with the link see it (owner, 2026-12-24): "Paused since HH:MM" above "Last figures", and after 30 s
   without a snapshot "Paused since HH:MM. Last heard from at HH:MM." in place of "No signal". It refreshes every 5 s
   by a small script and every 15 s by a refresh header without JavaScript. Polling, not a held connection: cheaper for the server and indifferent to

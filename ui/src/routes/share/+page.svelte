@@ -13,7 +13,7 @@
 	// without it. A refresh that fails keeps what is shown and the next one tries again; only a link that has ended
 	// (404) turns the page into the 404 page. Ages are measured on the server's clock (an offset taken at each read), and
 	// "No signal" only from an answer, so neither a viewer's wrong clock nor their lost connection can fake it. The
-	// server renders times in UTC; with the script, the viewer's.
+	// server renders times in UTC, and they say so; with the script, the viewer's.
 	let { data } = $props();
 
 	const REFETCH_MS = 5_000;
@@ -74,7 +74,8 @@
 	const silent = $derived(view.snapshotAt !== undefined && view.renderedAt - view.snapshotAt > NO_SIGNAL_MS);
 	const paused = $derived(view.finished ? undefined : view.pausedSince);
 	const hhmm = (ms: number) =>
-		new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(ms);
+		new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(ms) +
+		(timeZone ? ` ${timeZone}` : '');
 
 	const from = $derived(view.snapshotAt === undefined ? '' : `These figures are from ${hhmm(view.snapshotAt)}.`);
 	// One notice: what the viewer's own connection does comes before what the rider's did.
@@ -128,7 +129,7 @@
 
 	<Card.Root tier="summary">
 		<Card.Header>
-			<Card.Title level={2}>{view.finished ? 'Ride' : paused ? 'Last figures' : 'Now'}</Card.Title>
+			<Card.Title level={2}>{view.finished ? 'Ride' : paused || silent ? 'Last figures' : 'Now'}</Card.Title>
 			{#if !view.finished}
 				<Card.Description>
 					{age === undefined ? 'Waiting for the rider’s first figures' : updatedAgo(age)}

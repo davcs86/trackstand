@@ -4115,6 +4115,23 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written, and tried in Chromium. At 100 % the field looks as before."
+  },
+  {
+   "id": "TS-114",
+   "severity": "minor",
+   "category": "content",
+   "owner": "tenant",
+   "title": "A shared ride without a signal still says \"Now\", and without JavaScript its times do not say their zone",
+   "evidence": "Missed by the audit. Above the figures of a ride that is recording but silent the title is \"Now\", beside \"No signal from the rider since 10:20\". Without JavaScript the times of the page are UTC and do not say so, as History does.",
+   "why": "A follower takes figures from minutes ago for the present ones, or reads a time that is hours off.",
+   "fix": "The title is \"Last figures\" whenever the figures are not from now. A time that the server writes says UTC.",
+   "code": "ui/src/routes/share/+page.svelte",
+   "where": {
+    "share-silent": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. With JavaScript the times are in the follower’s own zone, as before."
   }
  ]
 }

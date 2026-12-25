@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 109 of the 113 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 110 of the 114 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -37,7 +37,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 32 | 0 | 0 | 0 | 33 |
-| minor | 0 | 60 | 0 | 1 | 0 | 61 |
+| minor | 0 | 61 | 0 | 1 | 0 | 62 |
 | polish | 1 | 9 | 0 | 1 | 0 | 11 |
 
 ## Consolidated: one cause, several screens
@@ -1318,6 +1318,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Resolution:** Built as written. The zoom buttons are 44 px at every text size, and the map is never lower than the buttons and three lines of attribution. At 100 % all of it looks as before.
 - **Screens:** [Account](screens/account/README.md), [Ride, sharing: a live link](screens/ride-share-live/README.md), [A ride: route, map and charts](screens/ride-detail/README.md), [A shared ride, live with the map](screens/share/README.md)
 
+### TS-114
+
+**A shared ride without a signal still says "Now", and without JavaScript its times do not say their zone** · content · this repository · **fixed**
+
+- **Seen:** Missed by the audit. Above the figures of a ride that is recording but silent the title is "Now", beside "No signal from the rider since 10:20". Without JavaScript the times of the page are UTC and do not say so, as History does.
+- **Why it matters:** A follower takes figures from minutes ago for the present ones, or reads a time that is hours off.
+- **Fix:** The title is "Last figures" whenever the figures are not from now. A time that the server writes says UTC.
+- **Code:** ui/src/routes/share/+page.svelte
+- **Resolution:** Built as written. With JavaScript the times are in the follower’s own zone, as before.
+- **Screens:** [A shared ride, no signal from the rider](screens/share-silent/README.md)
+
 ## Polish
 
 ### TS-39
@@ -1521,7 +1532,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 0 | 1 | 2 |
 | [A shared ride, figures only](screens/share-figures/README.md) | `/share` | 7 | 0 | 0 | 0 | 1 |
 | [A shared ride, before its first figures](screens/share-waiting/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
-| [A shared ride, no signal from the rider](screens/share-silent/README.md) | `/share` | 7 | 1 | 1 | 0 | 1 |
+| [A shared ride, no signal from the rider](screens/share-silent/README.md) | `/share` | 7 | 1 | 1 | 1 | 1 |
 | [A shared ride, finished](screens/share-finished/README.md) | `/share` | 7 | 1 | 0 | 1 | 1 |
 | [A shared ride whose link has ended](screens/share-ended/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
 | [Sign in, the app cannot be reached](screens/login-err-unreachable/README.md) | `/login` | 6 | 0 | 0 | 3 | 0 |

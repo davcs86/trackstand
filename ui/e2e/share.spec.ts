@@ -299,6 +299,9 @@ test('30 s without a snapshot, the viewer says since when there has been no sign
 	await expect(since).toBeVisible();
 	// The snapshot's time, in the viewer's zone (UTC here); the server keeps it to the second.
 	expect([hhmm(publishedAt - 2000), hhmm(publishedAt)]).toContain((await since.textContent())!.slice(-5));
+	// Figures from then are not "Now".
+	await expect(watch.getByRole('heading', { level: 2, name: 'Last figures', exact: true })).toBeVisible();
+	await expect(watch.getByRole('heading', { name: 'Now', exact: true })).toHaveCount(0);
 	await viewer.close();
 });
 
@@ -340,6 +343,22 @@ test('a paused ride reads as paused, silent or not, and not as a rider without a
 	await expect(notice).toHaveCount(0);
 	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
 	await viewer.close();
+});
+
+test('without JavaScript the times of the page say that they are UTC', async ({ browser, page }) => {
+	await signIn(page, rider);
+	const { token, rideId } = await sharedRouteRide(page.request, false);
+	const res = await page.request.post('/api/live', {
+		headers: { origin },
+		data: { ride_id: rideId, snapshot: { ride_time_s: 70, distance_m: 2000, t_ms: 70_000, state: 'SNAPSHOT_STATE_PAUSED' } }
+	});
+	expect(res.status()).toBe(204);
+	const viewer = await viewerContext(browser, { javaScriptEnabled: false });
+	const watch = await viewer.newPage();
+	await watch.goto(`/share?t=${token}`);
+	await expect(watch.getByRole('status')).toHaveText(/^Paused since \d\d:\d\d UTC$/);
+	await viewer.close();
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
 });
 
 test('text at 200 %: the sheet with the link and the list of links is no wider than the phone', async ({ browser }) => {
