@@ -4278,6 +4278,78 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. A word that is wider than its tile breaks, as on the ride screen."
+  },
+  {
+   "id": "TS-123",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "Finish after a page load says “Ride resumed”",
+   "evidence": "Missed by the audit, found in a review. The cues begin with the first tap after a load, also when that tap is Finish.",
+   "why": "The rider hears the opposite of what was pressed.",
+   "fix": "A Finish does not begin the cues; “Keep riding” does.",
+   "code": "ui/src/lib/ride/session.ts",
+   "where": {
+    "ride-went-on": "all",
+    "ride-asking": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written."
+  },
+  {
+   "id": "TS-124",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "“Delete from this phone” can delete the ride that is being recorded",
+   "evidence": "Missed by the audit, found in a review. On this phone draws its buttons before the page has gone on with a ride by itself. A tap in between deleted that ride.",
+   "why": "The ride is lost for good.",
+   "fix": "The page looks again when the button is confirmed, and draws the list anew.",
+   "code": "ui/src/routes/(offline)/rides/+page.svelte",
+   "where": {
+    "rides": "all",
+    "rides-delete": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written."
+  },
+  {
+   "id": "TS-125",
+   "severity": "polish",
+   "category": "content",
+   "owner": "tenant",
+   "title": "Without JavaScript a date without a clock has UTC after it",
+   "evidence": "Missed by the audit, found in a review. History shows “22 Nov 2025 UTC”.",
+   "why": "UTC says something about a clock, and there is none.",
+   "fix": "Only a time says that it is UTC.",
+   "code": "ui/src/lib/ride/when.ts",
+   "where": {
+    "history": "all",
+    "history-older": "all",
+    "ride-detail": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written."
+  },
+  {
+   "id": "TS-126",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A link that was only touched brings old data later",
+   "evidence": "Missed by the audit, found in a review. The data of a page was fetched when a link to it was touched, and kept. History opened much later lacked a ride that another phone had sent since.",
+   "why": "The rider looks for a ride that is there.",
+   "fix": "The code of a page is fetched early, its data only when it is opened.",
+   "code": "ui/src/app.html",
+   "where": {
+    "history": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written."
   }
  ]
 }

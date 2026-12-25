@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 118 of the 122 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 122 of the 126 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -36,9 +36,9 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | Severity | open | fixed | kit | deferred | rejected | total |
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
-| major | 1 | 37 | 0 | 0 | 0 | 38 |
-| minor | 0 | 63 | 0 | 1 | 0 | 64 |
-| polish | 1 | 10 | 0 | 1 | 0 | 12 |
+| major | 1 | 38 | 0 | 0 | 0 | 39 |
+| minor | 0 | 65 | 0 | 1 | 0 | 66 |
+| polish | 1 | 11 | 0 | 1 | 0 | 13 |
 
 ## Consolidated: one cause, several screens
 
@@ -132,6 +132,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [TS-112](README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons | tenant | 4 | - |
 | [TS-115](README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time | tenant | 4 | - |
 | [TS-116](README.md#ts-116) A tab that was open undoes a tightened Sharing privacy | tenant | 3 | - |
+| [TS-125](README.md#ts-125) Without JavaScript a date without a clock has UTC after it | tenant | 3 | - |
 
 ## Critical
 
@@ -666,6 +667,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Code:** api/internal/service/shares.go; ui/src/routes/share/+page.svelte
 - **Resolution:** Built as written (owner, 2026-12-25), live, paused and finished. Without a line there is no distance. A link with the figures only still has the whole distance.
 - **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride, finished](screens/share-finished/README.md)
+
+### TS-124
+
+**“Delete from this phone” can delete the ride that is being recorded** · state · this repository · **fixed**
+
+- **Seen:** Missed by the audit, found in a review. On this phone draws its buttons before the page has gone on with a ride by itself. A tap in between deleted that ride.
+- **Why it matters:** The ride is lost for good.
+- **Fix:** The page looks again when the button is confirmed, and draws the list anew.
+- **Code:** ui/src/routes/(offline)/rides/+page.svelte
+- **Resolution:** Built as written.
+- **Screens:** [On this phone](screens/rides/README.md), [On this phone, delete dialog](screens/rides-delete/README.md)
 
 ## Minor
 
@@ -1408,6 +1420,28 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Resolution:** Built as written. A word that is wider than its tile breaks, as on the ride screen.
 - **Screens:** [Edit dashboard, static rides](screens/dashboard-edit/README.md), [Edit dashboard, route rides with two pages](screens/dashboard-edit-route/README.md)
 
+### TS-123
+
+**Finish after a page load says “Ride resumed”** · state · this repository · **fixed**
+
+- **Seen:** Missed by the audit, found in a review. The cues begin with the first tap after a load, also when that tap is Finish.
+- **Why it matters:** The rider hears the opposite of what was pressed.
+- **Fix:** A Finish does not begin the cues; “Keep riding” does.
+- **Code:** ui/src/lib/ride/session.ts
+- **Resolution:** Built as written.
+- **Screens:** [Ride: goes on by itself after a page load](screens/ride-went-on/README.md), [Ride: Finish asks](screens/ride-asking/README.md)
+
+### TS-126
+
+**A link that was only touched brings old data later** · state · this repository · **fixed**
+
+- **Seen:** Missed by the audit, found in a review. The data of a page was fetched when a link to it was touched, and kept. History opened much later lacked a ride that another phone had sent since.
+- **Why it matters:** The rider looks for a ride that is there.
+- **Fix:** The code of a page is fetched early, its data only when it is opened.
+- **Code:** ui/src/app.html
+- **Resolution:** Built as written.
+- **Screens:** [History](screens/history/README.md)
+
 ## Polish
 
 ### TS-39
@@ -1546,6 +1580,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Resolution:** Built as written. Each takes between 1 and 8 of its 30 seconds, and the time limit is unchanged.
 - **Screens:** [Ride, before the start](screens/ride-ready/README.md), [Ride, recording on a trainer: first screen](screens/ride-static/README.md), [Ride, just finished](screens/ride-finished/README.md), [On this phone](screens/rides/README.md)
 
+### TS-125
+
+**Without JavaScript a date without a clock has UTC after it** · content · this repository · **fixed**
+
+- **Seen:** Missed by the audit, found in a review. History shows “22 Nov 2025 UTC”.
+- **Why it matters:** UTC says something about a clock, and there is none.
+- **Fix:** Only a time says that it is UTC.
+- **Code:** ui/src/lib/ride/when.ts
+- **Resolution:** Built as written.
+- **Screens:** [History](screens/history/README.md), [History, older rides](screens/history-older/README.md), [A ride: route, map and charts](screens/ride-detail/README.md)
+
 ## Screens
 
 | Screen | Route | Screenshots | critical | major | minor | polish |
@@ -1590,21 +1635,21 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, sharing: a live link](screens/ride-share-live/README.md) | `/ride` | 7 | 0 | 2 | 2 | 0 |
 | [Ride, just finished](screens/ride-finished/README.md) | `/ride` | 8 | 0 | 0 | 2 | 1 |
 | [Ride, one left unfinished](screens/ride-recovered/README.md) | `/ride` | 8 | 1 | 1 | 3 | 0 |
-| [Ride: goes on by itself after a page load](screens/ride-went-on/README.md) | `/ride` | 4 | 0 | 0 | 1 | 0 |
+| [Ride: goes on by itself after a page load](screens/ride-went-on/README.md) | `/ride` | 4 | 0 | 0 | 2 | 0 |
 | [Edit dashboard, static rides](screens/dashboard-edit/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 2 | 4 | 0 |
 | [Edit dashboard, route rides with two pages](screens/dashboard-edit-route/README.md) | `/dashboard/edit?kind=route` | 8 | 0 | 0 | 5 | 0 |
 | [Edit dashboard, just saved](screens/dashboard-edit-saved/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 1 | 0 | 0 |
-| [On this phone](screens/rides/README.md) | `/rides` | 8 | 0 | 5 | 3 | 1 |
+| [On this phone](screens/rides/README.md) | `/rides` | 8 | 0 | 6 | 3 | 1 |
 | [On this phone, a new rider](screens/rides-empty/README.md) | `/rides` | 7 | 0 | 0 | 1 | 0 |
 | [On this phone, a ride the server refused](screens/rides-refused/README.md) | `/rides` | 8 | 0 | 2 | 3 | 0 |
-| [On this phone, delete dialog](screens/rides-delete/README.md) | `/rides` | 7 | 0 | 0 | 1 | 0 |
+| [On this phone, delete dialog](screens/rides-delete/README.md) | `/rides` | 7 | 0 | 1 | 1 | 0 |
 | [Sync sheet, nothing waiting](screens/sync/README.md) | `/offline/sync` | 7 | 0 | 0 | 2 | 0 |
 | [Sync sheet, a refused ride](screens/sync-refused/README.md) | `/offline/sync` | 8 | 0 | 0 | 4 | 0 |
 | [You are offline](screens/offline-page/README.md) | `/history` | 7 | 0 | 0 | 2 | 0 |
-| [History](screens/history/README.md) | `/history` | 8 | 0 | 5 | 6 | 0 |
-| [History, older rides](screens/history-older/README.md) | `/history?after=…` | 7 | 0 | 1 | 4 | 0 |
+| [History](screens/history/README.md) | `/history` | 8 | 0 | 5 | 7 | 1 |
+| [History, older rides](screens/history-older/README.md) | `/history?after=…` | 7 | 0 | 1 | 4 | 1 |
 | [History, a new rider](screens/history-empty/README.md) | `/history` | 7 | 0 | 0 | 3 | 0 |
-| [A ride: route, map and charts](screens/ride-detail/README.md) | `/history/[id]` | 8 | 1 | 1 | 6 | 1 |
+| [A ride: route, map and charts](screens/ride-detail/README.md) | `/history/[id]` | 8 | 1 | 1 | 6 | 2 |
 | [A ride: 163 km and a 90-character name](screens/ride-detail-long/README.md) | `/history/[id]` | 7 | 1 | 0 | 2 | 0 |
 | [A ride, imperial units](screens/ride-detail-imperial/README.md) | `/history/[id]` | 7 | 1 | 0 | 1 | 0 |
 | [A ride: on a trainer](screens/ride-detail-static/README.md) | `/history/[id]` | 7 | 0 | 0 | 2 | 0 |
@@ -1699,4 +1744,4 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Offline with no one signed in on this device](screens/offline-err-signed-out/README.md) | `/ride` | 6 | 0 | 0 | 1 | 0 |
 | [Ride, the app was updated in another tab](screens/ride-err-updated/README.md) | `/ride` | 6 | 0 | 1 | 0 | 0 |
 | [Ride: the menu of a ride](screens/ride-menu/README.md) | `/ride` | 3 | 0 | 0 | 0 | 0 |
-| [Ride: Finish asks](screens/ride-asking/README.md) | `/ride` | 6 | 0 | 0 | 0 | 0 |
+| [Ride: Finish asks](screens/ride-asking/README.md) | `/ride` | 6 | 0 | 0 | 1 | 0 |
