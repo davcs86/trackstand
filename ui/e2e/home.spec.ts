@@ -49,6 +49,16 @@ test('a person who only administers starts on Users, one without a role on Accou
 	await expect.poll(() => entries(page)).toEqual(['Account']);
 });
 
+test('a role says what it allows, on Roles and where it is given', async ({ page }) => {
+	const says = { rider: 'Records and shares their own rides, and sees nobody else’s', admin: 'Manages people and sees nobody’s rides' };
+	await signIn(page, person);
+	await page.goto('/admin/roles');
+	for (const line of Object.values(says)) await expect(page.getByText(line, { exact: true })).toBeVisible();
+	await page.goto('/admin/users/new');
+	for (const [role, line] of Object.entries(says))
+		await expect(page.getByRole('checkbox', { name: role, exact: true })).toHaveAccessibleDescription(line);
+});
+
 test('the installed app opens on Ride and stays the same app', async ({ page }) => {
 	const res = await page.request.get('/manifest.webmanifest');
 	expect(await res.json()).toMatchObject({ start_url: '/ride', id: '/' });

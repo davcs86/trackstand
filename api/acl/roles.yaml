@@ -2,5 +2,9 @@
 # tenantkit_users:read and tenantkit_users:manage, which open user administration.
 # An admin administers accounts and never reads rides (design § 1).
 roles:
-  rider: [ride:read, ride:write, profile:write, share:write]
-  admin: [tenantkit_users:read, tenantkit_users:manage]
+  rider:
+    description: Records and shares their own rides, and sees nobody else’s
+    permissions: [ride:read, ride:write, profile:write, share:write]
+  admin:
+    description: Manages people and sees nobody’s rides
+    permissions: [tenantkit_users:read, tenantkit_users:manage]

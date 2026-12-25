@@ -19,9 +19,10 @@ token` and no screen for access tokens. No MCP part.
 unless it is set. The tests in a browser leave it unset too, and sign in at a stand-in for the provider.
 
 Roles (`api/acl/roles.yaml`, and the manifest's `roles`): `rider` (`ride:read`, `ride:write`, `profile:write`,
-`share:write`) and `admin` (the kit's user permissions). An admin administers accounts and cannot read rides. Every
-ride, profile and share row carries its `user_id`, and every handler filters by the caller's: ownership is a column
-check in the handler, tested per RPC, not a grant.
+`share:write`) and `admin` (the kit's user permissions). An admin administers accounts and cannot read rides. Each says
+what it allows in one line, on Roles and where it is given: "Records and shares their own rides, and sees nobody else’s"
+and "Manages people and sees nobody’s rides". Every ride, profile and share row carries its `user_id`, and every handler
+filters by the caller's: ownership is a column check in the handler, tested per RPC, not a grant.
 
 Account lists the devices a person is signed in on and signs one, or all the others, out: the kit's own list (owner,
 2026-12-24).
