@@ -1,6 +1,6 @@
 # Account, sharing privacy saved during a ride: the recording has stopped
 
-`/account` · rider (riley)
+`/settings, before: /account` · rider (riley)
 
 [All findings of trackstand](../../README.md)
 

@@ -15,7 +15,7 @@
 | minor | [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it | fixed |
 | minor | [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited | fixed |
 | minor | [TS-107](../../README.md#ts-107) The text in charts and on the small map is smaller than the design allows | fixed |
-| minor | [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text | open |
+| minor | [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text | fixed |
 
 ## Screenshots
 

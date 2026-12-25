@@ -1,6 +1,6 @@
 # Account, sharing privacy changed on another device first
 
-`/account` · rider, imperial units
+`/settings, before: /account` · rider, imperial units
 
 [All findings of trackstand](../../README.md)
 

@@ -15,7 +15,7 @@
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | fixed |
 | minor | [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it | fixed |
 | minor | [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited | fixed |
-| minor | [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text | open |
+| minor | [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text | fixed |
 
 ## Screenshots
 

@@ -1,6 +1,6 @@
 # Account, sharing privacy refused
 
-`/account` · rider (riley)
+`/settings, before: /account` · rider (riley)
 
 [All findings of trackstand](../../README.md)
 

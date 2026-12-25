@@ -13,7 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | fixed |
-| major | [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider" | deferred |
+| major | [TS-69](../../README.md#ts-69) When the rider stops at a light, followers read "No signal from the rider" | fixed |
 | polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
 
 ## Screenshots

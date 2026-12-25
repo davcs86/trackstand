@@ -1,6 +1,6 @@
 # Account, sharing privacy saved
 
-`/account` · rider, imperial units
+`/settings, before: /account` · rider, imperial units
 
 [All findings of trackstand](../../README.md)
 

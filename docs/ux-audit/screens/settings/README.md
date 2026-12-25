@@ -18,7 +18,7 @@
 | major | [TS-38](../../README.md#ts-38) The app’s own navigation entries have no icon | fixed |
 | major | [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation | fixed |
 | major | [TS-105](../../README.md#ts-105) Enter in a heart-rate field overwrites the zones that were typed | fixed |
-| minor | [TS-28](../../README.md#ts-28) A new rider cannot start until they confirm a wheel size, even for a ride by GPS | deferred |
+| minor | [TS-28](../../README.md#ts-28) A new rider cannot start until they confirm a wheel size, even for a ride by GPS | fixed |
 | minor | [TS-31](../../README.md#ts-31) Cue settings show intervals for cues that are off | fixed |
 | minor | [TS-86](../../README.md#ts-86) Two styles of label for one kind of group | fixed |
 | minor | [TS-90](../../README.md#ts-90) On a phone no tab is marked as the current one | fixed |

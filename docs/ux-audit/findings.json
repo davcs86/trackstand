@@ -210,6 +210,30 @@
    "verdict": "A new rider is stopped by a number they may not know."
   },
   {
+   "id": "ride-wheel",
+   "title": "Ride: the wheel size, asked for once",
+   "route": "/ride",
+   "who": "rider, nothing saved yet (casey)",
+   "works": "A static ride asks for the one number it needs, with the likely answer filled in.",
+   "verdict": "New with the fixes; before, Start was refused until Settings had it (TS-28)."
+  },
+  {
+   "id": "ride-wheel-change",
+   "title": "Ride: another wheel size",
+   "route": "/ride",
+   "who": "rider, nothing saved yet (casey)",
+   "works": "The common tyres are a list, and a number of one’s own is the field below it.",
+   "verdict": "New with the fixes (TS-28)."
+  },
+  {
+   "id": "ride-gps-only-on",
+   "title": "Ride: a route ride begun with no confirmed wheel size",
+   "route": "/ride",
+   "who": "rider, nothing saved yet (casey)",
+   "works": "It says where speed and distance come from, and why.",
+   "verdict": "New with the fixes (TS-28)."
+  },
+  {
    "id": "ride-nojs",
    "title": "Ride, no JavaScript",
    "route": "/ride",
@@ -334,6 +358,14 @@
    "kit": false,
    "works": "It explains what happened and offers both ways on, with Resume first.",
    "verdict": "The right card in the right place, but nothing on any other page leads to it."
+  },
+  {
+   "id": "ride-went-on",
+   "title": "Ride: goes on by itself after a page load",
+   "route": "/ride",
+   "who": "rider (riley)",
+   "works": "The ride goes on without a tap, and says so.",
+   "verdict": "New with the fixes; before, the ride waited on /ride for a tap (TS-67)."
   },
   {
    "id": "dashboard-edit",
@@ -581,7 +613,7 @@
   {
    "id": "account-privacy-refused",
    "title": "Account, sharing privacy refused",
-   "route": "/account",
+   "route": "/settings, before: /account",
    "who": "rider (riley)",
    "kit": false,
    "works": "The refused field says the allowed range.",
@@ -860,7 +892,7 @@
   {
    "id": "account-err-ride",
    "title": "Account, sharing privacy saved during a ride: the recording has stopped",
-   "route": "/account",
+   "route": "/settings, before: /account",
    "who": "rider (riley)",
    "kit": false,
    "works": "The distances are stored.",
@@ -928,6 +960,14 @@
    "kit": false,
    "works": "It says since when the figures are old.",
    "verdict": "A rider waiting at a light is reported as out of reach."
+  },
+  {
+   "id": "share-paused-silent",
+   "title": "A shared ride: paused, and then nothing more from the phone",
+   "route": "/share",
+   "who": "signed out",
+   "works": "It says since when the rider stands still and when the phone was last heard from.",
+   "verdict": "New with the fixes; before, both read \"No signal\" (TS-69)."
   },
   {
    "id": "settings-err-twice",
@@ -1022,7 +1062,7 @@
   {
    "id": "account-privacy-saved",
    "title": "Account, sharing privacy saved",
-   "route": "/account",
+   "route": "/settings, before: /account",
    "who": "rider, imperial units",
    "kit": false,
    "works": "The new values are shown.",
@@ -1031,7 +1071,7 @@
   {
    "id": "account-privacy-err-stale",
    "title": "Account, sharing privacy changed on another device first",
-   "route": "/account",
+   "route": "/settings, before: /account",
    "who": "rider, imperial units",
    "kit": false,
    "works": "The current values are shown again.",
@@ -1764,7 +1804,7 @@
     "KIT-06"
    ],
    "status": "fixed",
-   "resolution": "Built for a phone. On a wide window the dashboard keeps four columns, because question 7 has no answer."
+   "resolution": "Built for a phone. On a wide window the dashboard keeps four columns: the owner decided against two (2026-12-24)."
   },
   {
    "id": "TS-15",
@@ -1848,7 +1888,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as question 6 says without an answer: History stays in UTC and says so."
+   "resolution": "Built (owner, 2026-12-24). One function writes every date, shorter the nearer it is: \"09:37\", \"Yesterday 09:37\", \"22 Dec, 09:37\"; of an earlier year \"31 Dec 2026, 09:37\" at most 30 days back and \"22 Nov 2026\" beyond (owner, 2026-12-25). History draws a ride’s date again in the browser, in the rider’s own time zone; without JavaScript it stays in UTC and says so. Weeks and months are counted in UTC, and the page says that at the totals."
   },
   {
    "id": "TS-19",
@@ -2046,8 +2086,8 @@
     "settings": "all"
    },
    "same_as": [],
-   "status": "deferred",
-   "resolution": "Waits for the answer to question 4: Start stays refused until Settings has the wheel size."
+   "status": "fixed",
+   "resolution": "Built (owner, 2026-12-24). A static ride asks on the ride screen, with \"Use this\" and \"Change\"; a route ride starts at once. A route ride begun with no confirmed wheel size counts no wheel to its end, only GPS, and says so by the sensors: a distance from a wrong size would be wrong for good."
   },
   {
    "id": "TS-29",
@@ -2096,7 +2136,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built in place. Sharing privacy stays on Account, because question 5 has no answer."
+   "resolution": "Built (owner, 2026-12-24). The card is in Settings, and the sheet that makes a link leads to it. Its place on Account says where it is now."
   },
   {
    "id": "TS-31",
@@ -3022,7 +3062,7 @@
     "KIT-57"
    ],
    "status": "fixed",
-   "resolution": "Built. The browser asks before the page is left, the ride says from when to when nothing was recorded, and an update of the app waits until the ride has finished. After a page load /ride still asks before it goes on, because question 2 has no answer."
+   "resolution": "Built. The browser asks before the page is left, the ride says from when to when nothing was recorded, and an update of the app waits until the ride has finished. After a page load the ride goes on by itself when its last second is under five minutes old, and says so (owner, 2026-12-24). An older ride, and one paused by hand, is still asked about on /ride; so is every ride in a browser that cannot say whether another tab has it."
   },
   {
    "id": "TS-68",
@@ -3056,8 +3096,8 @@
     "share-silent": "all"
    },
    "same_as": [],
-   "status": "deferred",
-   "resolution": "Waits for the answer to question 3: followers read \"No signal from the rider\", as before."
+   "status": "fixed",
+   "resolution": "Built (owner, 2026-12-24). The page says \"Paused since 10:12\" and \"Last figures\", and \"Paused since 10:12. Last heard from at 10:20.\" when the phone falls silent. The hidden start and end stay hidden while the rider stands still. A phone with an older copy of the app sends no state, and its page reads as before."
   },
   {
    "id": "TS-70",
@@ -3854,7 +3894,7 @@
    ],
    "status": "fixed",
    "here": "In trackstand: slots/account.ts lists the section. Owner question: does this app take the kit’s list of signed-in devices?",
-   "resolution": "Built with the kit’s list. The owner said yes to question 8 on 2026-12-24."
+   "resolution": "Built with the kit’s list (owner, 2026-12-24)."
   },
   {
    "id": "TS-102",
@@ -4001,8 +4041,8 @@
     ]
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Not built yet: it was found after the last complete test run."
+   "status": "fixed",
+   "resolution": "Built. The words of the page buttons wrap, and the page fits a window of 320 px with 200 % text."
   },
   {
    "id": "TS-110",

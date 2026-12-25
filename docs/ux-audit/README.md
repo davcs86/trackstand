@@ -15,29 +15,29 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 103 of the 110 findings are fixed: the first round on kit 1.5.4, the rest with the upgrade to kit 1.7.0. Four are put off or wait for a question below. Three are open: "Add a sensor" waits until the app can connect sensors (TS-05), the kit's own sentences keep straight apostrophes (TS-42), and Edit dashboard is too wide with 200 % text (TS-109). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 106 of the 110 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
-The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. Question 8 is answered; the others were handled as they say.
+The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
-**Questions for the owner** (each says what happens without an answer)
+**Questions for the owner**, all answered on 2026-12-24
 
-- **1a.** The code cites a design document (§ 1 to 9) that is not in this repository. May it be added under docs/? Recommended: yes. Without an answer it stays unknown what it fixes.
-- **1b.** May Finish ask, may Pause be the filled button, may the figures grow, and may a paused ride look different (TS-03, TS-04, TS-70)? Recommended: yes. Without an answer they are built: the task is to improve the app, and the document that could forbid it cannot be read here.
-- **2.** May a ride go on recording by itself after the page was loaded again (TS-67)? Recommended: yes, when the last second is under five minutes old, and say so; only once a second tab can no longer take a ride over (TS-104). Without an answer /ride asks, as today.
-- **3.** May everybody who has the link learn that the rider stands still (TS-69)? Recommended: yes. Without an answer it is not built, and followers read "No signal from the rider", as today.
-- **4.** May a Route ride start without a confirmed wheel, and may the ride screen take the confirmation (TS-28)? Recommended: yes to both. Without an answer Start stays refused until Settings has it.
-- **5.** May Sharing privacy move from Account to Settings (TS-30)? Recommended: yes. Without an answer it stays on Account and is saved in place.
-- **6.** May History show dates in the rider’s own time zone while totals stay in UTC (TS-18)? Recommended: yes. Without an answer they stay in UTC and say so.
-- **7.** May the dashboard show two columns on a wide window (TS-14)? Recommended: yes, beside sharing and sensors. Without an answer it keeps four and takes the full width of the block.
-- **8.** Does this app take the kit’s list of signed-in devices on Account (TS-101)? Recommended: yes, because a session lasts 30 days. Without an answer only a new password ends a session elsewhere. **Answered yes on 2026-12-24.**
+- **1a.** The code cites a design document (§ 1 to 9) that is not in this repository. May it be added under docs/? Recommended: yes. Without an answer it stays unknown what it fixes. **Yes: `docs/design.md`.**
+- **1b.** May Finish ask, may Pause be the filled button, may the figures grow, and may a paused ride look different (TS-03, TS-04, TS-70)? Recommended: yes. Without an answer they are built: the task is to improve the app, and the document that could forbid it cannot be read here. **Yes.**
+- **2.** May a ride go on recording by itself after the page was loaded again (TS-67)? Recommended: yes, when the last second is under five minutes old, and say so; only once a second tab can no longer take a ride over (TS-104). Without an answer /ride asks, as today. **Yes.**
+- **3.** May everybody who has the link learn that the rider stands still (TS-69)? Recommended: yes. Without an answer it is not built, and followers read "No signal from the rider", as today. **Yes.**
+- **4.** May a Route ride start without a confirmed wheel, and may the ride screen take the confirmation (TS-28)? Recommended: yes to both. Without an answer Start stays refused until Settings has it. **Yes to both.**
+- **5.** May Sharing privacy move from Account to Settings (TS-30)? Recommended: yes. Without an answer it stays on Account and is saved in place. **Yes.**
+- **6.** May History show dates in the rider’s own time zone while totals stay in UTC (TS-18)? Recommended: yes. Without an answer they stay in UTC and say so. **Yes.**
+- **7.** May the dashboard show two columns on a wide window (TS-14)? Recommended: yes, beside sharing and sensors. Without an answer it keeps four and takes the full width of the block. **No: it keeps four.**
+- **8.** Does this app take the kit’s list of signed-in devices on Account (TS-101)? Recommended: yes, because a session lasts 30 days. Without an answer only a new password ends a session elsewhere. **Yes.**
 
 ## Tracker
 
 | Severity | open | fixed | kit | deferred | rejected | total |
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
-| major | 1 | 31 | 0 | 1 | 0 | 33 |
-| minor | 1 | 56 | 0 | 2 | 0 | 59 |
+| major | 1 | 32 | 0 | 0 | 0 | 33 |
+| minor | 0 | 58 | 0 | 1 | 0 | 59 |
 | polish | 1 | 8 | 0 | 1 | 0 | 10 |
 
 ## Consolidated: one cause, several screens
@@ -188,7 +188,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Fix:** Send every form that loads the page today in place: the five of Settings, Set from maximum heart rate (TS-10) and Sharing privacy (TS-30). The kit holds Update ready back (TS-75). Behind that, a beforeunload question while $rideActive covers a reload, a closed tab and a typed address; it is let go when $storageLost is set, or the alert’s own Reload would ask too. Safari on an iPhone is known not to show it (not tried here). The ride time stays as it is. After a gap /ride says "Not recorded from 10:02 to 10:07. The time counts, the distance does not." Owner question: once a second tab can no longer take a ride over (TS-104), may a ride go on by itself after a page load, or does it ask as today?
 - **Code:** ui/src/lib/ride/session.ts:154 (the recorder lives in the page); ui/src/routes/(app)/settings/+page.svelte:55, :74, :95, :124, :141; ui/src/lib/slots/PrivacySection.svelte:17; ui/src/lib/offline/client.ts (applyUpdate)
 - **Same cause as:** KIT-57
-- **Resolution:** Built. The browser asks before the page is left, the ride says from when to when nothing was recorded, and an update of the app waits until the ride has finished. After a page load /ride still asks before it goes on, because question 2 has no answer.
+- **Resolution:** Built. The browser asks before the page is left, the ride says from when to when nothing was recorded, and an update of the app waits until the ride has finished. After a page load the ride goes on by itself when its last second is under five minutes old, and says so (owner, 2026-12-24). An older ride, and one paused by hand, is still asked about on /ride; so is every ride in a browser that cannot say whether another tab has it.
 - **Screens:** [Settings, a card saved during a ride: the recording has stopped](screens/settings-err-ride/README.md), [Account, sharing privacy saved during a ride: the recording has stopped](screens/account-err-ride/README.md), [Sync sheet, after Update ready was pressed during a ride: the recording has stopped](screens/sync-err-ride/README.md), [Ride, one left unfinished](screens/ride-recovered/README.md)
 
 ### TS-68
@@ -371,7 +371,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Fix:** The kit’s Page (KIT-06): one centred block of 920 px, from 1280 px up two columns of 448 px. Ride: figures and controls left, sharing, cues and sensors right. On this phone: waiting left, recent right. Settings: the ride settings left, cues and sharing right. The dashboard takes its columns from its own width and not from `landscape:`: two up to 599 px, four from 600 px, because four in 448 px would be tiles of 106 px. The code cites § 8 of the design for "4 sideways". Owner question: may the dashboard show two columns on a wide window?
 - **Code:** ui/src/routes/(offline)/ride/+page.svelte:170 and rides/+page.svelte:183 (no width); ui/src/routes/(app)/settings/+page.svelte:42; history/+page.svelte:22-28 (PageHeader outside the block); ui/src/lib/ride/dashboard/Dashboard.svelte:38
 - **Same cause as:** KIT-06
-- **Resolution:** Built for a phone. On a wide window the dashboard keeps four columns, because question 7 has no answer.
+- **Resolution:** Built for a phone. On a wide window the dashboard keeps four columns: the owner decided against two (2026-12-24).
 - **Screens:** [Ride, before the start](screens/ride-ready/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Ride, recording on a trainer: first screen](screens/ride-static/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Ride, recording on a trainer: scrolled to the end](screens/ride-static-end/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Ride, recording a route: page 1](screens/ride-route/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Ride, recording a route: page 2, the track](screens/ride-route-track/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Ride, paused](screens/ride-paused/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Ride, recording a route with no sensor and location refused](screens/ride-missing/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Ride, sharing: what the link shows](screens/ride-share/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Ride, sharing: a live link](screens/ride-share-live/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Ride, one left unfinished](screens/ride-recovered/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [On this phone](screens/rides/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [On this phone, a ride the server refused](screens/rides-refused/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [History](screens/history/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [A ride: route, map and charts](screens/ride-detail/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Settings](screens/settings/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light), [Edit dashboard, static rides](screens/dashboard-edit/README.md) (desktop-1280-dark, desktop-1280-light, desktop-1920-light)
 
 ### TS-20
@@ -484,13 +484,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-69
 
-**When the rider stops at a light, followers read "No signal from the rider"** · content · this repository · **deferred**
+**When the rider stops at a light, followers read "No signal from the rider"** · content · this repository · **fixed**
 
 - **Seen:** Tried against the real server with a ride by GPS. The rider stops, the app pauses by itself after 5 s and sends nothing more. In the picture, 37 s after the last figures, the share page says "No signal from the rider since 11:13", above a card still called Now with 31.0 km/h. Riding on clears it. A pause by hand does the same (read in the code). The words are the same as for a rider who has lost the connection, so the two cannot be told apart.
 - **Why it matters:** People open this page to know that somebody is all right. Every long light and every coffee looks like an accident.
 - **Fix:** An optional field 11 in Snapshot carries the state, recording or paused. A paused phone goes on sending, without speed, heart rate, cadence and power, so that a share page opened before the change shows no false speed either. shared.ts passes on the state and the time of the last sample (started_at plus t_ms, which stands still in a pause). The page says "Paused since 10:12" and calls the card "Last figures". A locked phone stops sending: once the last state is paused, the page says "Paused since 10:12. Last heard from at 10:20." and never "No signal". That stays for a ride that was recording, and for a phone with an older copy of the app, which sends no state. Owner question: may everybody who has the link learn that the rider stands still? Without an answer this is not built.
 - **Code:** proto/trackstand/v1/shares.proto:12-43 (Snapshot); ui/src/lib/ride/session.ts:138-151 (feed); ui/src/lib/ride/live.ts:12-29 (snapshotOf); ui/src/lib/server/shared.ts:36-46; ui/src/routes/share/+page.svelte:18, :64, :92-100
-- **Resolution:** Waits for the answer to question 3: followers read "No signal from the rider", as before.
+- **Resolution:** Built (owner, 2026-12-24). The page says "Paused since 10:12" and "Last figures", and "Paused since 10:12. Last heard from at 10:20." when the phone falls silent. The hidden start and end stay hidden while the rider stands still. A phone with an older copy of the app sends no state, and its page reads as before.
 - **Screens:** [A shared ride whose rider stopped at a light: the app paused by itself](screens/share-err-paused/README.md), [A shared ride, no signal from the rider](screens/share-silent/README.md)
 
 ### TS-70
@@ -652,7 +652,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** The rider was on the bike at 8:08. UTC is right for a server and wrong for a memory. DESIGN 1.5: dates have one definition.
 - **Fix:** One function for dates and times, "22 Dec 2026, 08:08", without seconds, used by the ride, phone, history and share pages. The server does not know the time zone, so History draws its dates again in the browser, as the share page does; without JavaScript they stay in UTC and say so. The totals stay in UTC weeks and months, so a ride near midnight can count in the week beside the one its date shows; the table says "Weeks and months in UTC". The name is stored with the ride on the phone and used in the title. Owner question: may History show dates in the rider’s own time zone while its totals stay in UTC?
 - **Code:** ui/src/lib/ride/history.ts:1, :10 (whenUtc); ui/src/routes/(offline)/rides/+page.svelte:166, :244; ride/+page.svelte:213
-- **Resolution:** Built as question 6 says without an answer: History stays in UTC and says so.
+- **Resolution:** Built (owner, 2026-12-24). One function writes every date, shorter the nearer it is: "09:37", "Yesterday 09:37", "22 Dec, 09:37"; of an earlier year "31 Dec 2026, 09:37" at most 30 days back and "22 Nov 2026" beyond (owner, 2026-12-25). History draws a ride’s date again in the browser, in the rider’s own time zone; without JavaScript it stays in UTC and says so. Weeks and months are counted in UTC, and the page says that at the totals.
 - **Screens:** [On this phone](screens/rides/README.md), [On this phone, a ride the server refused](screens/rides-refused/README.md), [On this phone, a ride the server keeps failing on](screens/rides-err-stuck/README.md), [On this phone, a refused ride still being recorded](screens/rides-err-open/README.md), [Ride, one left unfinished](screens/ride-recovered/README.md), [History](screens/history/README.md), [History, older rides](screens/history-older/README.md), [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: on a trainer](screens/ride-detail-static/README.md)
 
 ### TS-19
@@ -745,13 +745,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-28
 
-**A new rider cannot start until they confirm a wheel size, even for a ride by GPS** · usability · this repository · **deferred**
+**A new rider cannot start until they confirm a wheel size, even for a ride by GPS** · usability · this repository · **fixed**
 
 - **Seen:** Start is grey and a link says "Set your wheel size first". Settings already has 2105 in the field, in millimetres, and the rider has to press Save to confirm it. Nothing says where to find the number. A Route ride without a wheel sensor takes its speed from GPS and never uses it.
 - **Why it matters:** The first ride needs a trip through Settings, for a value that the app has filled in.
 - **Fix:** Ask on the ride screen, only for Static: "Wheel 2105 mm (700×25C). Use this / Change", with a short list of common tyre sizes. Route starts at once. The contract says the opposite: "Start is refused until then" (profile.proto, above wheel_confirmed). Owner question: may a Route ride start without a confirmed wheel, and may the ride screen take the confirmation?
 - **Code:** ui/src/routes/(offline)/ride/+page.svelte:47, :235-240; ui/src/routes/(app)/settings/+page.svelte:74-92; proto/trackstand/v1/profile.proto:133
-- **Resolution:** Waits for the answer to question 4: Start stays refused until Settings has the wheel size.
+- **Resolution:** Built (owner, 2026-12-24). A static ride asks on the ride screen, with "Use this" and "Change"; a route ride starts at once. A route ride begun with no confirmed wheel size counts no wheel to its end, only GPS, and says so by the sensors: a distance from a wrong size would be wrong for good.
 - **Screens:** [Ride, a new rider (no wheel size)](screens/ride-ready-new/README.md), [Settings](screens/settings/README.md)
 
 ### TS-29
@@ -773,7 +773,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** It is the setting with the most at stake, in the place where fewest will look, and saving it seems to do nothing.
 - **Fix:** Submit in place, with the answers of the cards in TS-10, a stale one included. That is built in any case. Then move the card to Settings as "Sharing", and link to it from the privacy sentence on the ride screen. It was put on Account on purpose (commit fc87079, "design § 9"). Owner question: may Sharing privacy move from Account to Settings?
 - **Code:** ui/src/lib/slots/PrivacySection.svelte:17-28
-- **Resolution:** Built in place. Sharing privacy stays on Account, because question 5 has no answer.
+- **Resolution:** Built (owner, 2026-12-24). The card is in Settings, and the sheet that makes a link leads to it. Its place on Account says where it is now.
 - **Screens:** [Account](screens/account/README.md), [Account, sharing privacy refused](screens/account-privacy-refused/README.md), [Account, sharing privacy saved](screens/account-privacy-saved/README.md) (desktop-1280-light, phone-390-dark, phone-390-light), [Account, sharing privacy changed on another device first](screens/account-privacy-err-stale/README.md) (desktop-1280-light, phone-390-dark, phone-390-light), [Account, sharing privacy saved during a ride: the recording has stopped](screens/account-err-ride/README.md)
 
 ### TS-31
@@ -1270,7 +1270,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Fix:** A `DevicesSection` in the package, taken from happybabytracker, whose page spec fixes its words: the title "Signed-in devices"; "Each row is a device or browser where you’re signed in. Signing one out ends that session only."; a row per session with the device, the Badge "This device" with "Active now", or "Last active 3 hours ago" and Sign out; "Sign out all other devices", which opens a second step that names the number, says that this device stays signed in, and works without JavaScript; "No other devices are signed in."; the toasts "Signed out {device}" and "Signed out of all other devices". One line is added: the API moves last_seen_at only for a sliding session, so when it equals created_at the row says "Signed in 3 hours ago". When the list cannot be read the section says so and the rest of Account stays. A generated file exports it as an account section with its load and its two actions; the starter slots/account.ts lists it. An app adds one line; the two that have a list of their own replace it with that line, and for the others it stays their choice. In trackstand: slots/account.ts lists the section. Owner question: does this app take the kit’s list of signed-in devices?
 - **Code:** ui/packages/tenant-kit-ui/src/lib/patterns/ (new); go/scaffold/templates/ui/kit/ui/src/lib/devices-section.ts.tmpl (new); ui/tenant/ui/src/lib/slots/account.ts.tmpl; proto/tenantkit/identity/v1/session.proto:39,45
 - **Same cause as:** KIT-63
-- **Resolution:** Built with the kit’s list. The owner said yes to question 8 on 2026-12-24.
+- **Resolution:** Built with the kit’s list (owner, 2026-12-24).
 - **Screens:** [Account](screens/account/README.md)
 
 ### TS-107
@@ -1286,13 +1286,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-109
 
-**Edit dashboard is wider than the phone with 200 % text** · accessibility · this repository · **open**
+**Edit dashboard is wider than the phone with 200 % text** · accessibility · this repository · **fixed**
 
 - **Seen:** Missed by the audit. With 200 % text the page is 556 px wide in a window of 320 or 390 px, because the page buttons keep their words on one line.
 - **Why it matters:** A person who needs large text has to scroll sideways to read and to reach the buttons.
 - **Fix:** The words of the page buttons wrap, and the card is never wider than the window.
 - **Code:** ui/src/lib/ride/dashboard/DashboardEditor.svelte
-- **Resolution:** Not built yet: it was found after the last complete test run.
+- **Resolution:** Built. The words of the page buttons wrap, and the page fits a window of 320 px with 200 % text.
 - **Screens:** [Edit dashboard, static rides](screens/dashboard-edit/README.md) (phone-390-light), [Edit dashboard, route rides with two pages](screens/dashboard-edit-route/README.md) (phone-390-light)
 
 ## Polish
@@ -1438,6 +1438,9 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, before the start](screens/ride-ready/README.md) | `/ride` | 8 | 0 | 5 | 3 | 0 |
 | [Ride, before the start, sensors connected](screens/ride-ready-sensors/README.md) | `/ride` | 8 | 0 | 0 | 1 | 0 |
 | [Ride, a new rider (no wheel size)](screens/ride-ready-new/README.md) | `/ride` | 8 | 0 | 1 | 2 | 0 |
+| [Ride: the wheel size, asked for once](screens/ride-wheel/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
+| [Ride: another wheel size](screens/ride-wheel-change/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
+| [Ride: a route ride begun with no confirmed wheel size](screens/ride-gps-only-on/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
 | [Ride, no JavaScript](screens/ride-nojs/README.md) | `/ride` | 7 | 0 | 0 | 1 | 0 |
 | [Ride, recording on a trainer: first screen](screens/ride-static/README.md) | `/ride` | 9 | 0 | 5 | 2 | 0 |
 | [Ride, recording on a trainer: scrolled to the end](screens/ride-static-end/README.md) | `/ride` | 8 | 0 | 3 | 1 | 0 |
@@ -1452,6 +1455,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, sharing: a live link](screens/ride-share-live/README.md) | `/ride` | 7 | 0 | 2 | 1 | 0 |
 | [Ride, just finished](screens/ride-finished/README.md) | `/ride` | 8 | 0 | 0 | 2 | 0 |
 | [Ride, one left unfinished](screens/ride-recovered/README.md) | `/ride` | 8 | 1 | 1 | 2 | 0 |
+| [Ride: goes on by itself after a page load](screens/ride-went-on/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
 | [Edit dashboard, static rides](screens/dashboard-edit/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 1 | 3 | 0 |
 | [Edit dashboard, route rides with two pages](screens/dashboard-edit-route/README.md) | `/dashboard/edit?kind=route` | 8 | 0 | 0 | 4 | 0 |
 | [Edit dashboard, just saved](screens/dashboard-edit-saved/README.md) | `/dashboard/edit?kind=static` | 8 | 0 | 1 | 0 | 0 |
@@ -1479,7 +1483,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Settings](screens/settings/README.md) | `/settings` | 9 | 0 | 6 | 4 | 0 |
 | [Settings, a section saved](screens/settings-saved/README.md) | `/settings` | 7 | 0 | 1 | 0 | 0 |
 | [Settings, values refused](screens/settings-refused/README.md) | `/settings` | 7 | 0 | 2 | 3 | 0 |
-| [Account, sharing privacy refused](screens/account-privacy-refused/README.md) | `/account` | 7 | 0 | 1 | 3 | 0 |
+| [Account, sharing privacy refused](screens/account-privacy-refused/README.md) | `/settings, before: /account` | 7 | 0 | 1 | 3 | 0 |
 | [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 0 | 0 | 2 |
 | [A shared ride, figures only](screens/share-figures/README.md) | `/share` | 7 | 0 | 0 | 0 | 1 |
 | [A shared ride, before its first figures](screens/share-waiting/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
@@ -1510,7 +1514,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Change single sign-on sheet, refused](screens/admin-users-relink-err/README.md) | `/admin/users` | 6 | 0 | 1 | 3 | 0 |
 | [Toast: single sign-on changed (answer simulated)](screens/admin-users-toast-relinked/README.md) | `/admin/users` | 6 | 1 | 0 | 3 | 2 |
 | [Settings, a card saved during a ride: the recording has stopped](screens/settings-err-ride/README.md) | `/settings` | 6 | 1 | 1 | 0 | 0 |
-| [Account, sharing privacy saved during a ride: the recording has stopped](screens/account-err-ride/README.md) | `/account` | 6 | 1 | 0 | 1 | 0 |
+| [Account, sharing privacy saved during a ride: the recording has stopped](screens/account-err-ride/README.md) | `/settings, before: /account` | 6 | 1 | 0 | 1 | 0 |
 | [Sync sheet during a ride, an update is ready](screens/sync-update-ready/README.md) | `/offline/sync` | 6 | 0 | 1 | 2 | 0 |
 | [Sync sheet, after Update ready was pressed during a ride: the recording has stopped](screens/sync-err-ride/README.md) | `/offline/sync` | 6 | 1 | 1 | 2 | 0 |
 | [Sign out during a ride, with nothing waiting to be sent: what the rider sees](screens/sign-out-err-ride/README.md) | `/login` | 6 | 1 | 0 | 1 | 0 |
@@ -1518,6 +1522,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, opened in a second tab while the first one records](screens/ride-err-second-tab/README.md) | `/ride` | 6 | 1 | 0 | 0 | 0 |
 | [Ride, History tapped with no connection during a recording](screens/ride-err-offline-nav/README.md) | `/history` | 6 | 0 | 1 | 0 | 0 |
 | [A shared ride whose rider stopped at a light: the app paused by itself](screens/share-err-paused/README.md) | `/share` | 6 | 0 | 1 | 0 | 0 |
+| [A shared ride: paused, and then nothing more from the phone](screens/share-paused-silent/README.md) | `/share` | 4 | 0 | 0 | 0 | 0 |
 | [Settings, Save tapped twice while the answer is held back](screens/settings-err-twice/README.md) | `/settings` | 6 | 0 | 0 | 1 | 0 |
 | [A ride: Delete tapped twice while the answer is held back](screens/ride-detail-err-delete-twice/README.md) | `/history/[id]` | 6 | 0 | 1 | 1 | 0 |
 | [Sign in, both fields blank](screens/login-err-blank/README.md) | `/login` | 6 | 0 | 0 | 2 | 0 |
@@ -1528,8 +1533,8 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Settings, cues refused](screens/settings-err-cues/README.md) | `/settings` | 6 | 0 | 2 | 3 | 0 |
 | [Settings, changed on another device first](screens/settings-err-stale/README.md) | `/settings` | 6 | 0 | 1 | 0 | 0 |
 | [Settings, Save while the API is unreachable](screens/settings-err-submit/README.md) | `/settings` | 6 | 0 | 2 | 0 | 0 |
-| [Account, sharing privacy saved](screens/account-privacy-saved/README.md) | `/account` | 6 | 0 | 0 | 1 | 0 |
-| [Account, sharing privacy changed on another device first](screens/account-privacy-err-stale/README.md) | `/account` | 6 | 0 | 0 | 1 | 0 |
+| [Account, sharing privacy saved](screens/account-privacy-saved/README.md) | `/settings, before: /account` | 6 | 0 | 0 | 1 | 0 |
+| [Account, sharing privacy changed on another device first](screens/account-privacy-err-stale/README.md) | `/settings, before: /account` | 6 | 0 | 0 | 1 | 0 |
 | [A ride: a name over 100 characters](screens/ride-detail-rename-err-long/README.md) | `/history/[id]` | 6 | 0 | 0 | 0 | 0 |
 | [A ride: Rename while the API is unreachable](screens/ride-detail-rename-err-submit/README.md) | `/history/[id]` | 6 | 0 | 2 | 0 | 0 |
 | [A ride: Delete while the API is unreachable](screens/ride-detail-delete-err-submit/README.md) | `/history/[id]` | 6 | 0 | 2 | 0 | 0 |
