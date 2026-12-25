@@ -4,16 +4,16 @@
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { AlertDialog, AppShell, Button, drawerRoutes, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
-	import { removeIdentity } from '@hom3lab/tenant-kit-ui/offline';
+	import { writeIdentity } from '@hom3lab/tenant-kit-ui/offline';
 	import { nav } from '../nav.js';
-	import { offline, postSignOut, type Sync } from '../offline/client.js';
+	import { offline, postSignOut, type NoIdentity, type Offline, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
 	import { isUploaded, type RideRow } from '../ride/chunks.js';
 	import { goOn } from '../ride/go-on.js';
 	import { ELSEWHERE, rideLock } from '../ride/lock.js';
 	import { PHONE, setRideShell, SIGN_IN_AFTER } from '../ride/screen.js';
 	import { deleteRide } from '../ride/shares.js';
-	import { unfinishedRide, within, type Unfinished } from '../ride/sign-out.js';
+	import { ANSWER_MS, unfinishedRide, within, type Unfinished } from '../ride/sign-out.js';
 
 	// The shell around every signed-in page (routes/(app)), drawn by the kit's layout. It is handed the app's name, the
 	// navigation (the kit's entries, then lib/nav.ts), the kit's pages a data-drawer link opens in a sheet, and the
@@ -115,7 +115,7 @@
 	const titles = { unreadable: 'This ride can’t be finished.', unsent: 'Send your ride first', silent: 'Sign out?' };
 	const title = $derived(ride.why in titles ? titles[ride.why as keyof typeof titles] : 'Finish your ride first');
 
-	/** The signed-in person's store, or none: a store that cannot be opened asks nothing. */
+	/** The signed-in person's store, or none. */
 	async function opened() {
 		const o = await offline().catch(() => undefined);
 		return o === undefined || 'reason' in o ? undefined : o;
@@ -128,18 +128,32 @@
 		return false;
 	}
 
-	async function signOut() {
-		const o = $rideActive ? undefined : await opened();
-		const found = $rideActive ? { why: 'here' as const } : o && (await unfinishedRide(o.store, rideLock(o.identity.userId)));
-		if (!found) return sync?.signOut();
-		ride = found === 'silent' ? { why: found } : found;
+	function ask(about: typeof ride) {
+		ride = about;
 		asking = true;
 	}
 
-	/** A silent store is left as it is, and without its identity it opens only once its rider signs in again. */
+	async function signOut() {
+		if ($rideActive) return ask({ why: 'here' });
+		// Twice: offline() waits for the server first.
+		const o = await within<Offline | NoIdentity | 'silent'>(offline(), 2 * ANSWER_MS, 'silent');
+		if (o === 'silent') return ask({ why: o });
+		if ('reason' in o) return postSignOut();
+		const found = await unfinishedRide(o.store, rideLock(o.identity.userId));
+		if (found) return ask(found === 'silent' ? { why: found } : found);
+		await kitSignOut();
+	}
+
+	/** Asks about what waits to be sent. The page has it only once SyncHost's own look at the store is over. */
+	async function kitSignOut() {
+		for (const end = Date.now() + ANSWER_MS; !sync && Date.now() < end; ) await new Promise((r) => setTimeout(r, 50));
+		if (sync) sync.signOut();
+		else ask({ why: 'silent' });
+	}
+
+	/** A silent store is left as it is, and without the identity it opens only once its rider signs in again. */
 	async function hideAndSignOut() {
-		const o = await opened();
-		if (o) await within(removeIdentity(appName, o.identity.userId), HIDE_MS, undefined);
+		await within(writeIdentity(appName, null), HIDE_MS, undefined);
 		postSignOut();
 	}
 
@@ -153,7 +167,7 @@
 		} catch {
 			// A store that refuses the delete keeps everything, as the kit's sign-out does.
 			asking = deleting = false;
-			return sync?.signOut();
+			return kitSignOut();
 		}
 		asking = deleting = false;
 		await signOut();
@@ -161,7 +175,7 @@
 </script>
 
 <div class="contents {bare ? TOASTS : ''}">
-	<AppShell {appName} entries={shown} {bare} drawer={sheets} onSignOut={sync ? signOut : undefined}>
+	<AppShell {appName} entries={shown} {bare} drawer={sheets} onSignOut={signOut}>
 		{#snippet actions()}
 			<!-- A sign-in would leave the ride screen (design § 3 "Session"): while a ride is open it waits. -->
 			{#if sync}

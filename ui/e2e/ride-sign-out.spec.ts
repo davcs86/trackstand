@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
 import { dropEntries, fakeSensors, finishRide, freeStore, holdStore, leftLongAgo, makeRider, newRider, onDevice, status, workerActive, type Rider } from './ride';
 
@@ -6,7 +6,7 @@ import { dropEntries, fakeSensors, finishRide, freeStore, holdStore, leftLongAgo
 test.describe.configure({ mode: 'serial' });
 test.use({ extraHTTPHeaders: ownAddress('ride-sign-out') });
 
-const riders = [...Array(8)].map(newRider);
+const riders = [...Array(13)].map(newRider);
 
 test.beforeAll(async ({ browser }) => {
 	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('ride-sign-out') });
@@ -194,6 +194,82 @@ test('a store in which nothing answers: Sign out asks all the same', async ({ pa
 	await holdStore(page, 'rides', 'samples', '__outbox');
 	await signOutUnread(page);
 	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
+});
+
+test('a ride open on this page, and a store that has not answered since: Sign out asks all the same', async ({ page }) => {
+	await ride(page, riders[8]);
+	await holdStore(page, 'rides', 'samples');
+	await nav(page, 'Settings').click();
+	await expect(heading(page, 'Settings')).toBeVisible();
+	await signOutButton(page).click();
+	await expect(ask(page).getByRole('heading', { name: 'Finish your ride first' })).toBeVisible();
+	await expect(ask(page).getByText('This ride is not finished yet. Finish it, then sign out.')).toBeVisible();
+	await freeStore(page);
+});
+
+/** Opens Account while another tab keeps these collections busy, so that the page's store has said nothing yet. */
+async function accountHeld(page: Page, context: BrowserContext, ...collections: [string, ...string[]]) {
+	const second = await context.newPage();
+	await second.goto('/offline/sync');
+	await expect(second.getByRole('dialog', { name: 'Sync', exact: true })).toBeVisible();
+	await holdStore(second, ...collections);
+	await page.goto('/account');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('link', { name: /Synced|waiting|not sent/ })).toHaveCount(0);
+	return second;
+}
+
+test('a page whose store has not answered yet: Sign out asks, then deletes nothing and hides it', async ({ page, context }) => {
+	await ride(page, riders[9]);
+	await leftLongAgo(page);
+	const second = await accountHeld(page, context, 'rides', 'samples', '__outbox');
+	await signOutUnread(page);
+	await second.close();
+	await hidden(page);
+});
+
+test('a page whose store does not open: Sign out asks, then deletes nothing and hides it', async ({ page }) => {
+	await ride(page, riders[10]);
+	await leftLongAgo(page);
+	await page.addInitScript(() => {
+		const open = indexedDB.open.bind(indexedDB);
+		indexedDB.open = (name, version) => {
+			if (name.startsWith('tk:trackstand:u:') && location.pathname === '/account') throw new DOMException('blocked', 'SecurityError');
+			return open(name, version);
+		};
+	});
+	await page.goto('/account');
+	await page.waitForLoadState('networkidle');
+	await signOutUnread(page);
+	await hidden(page);
+});
+
+test('a finished ride that waits to be sent, on a page whose sync status is not there yet: Sign out asks', async ({ page, context }) => {
+	await ride(page, riders[11]);
+	await context.setOffline(true);
+	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(1);
+	await finishRide(page);
+	await context.route('**/offline/outbox', (route) => route.abort('failed'));
+	await context.setOffline(false);
+	const second = await accountHeld(page, context, 'samples');
+	await signOutButton(page).click();
+	await second.waitForTimeout(500);
+	await freeStore(second);
+	await expect(ask(page).getByRole('heading', { name: 'Sign out with unsent changes?', exact: true })).toBeVisible({ timeout: 15_000 });
+	await button(page, 'Stay').click();
+	await expect(heading(page, 'Account')).toBeVisible();
+	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['finished']);
+});
+
+test('nothing to ask about, on a page whose store answers late: Sign out waits, and nothing stays on this phone', async ({ page, context }) => {
+	await signIn(page, riders[12]);
+	await workerActive(page);
+	await expect(status(page, 'Synced')).toBeVisible();
+	const second = await accountHeld(page, context, 'rides', 'samples');
+	await signOutButton(page).click();
+	await second.close();
+	await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
+	expect(await databases(page)).toBe(0);
 });
 
 test('a finished ride that nothing would send: On this phone sends it again, and Sign out asks first', async ({ page, context }) => {
