@@ -146,6 +146,16 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 	for _, p := range shared.Points {
 		res.Track = append(res.Track, &apiv1.TrackPoint{Lat: p.Lat, Lon: p.Lon, BreakBefore: p.BreakBefore})
 	}
+	if len(res.Track) == 0 {
+		switch {
+		case !ride.Complete:
+			res.NoTrackReason = apiv1.NoTrackReason_NO_TRACK_REASON_NOT_YET
+		case shared.NoFix:
+			res.NoTrackReason = apiv1.NoTrackReason_NO_TRACK_REASON_NO_FIX
+		default:
+			res.NoTrackReason = apiv1.NoTrackReason_NO_TRACK_REASON_HIDDEN
+		}
+	}
 	if res.Snapshot != nil {
 		res.Snapshot.DistanceM = nil
 		if shared.LengthM > 0 {
@@ -162,7 +172,7 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.SharedRide, privacy *apiv1.Privacy) (track.Shared, error) {
 	n, lastT, err := store.ContiguousChunks(ctx, tx, ride.RideID, ride.ChunkLimit)
 	if err != nil || n == 0 {
-		return track.Shared{}, err
+		return track.Shared{NoFix: true}, err
 	}
 	key := track.Key{Chunks: n, StartHideM: float64(privacy.GetStartHideM()), EndHideM: float64(privacy.GetEndHideM()),
 		Finished: ride.Finished}

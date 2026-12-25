@@ -158,6 +158,10 @@
 			<h2 id="track" class="text-(length:--font-size-section) font-(--heading-weight)">Track</h2>
 			{#if view.track.length > 0}
 				<TrackMap points={view.track} tileUrl={view.tileUrl} of={view.finished ? 'finished' : 'rider'} />
+			{:else if view.noTrack === 'no fix'}
+				<p>This ride has no track.</p>
+			{:else if view.noTrack === 'hidden'}
+				<p>No part of the track can be shown: its start and its end are hidden.</p>
 			{:else}
 				<p>No part of the track can be shown yet: its start and its end are hidden.</p>
 			{/if}

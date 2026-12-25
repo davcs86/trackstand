@@ -73,6 +73,62 @@ func (SnapshotState) EnumDescriptor() ([]byte, []int) {
 	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{0}
 }
 
+// NoTrackReason says why a link with location has no track to show, and nothing about where the ride is or how long.
+type NoTrackReason int32
+
+const (
+	NoTrackReason_NO_TRACK_REASON_UNSPECIFIED NoTrackReason = 0
+	// There may be one later: the ride goes on, or its end is still on the phone.
+	NoTrackReason_NO_TRACK_REASON_NOT_YET NoTrackReason = 1
+	// The ride is complete, and all of it lies within the hidden start and end.
+	NoTrackReason_NO_TRACK_REASON_HIDDEN NoTrackReason = 2
+	// The ride is complete, and no accurate position was recorded.
+	NoTrackReason_NO_TRACK_REASON_NO_FIX NoTrackReason = 3
+)
+
+// Enum value maps for NoTrackReason.
+var (
+	NoTrackReason_name = map[int32]string{
+		0: "NO_TRACK_REASON_UNSPECIFIED",
+		1: "NO_TRACK_REASON_NOT_YET",
+		2: "NO_TRACK_REASON_HIDDEN",
+		3: "NO_TRACK_REASON_NO_FIX",
+	}
+	NoTrackReason_value = map[string]int32{
+		"NO_TRACK_REASON_UNSPECIFIED": 0,
+		"NO_TRACK_REASON_NOT_YET":     1,
+		"NO_TRACK_REASON_HIDDEN":      2,
+		"NO_TRACK_REASON_NO_FIX":      3,
+	}
+)
+
+func (x NoTrackReason) Enum() *NoTrackReason {
+	p := new(NoTrackReason)
+	*p = x
+	return p
+}
+
+func (x NoTrackReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NoTrackReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_trackstand_v1_shares_proto_enumTypes[1].Descriptor()
+}
+
+func (NoTrackReason) Type() protoreflect.EnumType {
+	return &file_trackstand_v1_shares_proto_enumTypes[1]
+}
+
+func (x NoTrackReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use NoTrackReason.Descriptor instead.
+func (NoTrackReason) EnumDescriptor() ([]byte, []int) {
+	return file_trackstand_v1_shares_proto_rawDescGZIP(), []int{1}
+}
+
 // Snapshot is a ride in progress as the phone last published it. Each figure is set only when its source gave one.
 type Snapshot struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
@@ -795,7 +851,9 @@ type GetSharedRideResponse struct {
 	// The visible stretch only: the hidden start and end never leave the server. Empty without location.
 	Track []*TrackPoint `protobuf:"bytes,8,rep,name=track,proto3" json:"track,omitempty"`
 	// Unset while the ride is ridden: its end once FinishRide has told it, before that when the server learned of it.
-	FinishedAt    *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	FinishedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	// Set only with location and an empty track.
+	NoTrackReason NoTrackReason `protobuf:"varint,10,opt,name=no_track_reason,json=noTrackReason,proto3,enum=trackstand.v1.NoTrackReason" json:"no_track_reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -893,6 +951,13 @@ func (x *GetSharedRideResponse) GetFinishedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *GetSharedRideResponse) GetNoTrackReason() NoTrackReason {
+	if x != nil {
+		return x.NoTrackReason
+	}
+	return NoTrackReason_NO_TRACK_REASON_UNSPECIFIED
+}
+
 var File_trackstand_v1_shares_proto protoreflect.FileDescriptor
 
 const file_trackstand_v1_shares_proto_rawDesc = "" +
@@ -956,7 +1021,7 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\aride_id\x18\x01 \x01(\tB \xbaH\x1d\xc8\x01\x01r\x182\x16^[A-Za-z0-9_-]{22,64}$R\x06rideId\"\x11\n" +
 	"\x0fEndLiveResponse\"K\n" +
 	"\x14GetSharedRideRequest\x123\n" +
-	"\x05token\x18\x01 \x01(\tB\x1d\xbaH\x1a\xc8\x01\x01r\x152\x13^[A-Za-z0-9_-]{43}$R\x05token\"\xd6\x03\n" +
+	"\x05token\x18\x01 \x01(\tB\x1d\xbaH\x1a\xc8\x01\x01r\x152\x13^[A-Za-z0-9_-]{43}$R\x05token\"\x9c\x04\n" +
 	"\x15GetSharedRideResponse\x12\x1d\n" +
 	"\n" +
 	"rider_name\x18\x01 \x01(\tR\triderName\x12+\n" +
@@ -970,11 +1035,18 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\rwith_location\x18\a \x01(\bR\fwithLocation\x12/\n" +
 	"\x05track\x18\b \x03(\v2\x19.trackstand.v1.TrackPointR\x05track\x12;\n" +
 	"\vfinished_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"finishedAt*h\n" +
+	"finishedAt\x12D\n" +
+	"\x0fno_track_reason\x18\n" +
+	" \x01(\x0e2\x1c.trackstand.v1.NoTrackReasonR\rnoTrackReason*h\n" +
 	"\rSnapshotState\x12\x1e\n" +
 	"\x1aSNAPSHOT_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18SNAPSHOT_STATE_RECORDING\x10\x01\x12\x19\n" +
-	"\x15SNAPSHOT_STATE_PAUSED\x10\x02B>Z<github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1b\x06proto3"
+	"\x15SNAPSHOT_STATE_PAUSED\x10\x02*\x85\x01\n" +
+	"\rNoTrackReason\x12\x1f\n" +
+	"\x1bNO_TRACK_REASON_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17NO_TRACK_REASON_NOT_YET\x10\x01\x12\x1a\n" +
+	"\x16NO_TRACK_REASON_HIDDEN\x10\x02\x12\x1a\n" +
+	"\x16NO_TRACK_REASON_NO_FIX\x10\x03B>Z<github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1b\x06proto3"
 
 var (
 	file_trackstand_v1_shares_proto_rawDescOnce sync.Once
@@ -988,50 +1060,52 @@ func file_trackstand_v1_shares_proto_rawDescGZIP() []byte {
 	return file_trackstand_v1_shares_proto_rawDescData
 }
 
-var file_trackstand_v1_shares_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_trackstand_v1_shares_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_trackstand_v1_shares_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_trackstand_v1_shares_proto_goTypes = []any{
 	(SnapshotState)(0),            // 0: trackstand.v1.SnapshotState
-	(*Snapshot)(nil),              // 1: trackstand.v1.Snapshot
-	(*MintShareRequest)(nil),      // 2: trackstand.v1.MintShareRequest
-	(*MintShareResponse)(nil),     // 3: trackstand.v1.MintShareResponse
-	(*ListSharesRequest)(nil),     // 4: trackstand.v1.ListSharesRequest
-	(*Share)(nil),                 // 5: trackstand.v1.Share
-	(*ListSharesResponse)(nil),    // 6: trackstand.v1.ListSharesResponse
-	(*RevokeShareRequest)(nil),    // 7: trackstand.v1.RevokeShareRequest
-	(*RevokeShareResponse)(nil),   // 8: trackstand.v1.RevokeShareResponse
-	(*PublishLiveRequest)(nil),    // 9: trackstand.v1.PublishLiveRequest
-	(*PublishLiveResponse)(nil),   // 10: trackstand.v1.PublishLiveResponse
-	(*EndLiveRequest)(nil),        // 11: trackstand.v1.EndLiveRequest
-	(*EndLiveResponse)(nil),       // 12: trackstand.v1.EndLiveResponse
-	(*GetSharedRideRequest)(nil),  // 13: trackstand.v1.GetSharedRideRequest
-	(*GetSharedRideResponse)(nil), // 14: trackstand.v1.GetSharedRideResponse
-	(*CreateRideRequest)(nil),     // 15: trackstand.v1.CreateRideRequest
-	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
-	(RideKind)(0),                 // 17: trackstand.v1.RideKind
-	(RideStatus)(0),               // 18: trackstand.v1.RideStatus
-	(*TrackPoint)(nil),            // 19: trackstand.v1.TrackPoint
+	(NoTrackReason)(0),            // 1: trackstand.v1.NoTrackReason
+	(*Snapshot)(nil),              // 2: trackstand.v1.Snapshot
+	(*MintShareRequest)(nil),      // 3: trackstand.v1.MintShareRequest
+	(*MintShareResponse)(nil),     // 4: trackstand.v1.MintShareResponse
+	(*ListSharesRequest)(nil),     // 5: trackstand.v1.ListSharesRequest
+	(*Share)(nil),                 // 6: trackstand.v1.Share
+	(*ListSharesResponse)(nil),    // 7: trackstand.v1.ListSharesResponse
+	(*RevokeShareRequest)(nil),    // 8: trackstand.v1.RevokeShareRequest
+	(*RevokeShareResponse)(nil),   // 9: trackstand.v1.RevokeShareResponse
+	(*PublishLiveRequest)(nil),    // 10: trackstand.v1.PublishLiveRequest
+	(*PublishLiveResponse)(nil),   // 11: trackstand.v1.PublishLiveResponse
+	(*EndLiveRequest)(nil),        // 12: trackstand.v1.EndLiveRequest
+	(*EndLiveResponse)(nil),       // 13: trackstand.v1.EndLiveResponse
+	(*GetSharedRideRequest)(nil),  // 14: trackstand.v1.GetSharedRideRequest
+	(*GetSharedRideResponse)(nil), // 15: trackstand.v1.GetSharedRideResponse
+	(*CreateRideRequest)(nil),     // 16: trackstand.v1.CreateRideRequest
+	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
+	(RideKind)(0),                 // 18: trackstand.v1.RideKind
+	(RideStatus)(0),               // 19: trackstand.v1.RideStatus
+	(*TrackPoint)(nil),            // 20: trackstand.v1.TrackPoint
 }
 var file_trackstand_v1_shares_proto_depIdxs = []int32{
 	0,  // 0: trackstand.v1.Snapshot.state:type_name -> trackstand.v1.SnapshotState
-	15, // 1: trackstand.v1.MintShareRequest.ride:type_name -> trackstand.v1.CreateRideRequest
-	16, // 2: trackstand.v1.MintShareResponse.expires_at:type_name -> google.protobuf.Timestamp
-	16, // 3: trackstand.v1.Share.created_at:type_name -> google.protobuf.Timestamp
-	16, // 4: trackstand.v1.Share.expires_at:type_name -> google.protobuf.Timestamp
-	5,  // 5: trackstand.v1.ListSharesResponse.shares:type_name -> trackstand.v1.Share
-	1,  // 6: trackstand.v1.PublishLiveRequest.snapshot:type_name -> trackstand.v1.Snapshot
-	17, // 7: trackstand.v1.GetSharedRideResponse.kind:type_name -> trackstand.v1.RideKind
-	16, // 8: trackstand.v1.GetSharedRideResponse.started_at:type_name -> google.protobuf.Timestamp
-	18, // 9: trackstand.v1.GetSharedRideResponse.status:type_name -> trackstand.v1.RideStatus
-	1,  // 10: trackstand.v1.GetSharedRideResponse.snapshot:type_name -> trackstand.v1.Snapshot
-	16, // 11: trackstand.v1.GetSharedRideResponse.snapshot_at:type_name -> google.protobuf.Timestamp
-	19, // 12: trackstand.v1.GetSharedRideResponse.track:type_name -> trackstand.v1.TrackPoint
-	16, // 13: trackstand.v1.GetSharedRideResponse.finished_at:type_name -> google.protobuf.Timestamp
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	16, // 1: trackstand.v1.MintShareRequest.ride:type_name -> trackstand.v1.CreateRideRequest
+	17, // 2: trackstand.v1.MintShareResponse.expires_at:type_name -> google.protobuf.Timestamp
+	17, // 3: trackstand.v1.Share.created_at:type_name -> google.protobuf.Timestamp
+	17, // 4: trackstand.v1.Share.expires_at:type_name -> google.protobuf.Timestamp
+	6,  // 5: trackstand.v1.ListSharesResponse.shares:type_name -> trackstand.v1.Share
+	2,  // 6: trackstand.v1.PublishLiveRequest.snapshot:type_name -> trackstand.v1.Snapshot
+	18, // 7: trackstand.v1.GetSharedRideResponse.kind:type_name -> trackstand.v1.RideKind
+	17, // 8: trackstand.v1.GetSharedRideResponse.started_at:type_name -> google.protobuf.Timestamp
+	19, // 9: trackstand.v1.GetSharedRideResponse.status:type_name -> trackstand.v1.RideStatus
+	2,  // 10: trackstand.v1.GetSharedRideResponse.snapshot:type_name -> trackstand.v1.Snapshot
+	17, // 11: trackstand.v1.GetSharedRideResponse.snapshot_at:type_name -> google.protobuf.Timestamp
+	20, // 12: trackstand.v1.GetSharedRideResponse.track:type_name -> trackstand.v1.TrackPoint
+	17, // 13: trackstand.v1.GetSharedRideResponse.finished_at:type_name -> google.protobuf.Timestamp
+	1,  // 14: trackstand.v1.GetSharedRideResponse.no_track_reason:type_name -> trackstand.v1.NoTrackReason
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_trackstand_v1_shares_proto_init() }
@@ -1046,7 +1120,7 @@ func file_trackstand_v1_shares_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_trackstand_v1_shares_proto_rawDesc), len(file_trackstand_v1_shares_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,

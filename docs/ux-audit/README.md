@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 125 of the 130 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Three are open: "Add a sensor" waits until the app can connect sensors (TS-05), the kit's own sentences keep straight apostrophes (TS-42), and the ride time stands still while the phone's clock is behind (TS-130). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 126 of the 131 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Three are open: "Add a sensor" waits until the app can connect sensors (TS-05), the kit's own sentences keep straight apostrophes (TS-42), and the ride time stands still while the phone's clock is behind (TS-130). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -37,7 +37,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 41 | 0 | 0 | 0 | 42 |
-| minor | 1 | 65 | 0 | 1 | 0 | 67 |
+| minor | 1 | 66 | 0 | 1 | 0 | 68 |
 | polish | 1 | 11 | 0 | 1 | 0 | 13 |
 
 ## Consolidated: one cause, several screens
@@ -1486,6 +1486,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Resolution:** Open: written down only, not part of this update.
 - **Screens:** [Ride: goes on by itself after a page load](screens/ride-went-on/README.md), [Ride, one left unfinished](screens/ride-recovered/README.md)
 
+### TS-131
+
+**A shared page without a track always says that it cannot be shown yet** · content · this repository · **fixed**
+
+- **Seen:** “No part of the track can be shown yet: its start and its end are hidden.” also stands on the page of a finished ride that is shorter than the two distances, and on that of a ride without any fix.
+- **Why it matters:** Whoever has the link waits for something that never comes, and reads that something is hidden where there is nothing.
+- **Fix:** A complete ride has “No part of the track can be shown: its start and its end are hidden.”, and one without an accurate fix “This ride has no track.”
+- **Code:** ui/src/routes/share/+page.svelte; ui/src/lib/server/shared.ts; api/internal/service/shares.go
+- **Resolution:** Built as written (owner, 2026-12-25). Until every chunk is there the page says “yet”, as a line may still come.
+- **Screens:** [A shared ride, finished](screens/share-finished/README.md), [A shared ride, live with the map](screens/share/README.md)
+
 ## Polish
 
 ### TS-39
@@ -1708,11 +1719,11 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Settings, a section saved](screens/settings-saved/README.md) | `/settings` | 7 | 0 | 1 | 0 | 0 |
 | [Settings, values refused](screens/settings-refused/README.md) | `/settings` | 7 | 0 | 2 | 3 | 0 |
 | [Account, sharing privacy refused](screens/account-privacy-refused/README.md) | `/settings, before: /account` | 7 | 0 | 1 | 3 | 0 |
-| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 6 | 1 | 2 |
+| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 6 | 2 | 2 |
 | [A shared ride, figures only](screens/share-figures/README.md) | `/share` | 7 | 0 | 0 | 0 | 1 |
 | [A shared ride, before its first figures](screens/share-waiting/README.md) | `/share` | 7 | 0 | 1 | 0 | 0 |
 | [A shared ride, no signal from the rider](screens/share-silent/README.md) | `/share` | 7 | 1 | 1 | 1 | 1 |
-| [A shared ride, finished](screens/share-finished/README.md) | `/share` | 7 | 1 | 3 | 1 | 1 |
+| [A shared ride, finished](screens/share-finished/README.md) | `/share` | 7 | 1 | 3 | 2 | 1 |
 | [A shared ride whose link has ended](screens/share-ended/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
 | [Sign in, the app cannot be reached](screens/login-err-unreachable/README.md) | `/login` | 6 | 0 | 0 | 3 | 0 |
 | [Sign in, single sign-on needs linking first](screens/login-err-sso/README.md) | `/login` | 6 | 0 | 0 | 1 | 0 |

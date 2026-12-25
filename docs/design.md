@@ -293,7 +293,12 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
     this code at 500 m, in a synthetic town and in the attacker's favour, that finds where the ride starts, and where it
     ends, to about 20 m after one recorded ride and about 10 m after three (medians). Without the current speed it would
     be about 75 m and 35 m. The way out for a rider is a link with the figures only: it has no position in it.
-  - A ride shorter than the two distances together shows no track, and one a little longer may show none either.
+  - A ride shorter than the two distances together shows no track, and one a little longer may show none either. The page
+    then says why (owner, 2026-12-25). While there may be a line later: "No part of the track can be shown yet: its start
+    and its end are hidden." Once the ride is complete: "No part of the track can be shown: its start and its end are
+    hidden.", or, if it has no accurate fix, "This ride has no track." The answer tells which of the three it is and no
+    more. Only `FinishRide` makes a ride complete: before it, a live ride may still get its first fix, and the phone may
+    hold the end of a finished one, so both have the first sentence.
   The sheet that mints the link says what a viewer will see. The page sends `noindex` and § 7's `Referrer-Policy`.
 - **Privacy settings** (in the rider's profile, under Settings; owner, 2026-12-24: before, they were under Account,
   where a card still leads to them): the start distance and the end distance, each 0 to 5000 m (default 500; 0 turns

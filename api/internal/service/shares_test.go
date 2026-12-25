@@ -1484,3 +1484,61 @@ func TestStandingClockKeepsTheRiderHidden(t *testing.T) {
 		})
 	}
 }
+
+// TestNoTrackSaysWhy: without a line to show, a link with location learns whether there may be one later, whether the ride
+// is hidden whole, or whether it has no position. Only a complete ride is sure to get none.
+func TestNoTrackSaysWhy(t *testing.T) {
+	bare := func(n int, accuracy *float32) []*apiv1.Sample {
+		var out []*apiv1.Sample
+		for i := range n {
+			s := &apiv1.Sample{TMs: uint32(i * 1000)}
+			if accuracy != nil {
+				s.Lat, s.Lon, s.Accuracy = proto.Float64(4.6+float64(i)*1e-4), proto.Float64(-74.1), accuracy
+			}
+			out = append(out, s)
+		}
+		return out
+	}
+	const notYet, hidden, noFix, none = apiv1.NoTrackReason_NO_TRACK_REASON_NOT_YET, apiv1.NoTrackReason_NO_TRACK_REASON_HIDDEN,
+		apiv1.NoTrackReason_NO_TRACK_REASON_NO_FIX, apiv1.NoTrackReason_NO_TRACK_REASON_UNSPECIFIED
+	for name, c := range map[string]struct {
+		ride           []*apiv1.Sample
+		live, complete apiv1.NoTrackReason
+	}{
+		"shorter than the two distances": {ridden(0, 60), notYet, hidden},
+		"no fix at all":                  {bare(300, nil), notYet, noFix},
+		"no accurate fix":                {bare(300, proto.Float32(80)), notYet, noFix},
+		"long enough for a line":         {ridden(0, 300), none, none},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			_, token := e.signIn(t, "rider1", "rider")
+			r := newRide(t, time.Now().Add(-20*time.Minute))
+			link, figures := e.mustMint(t, token, r, true), e.mustMint(t, token, r, false)
+			look := func(when string, want apiv1.NoTrackReason) {
+				t.Helper()
+				got := e.mustShared(t, link.GetToken())
+				if got.GetNoTrackReason() != want || (len(got.GetTrack()) == 0) != (want != none) {
+					t.Fatalf("%s: %v with %d points, want %v", when, got.GetNoTrackReason(), len(got.GetTrack()), want)
+				}
+				if got := e.mustShared(t, figures.GetToken()).GetNoTrackReason(); got != none {
+					t.Fatalf("%s: the link with the figures only says %v", when, got)
+				}
+			}
+			look("before the first chunk", notYet)
+			chunks := e.upload(t, token, r.GetId(), 0, c.ride)
+			look("before the first snapshot", notYet)
+			e.publishAt(t, token, r.GetId(), c.ride[len(c.ride)-1])
+			look("live", c.live)
+			if err := e.endLive(token, r.GetId()); err != nil {
+				t.Fatal(err)
+			}
+			look("finished, the phone may hold more", c.live)
+			if err := e.finish(t, token, r.GetId(), chunks, time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			look("complete", c.complete)
+			look("complete, from the cache", c.complete)
+		})
+	}
+}

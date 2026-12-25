@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { bigTextMisfits, fakeSensors, makeRider, newRider, finishRide } from './ride';
+import { bigTextMisfits, fakeSensors, makeRider, newRider, finishRide, upload } from './ride';
 import { sharedRouteRide } from './share';
 
 // Sharing a ride in progress (design § 9): the sheet on the ride screen mints a link shown once and revokes it through
@@ -327,6 +327,44 @@ const answers = (watch: Page, rewrite: (view: Record<string, unknown>) => Record
 			return route.fulfill({ response: res, json: rewrite((await res.json()) as Record<string, unknown>) });
 		}
 	);
+
+test('without a line to show, a page with location says why, and only for good once the ride is all there', async ({ browser, page }) => {
+	test.setTimeout(90_000);
+	await signIn(page, rider);
+	const YET = 'No part of the track can be shown yet: its start and its end are hidden.';
+	const HIDDEN = 'No part of the track can be shown: its start and its end are hidden.';
+	const NONE = 'This ride has no track.';
+	const viewer = await viewerContext(browser);
+	const noScript = await viewerContext(browser, { javaScriptEnabled: false });
+	for (const { name, ride, complete } of [
+		{ name: 'shorter than the two distances', ride: { seconds: 10 }, complete: HIDDEN },
+		{ name: 'no position sent yet', ride: { fix: 'chunk' as const }, complete: undefined },
+		{ name: 'no fix at all', ride: { fix: 'none' as const }, complete: NONE }
+	]) {
+		const { token, rideId } = await sharedRouteRide(page.request, true, ride);
+		const says = async (when: string, sentence: string | undefined) => {
+			for (const context of [viewer, noScript]) {
+				const watch = await context.newPage();
+				await stubTiles(watch);
+				await watch.goto(`/share?t=${token}`);
+				const track = watch.getByRole('region', { name: 'Track' });
+				await expect(track, `${name}, ${when}`).toBeVisible();
+				await expect.soft(track.getByText(/track/), `${name}, ${when}`).toHaveText(sentence ? [sentence] : []);
+				await expect.soft(watch.getByText('The distance is that of the line shown.'), `${name}, ${when}`).toBeVisible({ visible: !sentence });
+				if (context === viewer) expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);
+				await watch.close();
+			}
+		};
+		await says('live', YET);
+		expect((await page.request.post('/api/live/end', { headers: { origin }, data: { ride_id: rideId } })).status()).toBe(204);
+		await says('finished, the last chunk not known to be there', YET);
+		await upload(page.request, [{ method: 'FinishRide', body: { ride_id: rideId, chunk_count: 1, ended_at: new Date().toISOString() } }]);
+		await says('complete', complete);
+	}
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await viewer.close();
+	await noScript.close();
+});
 
 test('30 s without a snapshot, the viewer says since when there has been no signal', async ({ browser, page }) => {
 	await signIn(page, rider);

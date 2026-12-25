@@ -121,6 +121,17 @@ message GetSharedRideRequest {
   ];
 }
 
+// NoTrackReason says why a link with location has no track to show, and nothing about where the ride is or how long.
+enum NoTrackReason {
+  NO_TRACK_REASON_UNSPECIFIED = 0;
+  // There may be one later: the ride goes on, or its end is still on the phone.
+  NO_TRACK_REASON_NOT_YET = 1;
+  // The ride is complete, and all of it lies within the hidden start and end.
+  NO_TRACK_REASON_HIDDEN = 2;
+  // The ride is complete, and no accurate position was recorded.
+  NO_TRACK_REASON_NO_FIX = 3;
+}
+
 message GetSharedRideResponse {
   // The rider's display name: the only thing of the rider a link shows.
   string rider_name = 1;
@@ -135,4 +146,6 @@ message GetSharedRideResponse {
   repeated TrackPoint track = 8;
   // Unset while the ride is ridden: its end once FinishRide has told it, before that when the server learned of it.
   google.protobuf.Timestamp finished_at = 9;
+  // Set only with location and an empty track.
+  NoTrackReason no_track_reason = 10;
 }

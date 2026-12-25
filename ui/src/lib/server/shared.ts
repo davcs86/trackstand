@@ -2,10 +2,16 @@ import { timestampDate } from '@bufbuild/protobuf/wkt';
 import { toHttpError } from '@hom3lab/tenant-kit-server';
 import { error, type RequestEvent } from '@sveltejs/kit';
 import { RideStatus } from '../gen/trackstand/v1/rides_pb.js';
-import { SnapshotState } from '../gen/trackstand/v1/shares_pb.js';
+import { NoTrackReason, SnapshotState } from '../gen/trackstand/v1/shares_pb.js';
 import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb.js';
 import { server } from './api.js';
 import { mapTileUrl } from './map.js';
+
+/** Why there is no track to show, for good; unset while there may be one later. */
+const NO_TRACK: Partial<Record<NoTrackReason, 'hidden' | 'no fix'>> = {
+	[NoTrackReason.HIDDEN]: 'hidden',
+	[NoTrackReason.NO_FIX]: 'no fix'
+};
 
 // A shared ride as /share shows it (design § 9), for the page and for its own refresh. Anyone with the link reads it:
 // the anonymous client only, and only the public GetSharedRide. Every link that cannot be shown is one 404, the same
@@ -40,6 +46,7 @@ export async function sharedView(event: RequestEvent) {
 		snapshot: s
 			? { rideTimeS: s.rideTimeS, distanceM: s.distanceM, speed: s.speed, hr: s.hr, cadence: s.cadence, power: s.power }
 			: undefined,
+		noTrack: NO_TRACK[got.noTrackReason],
 		track: got.track.map((p) => ({ lat: p.lat, lon: p.lon, breakBefore: p.breakBefore })),
 		tileUrl: got.withLocation ? mapTileUrl() : ''
 	};

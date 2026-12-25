@@ -20,6 +20,7 @@
 | major | [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position | fixed |
 | major | [TS-129](../../README.md#ts-129) After the clock was set back a shared page can show where the rider is | fixed |
 | minor | [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons | fixed |
+| minor | [TS-131](../../README.md#ts-131) A shared page without a track always says that it cannot be shown yet | fixed |
 | polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
 | polish | [TS-42](../../README.md#ts-42) Apostrophes are straight | open |
 
@@ -29,7 +30,7 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second; [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides; [TS-121](../../README.md#ts-121) The distance on a shared page tells how long the hidden road is; [TS-127](../../README.md#ts-127) Finish uncovers the hidden end until the last minute is uploaded; [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position; [TS-129](../../README.md#ts-129) After the clock was set back a shared page can show where the rider is
-- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons; [TS-131](../../README.md#ts-131) A shared page without a track always says that it cannot be shown yet
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -40,7 +41,7 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second; [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides; [TS-121](../../README.md#ts-121) The distance on a shared page tells how long the hidden road is; [TS-127](../../README.md#ts-127) Finish uncovers the hidden end until the last minute is uploaded; [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position; [TS-129](../../README.md#ts-129) After the clock was set back a shared page can show where the rider is
-- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons; [TS-131](../../README.md#ts-131) A shared page without a track always says that it cannot be shown yet
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -51,7 +52,7 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second; [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides; [TS-121](../../README.md#ts-121) The distance on a shared page tells how long the hidden road is; [TS-127](../../README.md#ts-127) Finish uncovers the hidden end until the last minute is uploaded; [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position; [TS-129](../../README.md#ts-129) After the clock was set back a shared page can show where the rider is
-- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons; [TS-131](../../README.md#ts-131) A shared page without a track always says that it cannot be shown yet
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -62,7 +63,7 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second; [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides; [TS-121](../../README.md#ts-121) The distance on a shared page tells how long the hidden road is; [TS-127](../../README.md#ts-127) Finish uncovers the hidden end until the last minute is uploaded; [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position; [TS-129](../../README.md#ts-129) After the clock was set back a shared page can show where the rider is
-- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons; [TS-131](../../README.md#ts-131) A shared page without a track always says that it cannot be shown yet
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -73,7 +74,7 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second; [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides; [TS-121](../../README.md#ts-121) The distance on a shared page tells how long the hidden road is; [TS-127](../../README.md#ts-127) Finish uncovers the hidden end until the last minute is uploaded; [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position; [TS-129](../../README.md#ts-129) After the clock was set back a shared page can show where the rider is
-- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons; [TS-131](../../README.md#ts-131) A shared page without a track always says that it cannot be shown yet
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -84,7 +85,7 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second; [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides; [TS-121](../../README.md#ts-121) The distance on a shared page tells how long the hidden road is; [TS-127](../../README.md#ts-127) Finish uncovers the hidden end until the last minute is uploaded; [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position; [TS-129](../../README.md#ts-129) After the clock was set back a shared page can show where the rider is
-- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons; [TS-131](../../README.md#ts-131) A shared page without a track always says that it cannot be shown yet
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 | Before | After |
@@ -95,7 +96,7 @@
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
 - **major:** [TS-117](../../README.md#ts-117) A shared ride shows where a rider paused who had no fix in the last second; [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides; [TS-121](../../README.md#ts-121) The distance on a shared page tells how long the hidden road is; [TS-127](../../README.md#ts-127) Finish uncovers the hidden end until the last minute is uploaded; [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position; [TS-129](../../README.md#ts-129) After the clock was set back a shared page can show where the rider is
-- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
+- **minor:** [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons; [TS-131](../../README.md#ts-131) A shared page without a track always says that it cannot be shown yet
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case; [TS-42](../../README.md#ts-42) Apostrophes are straight
 
 <img src="before/desktop-1920-light.webp" width="720" alt="A shared ride, live with the map, desktop-1920-light">

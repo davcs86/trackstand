@@ -189,6 +189,8 @@ type Shared struct {
 	Points []Point
 	// LengthM is the length of the lines drawn, before they were thinned; the hidden parts at a break do not count.
 	LengthM float64
+	// NoFix: the ride has no fix that may be drawn, so nothing is hidden either.
+	NoFix bool
 }
 
 // Share returns Visible(p, ...) thinned to about limit points: every break and the point before it are kept, and
@@ -196,7 +198,7 @@ type Shared struct {
 func Share(p []Point, startHideM, endHideM float64, finished bool, limit int) Shared {
 	vis, hidden := visible(p, startHideM, endHideM, finished)
 	n := len(vis)
-	out := Shared{Points: vis}
+	out := Shared{Points: vis, NoFix: !slices.ContainsFunc(p, func(q Point) bool { return !q.Rough && !q.Tied })}
 	for i := 1; i < n; i++ {
 		if !vis[i].BreakBefore {
 			out.LengthM += Distance(vis[i-1], vis[i])

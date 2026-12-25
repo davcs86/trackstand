@@ -4421,6 +4421,24 @@
    "same_as": [],
    "status": "open",
    "resolution": "Open: written down only, not part of this update."
+  },
+  {
+   "id": "TS-131",
+   "severity": "minor",
+   "category": "content",
+   "owner": "tenant",
+   "title": "A shared page without a track always says that it cannot be shown yet",
+   "evidence": "“No part of the track can be shown yet: its start and its end are hidden.” also stands on the page of a finished ride that is shorter than the two distances, and on that of a ride without any fix.",
+   "why": "Whoever has the link waits for something that never comes, and reads that something is hidden where there is nothing.",
+   "fix": "A complete ride has “No part of the track can be shown: its start and its end are hidden.”, and one without an accurate fix “This ride has no track.”",
+   "code": "ui/src/routes/share/+page.svelte; ui/src/lib/server/shared.ts; api/internal/service/shares.go",
+   "where": {
+    "share-finished": "all",
+    "share": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written (owner, 2026-12-25). Until every chunk is there the page says “yet”, as a line may still come."
   }
  ]
 }
