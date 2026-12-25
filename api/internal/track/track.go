@@ -97,28 +97,32 @@ func squareOf(q Point, d float64) square {
 	return square{Point{Lat: (math.Floor(q.Lat/lat) + 0.5) * lat, Lon: (math.Floor(q.Lon/lon) + 0.5) * lon}, lat / 2, lon / 2}
 }
 
-// holds reports whether q lies in s or at most squareMargin of d outside it.
-func (s square) holds(q Point, d float64) bool {
-	m := squareMargin * d / earthRadiusM * 180 / math.Pi
+// near reports whether q lies in s or at most m metres outside it, by row and by column.
+func (s square) near(q Point, m float64) bool {
+	m *= 180 / math.Pi / earthRadiusM
 	return math.Abs(q.Lat-s.mid.Lat) <= s.halfLat+m && math.Abs(q.Lon-s.mid.Lon) <= s.halfLon+m*s.halfLon/s.halfLat
 }
+
+// holds reports whether q lies in s or at most squareMargin of d outside it.
+func (s square) holds(q Point, d float64) bool { return s.near(q, squareMargin*d) }
 
 // hide returns the circle that hides everything within d metres of any place s holds. It tells the square, not the
 // place in it.
 func (s square) hide(d float64) circle { return circle{s.mid, circleRadius * d} }
 
-// walk returns the square of the last of fixes, for a ride whose first fix is first. The square of the start holds
-// a fix before any other does, so a ride that comes home has one circle there. Any other is kept until a fix lies
-// beyond its margin, so a rider who stands on a line has one.
+// walk returns the square of the last of fixes, for a ride whose first fix is first. A square is kept until a fix lies
+// beyond its margin. The start's square takes a ride back at its margin, so one that comes home has one circle there,
+// but only from over d/2 away: a rider who stands at that margin would go in and out of it all the time.
 func walk(first Point, fixes []Point, d float64) square {
 	start := squareOf(first, d)
-	s := start
+	s, away := start, false
 	for _, q := range fixes {
-		if start.holds(q, d) {
-			s = start
+		if away && start.holds(q, d) {
+			s, away = start, false
 		} else if !s.holds(q, d) {
 			s = squareOf(q, d)
 		}
+		away = away || !start.near(q, d/2)
 	}
 	return s
 }

@@ -430,6 +430,59 @@ func TestStandingOnALineKeepsTheSquare(t *testing.T) {
 	}
 }
 
+// TestStandingAtTheEdgeOfTheStartsSquare: ten minutes 15 to 35 m outside the start's square, with 3 m of GPS wander. A
+// rider who has just left changes squares once at most. One who comes home goes back in, and out again once at most.
+func TestStandingAtTheEdgeOfTheStartsSquare(t *testing.T) {
+	start := squareOf(home, 500)
+	for _, ride := range []struct {
+		name string
+		way  func(end float64) []float64
+		back bool
+	}{
+		{"departure", func(end float64) (d []float64) {
+			for m := 0.0; m < end; m += 10 {
+				d = append(d, m)
+			}
+			return d
+		}, false},
+		{"return", func(end float64) (d []float64) {
+			for m := 0.0; m < 1000; m += 10 {
+				d = append(d, m)
+			}
+			for m := 1000.0; m > end; m -= 10 {
+				d = append(d, m)
+			}
+			return d
+		}, true},
+	} {
+		changed := 0
+		for off := 15.0; off <= 35; off += 2.5 {
+			for seed := range uint64(10) {
+				rnd := rand.New(rand.NewPCG(seed, uint64(off*10)))
+				p := line(ride.way(150 + off))
+				was, in, out := walk(p[0], p, 500), 0, 0
+				for range 600 {
+					p = append(p, moved(home, 150+off+3*rnd.NormFloat64(), 3*rnd.NormFloat64()))
+					s := walk(p[0], p, 500)
+					if s != was && s == start {
+						in++
+					} else if s != was {
+						out++
+					}
+					was = s
+				}
+				if out > 1 || in > 1 || in > 0 && !ride.back {
+					t.Errorf("%s, %.1f m outside: %d times into the start's square and %d times out of it", ride.name, off, in, out)
+				}
+				changed += in + out
+			}
+		}
+		if changed == 0 {
+			t.Errorf("%s: no change at all, the test does not exercise the rule", ride.name)
+		}
+	}
+}
+
 // TestRecordedRideDoesNotTellTheEnd: somebody keeps every answer of a live ride, reads from the finished line where the
 // rider was at each, and works out how far the hidden circle lies off the rider. That finds the end no better than the
 // middle of the circle does, which tells the square and not the place in it.

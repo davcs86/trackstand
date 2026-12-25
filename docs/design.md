@@ -266,9 +266,10 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
     every ride and every link, live, paused and finished; nothing is drawn by lot or stored.
     - Rows go by latitude and columns by longitude, as wide as in the middle of the row of the largest square (2400 m,
       for 5000 m), so the squares of all distances nest: a changed distance never cuts a square in two.
-    - A ride's fixes are walked in order. A fix up to 0.05 r outside the start's square belongs to the start's square,
-      so a ride that comes home has one circle there. Otherwise the square of the fix before is kept until a fix lies
-      more than 0.05 r outside it, so that a rider who stands on a line has one circle too.
+    - A ride's fixes are walked in order. The square of the fix before is kept until a fix lies more than 0.05 r outside
+      it, so that a rider who stands on a line has one circle. A ride that was more than r/2 away from the start's
+      square is in it again as soon as it is within 0.05 r of it, so that a ride that comes home has one circle there.
+      Somebody who then stands at that edge may leave the square once more, and stays out.
     - Live, the end of the line steps by some hundred metres when the rider changes squares. The page does not smooth
       it.
   - **The distance** (owner, 2026-12-25). The whole distance less the length of the line is the length of the hidden
