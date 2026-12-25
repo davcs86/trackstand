@@ -121,7 +121,10 @@
 			<Card.Root tier="summary">
 				<Card.Header>
 					<Card.Title level={2}>Time in heart-rate zones</Card.Title>
-					<Card.Description>Seconds below zone 1 or without a heart rate are left out.</Card.Description>
+					<Card.Description>
+						From the zones in your <a href="/settings" class="font-semibold underline">settings</a> when you rode. Seconds below zone 1 or
+						without a heart rate are left out.
+					</Card.Description>
 				</Card.Header>
 				<Card.Content>
 					<Table.Root label="Time in heart-rate zones">

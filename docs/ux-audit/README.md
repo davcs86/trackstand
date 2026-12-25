@@ -1516,7 +1516,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** A rider who trains by zones looks for this figure first.
 - **Fix:** The page of a ride shows the time in each zone.
 - **Code:** ui/src/lib/ride/history.ts
-- **Resolution:** Built: the page of a ride with a heart rate has the card "Time in heart-rate zones", a table of the five zones, their bounds when the ride was recorded, and the time in each. A line says that seconds below zone 1 or without a heart rate are left out.
+- **Resolution:** Built: the page of a ride with a heart rate has the card "Time in heart-rate zones", a table of the five zones, their bounds when the ride was recorded, and the time in each. A line says that the zones come from the settings at the time of the ride, with a link to them, and that seconds below zone 1 or without a heart rate are left out.
 - **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: on a trainer](screens/ride-detail-static/README.md)
 
 ### TS-136

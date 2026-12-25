@@ -224,7 +224,9 @@ test('the ride page has the time in each heart-rate zone, by the floors that the
 		/^\s*Zone 4\s+152 to 170 bpm\s+0:00:24\s*$/,
 		/^\s*Zone 5\s+171 bpm or more\s+0:00:00\s*$/
 	]);
-	await expect(main(page).getByText('Seconds below zone 1 or without a heart rate are left out.', { exact: true })).toBeVisible();
+	const from = 'From the zones in your settings when you rode. Seconds below zone 1 or without a heart rate are left out.';
+	await expect(main(page).getByText(from, { exact: true })).toBeVisible();
+	await expect(main(page).getByRole('link', { name: 'settings', exact: true })).toHaveAttribute('href', '/settings');
 	// Text at 200 % on a phone: the times stay in view.
 	await page.setViewportSize({ width: 360, height: 844 });
 	expect(await bigTextMisfits(page)).toEqual([]);
