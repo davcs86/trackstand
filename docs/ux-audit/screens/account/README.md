@@ -15,6 +15,7 @@
 | major | [TS-07](../../README.md#ts-07) On a phone the ride screen is two taps away, behind the only tab | fixed |
 | major | [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation | fixed |
 | major | [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design | fixed |
+| major | [TS-118](../../README.md#ts-118) A page that was open during an update cannot open Account | fixed |
 | minor | [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen | fixed |
 | minor | [TS-61](../../README.md#ts-61) Change password does not say which password is wrong | fixed |
 | minor | [TS-83](../../README.md#ts-83) The space under the page header is twice the rhythm | fixed |
@@ -27,7 +28,7 @@
 
 ### phone-390-light
 
-- **major:** [TS-07](../../README.md#ts-07) On a phone the ride screen is two taps away, behind the only tab
+- **major:** [TS-07](../../README.md#ts-07) On a phone the ride screen is two taps away, behind the only tab; [TS-118](../../README.md#ts-118) A page that was open during an update cannot open Account
 - **minor:** [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen; [TS-61](../../README.md#ts-61) Change password does not say which password is wrong; [TS-83](../../README.md#ts-83) The space under the page header is twice the rhythm; [TS-90](../../README.md#ts-90) On a phone no tab is marked as the current one; [TS-101](../../README.md#ts-101) Account does not show where the person is signed in; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-108](../../README.md#ts-108) Sharing privacy explains itself in a developer’s words
 
@@ -37,7 +38,7 @@
 
 ### phone-390-dark
 
-- **major:** [TS-07](../../README.md#ts-07) On a phone the ride screen is two taps away, behind the only tab
+- **major:** [TS-07](../../README.md#ts-07) On a phone the ride screen is two taps away, behind the only tab; [TS-118](../../README.md#ts-118) A page that was open during an update cannot open Account
 - **minor:** [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen; [TS-61](../../README.md#ts-61) Change password does not say which password is wrong; [TS-83](../../README.md#ts-83) The space under the page header is twice the rhythm; [TS-90](../../README.md#ts-90) On a phone no tab is marked as the current one; [TS-101](../../README.md#ts-101) Account does not show where the person is signed in; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-108](../../README.md#ts-108) Sharing privacy explains itself in a developer’s words
 
@@ -47,7 +48,7 @@
 
 ### phone-360-light
 
-- **major:** [TS-07](../../README.md#ts-07) On a phone the ride screen is two taps away, behind the only tab
+- **major:** [TS-07](../../README.md#ts-07) On a phone the ride screen is two taps away, behind the only tab; [TS-118](../../README.md#ts-118) A page that was open during an update cannot open Account
 - **minor:** [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen; [TS-61](../../README.md#ts-61) Change password does not say which password is wrong; [TS-83](../../README.md#ts-83) The space under the page header is twice the rhythm; [TS-90](../../README.md#ts-90) On a phone no tab is marked as the current one; [TS-101](../../README.md#ts-101) Account does not show where the person is signed in; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-108](../../README.md#ts-108) Sharing privacy explains itself in a developer’s words
 
@@ -57,7 +58,7 @@
 
 ### tablet-768-light
 
-- **major:** [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation
+- **major:** [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation; [TS-118](../../README.md#ts-118) A page that was open during an update cannot open Account
 - **minor:** [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen; [TS-61](../../README.md#ts-61) Change password does not say which password is wrong; [TS-83](../../README.md#ts-83) The space under the page header is twice the rhythm; [TS-101](../../README.md#ts-101) Account does not show where the person is signed in; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-108](../../README.md#ts-108) Sharing privacy explains itself in a developer’s words
 
@@ -67,7 +68,7 @@
 
 ### desktop-1280-light
 
-- **major:** [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation; [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design
+- **major:** [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation; [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design; [TS-118](../../README.md#ts-118) A page that was open during an update cannot open Account
 - **minor:** [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen; [TS-61](../../README.md#ts-61) Change password does not say which password is wrong; [TS-83](../../README.md#ts-83) The space under the page header is twice the rhythm; [TS-101](../../README.md#ts-101) Account does not show where the person is signed in; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-108](../../README.md#ts-108) Sharing privacy explains itself in a developer’s words
 
@@ -77,7 +78,7 @@
 
 ### desktop-1280-dark
 
-- **major:** [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design
+- **major:** [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design; [TS-118](../../README.md#ts-118) A page that was open during an update cannot open Account
 - **minor:** [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen; [TS-61](../../README.md#ts-61) Change password does not say which password is wrong; [TS-83](../../README.md#ts-83) The space under the page header is twice the rhythm; [TS-101](../../README.md#ts-101) Account does not show where the person is signed in; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-108](../../README.md#ts-108) Sharing privacy explains itself in a developer’s words
 
@@ -87,7 +88,7 @@
 
 ### desktop-1920-light
 
-- **major:** [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation; [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design
+- **major:** [TS-48](../../README.md#ts-48) The current page is not marked in the light side navigation; [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design; [TS-118](../../README.md#ts-118) A page that was open during an update cannot open Account
 - **minor:** [TS-30](../../README.md#ts-30) Sharing privacy is on Account, and its answer is off the screen; [TS-61](../../README.md#ts-61) Change password does not say which password is wrong; [TS-83](../../README.md#ts-83) The space under the page header is twice the rhythm; [TS-101](../../README.md#ts-101) Account does not show where the person is signed in; [TS-112](../../README.md#ts-112) With 200 % text, Account and the share sheet are too wide, and the map’s attribution lies on its zoom buttons
 - **polish:** [TS-108](../../README.md#ts-108) Sharing privacy explains itself in a developer’s words
 

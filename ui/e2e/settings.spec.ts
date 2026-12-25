@@ -230,6 +230,9 @@ test('Account still leads to Sharing privacy, and the sheet that makes a link do
 	await page.goto('/account');
 	const card = page.locator('[data-account-section="privacy"]');
 	await expect(card.getByText('Sharing privacy is in Settings now.')).toBeVisible();
+	// The card of the version before, on a page that was open at the deploy, reads these: goes with the section's load.
+	const data = await (await page.request.get('/account/__data.json')).text();
+	for (const field of ['version', 'startHideM', 'endHideM', 'linkExpiryH']) expect(data).toContain(`"${field}":`);
 	await card.getByRole('link', { name: 'Open Settings', exact: true }).click();
 	await expect(page).toHaveURL('/settings#sharing-privacy');
 	await expect(field(page)).toBeInViewport();

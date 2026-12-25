@@ -4189,6 +4189,23 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written, for a pause and for a second without a fix while recording. The server covers phones that still run the page of the version before."
+  },
+  {
+   "id": "TS-118",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A page that was open during an update cannot open Account",
+   "evidence": "Missed by the audit, found in a review. The card of the version before asks the new server for the two distances, which it no longer sends. On a ride the whole page becomes \"Something went wrong\".",
+   "why": "The rider meets it in the first hours after an update, perhaps in the middle of a ride.",
+   "fix": "The server goes on sending the four values for one version.",
+   "code": "ui/src/lib/slots/account.ts",
+   "where": {
+    "account": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. On such a page Account opens and shows the old card. Saving there is refused and changes nothing, until the page is loaded again."
   }
  ]
 }
