@@ -43,6 +43,12 @@ export function when(ms: number, now: number, zone: string): string {
 	return year < thisYear && days > 30 ? day : `${day}, ${time}`;
 }
 
+/** `when` on a page the server draws: without the device's zone it is in UTC, and a time says so. A day alone does not. */
+export function whenDrawn(ms: number, now: number, zone: string | undefined): string {
+	const words = when(ms, now, zone ?? 'UTC');
+	return zone === undefined && words.includes(':') ? `${words} UTC` : words;
+}
+
 /** How old figures are, for a line of its own: "Updated just now", "Updated 40 seconds ago", then minutes. */
 export function updatedAgo(ageMs: number): string {
 	const s = Math.floor(ageMs / 1000);

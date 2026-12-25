@@ -5,7 +5,7 @@
 	import { kindWord } from '../../../lib/ride/history.js';
 	import { formatDistance, formatDuration } from '../../../lib/ride/units.js';
 	import WaitingRides from '../../../lib/ride/WaitingRides.svelte';
-	import { deviceZone, when } from '../../../lib/ride/when.js';
+	import { deviceZone, whenDrawn } from '../../../lib/ride/when.js';
 
 	let { data } = $props();
 
@@ -14,7 +14,7 @@
 	onMount(() => (zone = deviceZone()));
 
 	function detail(ride: (typeof data.rides)[number]): string {
-		const parts = [when(ride.startedAt, Date.now(), zone ?? 'UTC') + (zone ? '' : ' UTC')];
+		const parts = [whenDrawn(ride.startedAt, Date.now(), zone)];
 		if (ride.recording || !ride.summary) parts.push('Not finished or not fully uploaded');
 		else {
 			if (ride.summary.hasDistance) parts.push(formatDistance(ride.summary.distanceM, data.units));
