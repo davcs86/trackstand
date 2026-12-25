@@ -309,9 +309,9 @@ export const dropEntries = (page: Page) =>
 		db.close();
 	});
 
-/** Every other read and write of one collection of the one person waits, until freeStore or until the page is left. */
-export const holdStore = (page: Page, collection: string) =>
-	page.evaluate(async (collection) => {
+/** Every other read and write of these collections of the one person waits, until freeStore or until the page is left. */
+export const holdStore = (page: Page, ...collections: [string, ...string[]]) =>
+	page.evaluate(async (collections) => {
 		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
 		const db = await new Promise<IDBDatabase>((resolve, reject) => {
 			const open = indexedDB.open(name);
@@ -321,7 +321,7 @@ export const holdStore = (page: Page, collection: string) =>
 		db.onversionchange = () => db.close();
 		const w = window as { __held?: boolean };
 		w.__held = true;
-		const store = db.transaction(collection, 'readwrite').objectStore(collection);
+		const store = db.transaction(collections, 'readwrite').objectStore(collections[0]);
 		await new Promise<void>((resolve) => {
 			const again = () => {
 				store.count().onsuccess = () => {
@@ -332,7 +332,7 @@ export const holdStore = (page: Page, collection: string) =>
 			};
 			again();
 		});
-	}, collection);
+	}, collections);
 
 export const freeStore = (page: Page) => page.evaluate(() => void ((window as { __held?: boolean }).__held = false));
 

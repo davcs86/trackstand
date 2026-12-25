@@ -98,7 +98,7 @@
 	].join(' ');
 
 	/** The ride a sign-out would delete: open on this page, or as unfinishedRide finds it. */
-	let ride = $state<{ why: 'here' } | Unfinished>({ why: 'here' });
+	let ride = $state<{ why: 'here' | 'silent' } | Unfinished>({ why: 'here' });
 	let asking = $state(false);
 	let deleting = $state(false);
 
@@ -107,10 +107,13 @@
 		left: 'A ride on this phone was not finished. Finish it, then sign out.',
 		elsewhere: ELSEWHERE,
 		unreadable: 'If you sign out, it is deleted from this phone.',
-		unsent: 'A ride on this phone was not uploaded. Send it again or delete it, then sign out.'
+		unsent: 'A ride on this phone was not uploaded. Send it again or delete it, then sign out.',
+		// The kit's words, asked here because its own sign-out does not hide what stays on the phone.
+		silent:
+			'What is saved on this device can’t be read, so there may be changes that have not been sent to your account yet. They stay on this device.'
 	};
-	const titles = { unreadable: 'This ride can’t be finished.', unsent: 'Send your ride first' };
-	const title = $derived(ride.why === 'unreadable' || ride.why === 'unsent' ? titles[ride.why] : 'Finish your ride first');
+	const titles = { unreadable: 'This ride can’t be finished.', unsent: 'Send your ride first', silent: 'Sign out?' };
+	const title = $derived(ride.why in titles ? titles[ride.why as keyof typeof titles] : 'Finish your ride first');
 
 	/** The signed-in person's store, or none: a store that cannot be opened asks nothing. */
 	async function opened() {
@@ -128,15 +131,16 @@
 	async function signOut() {
 		const o = $rideActive ? undefined : await opened();
 		const found = $rideActive ? { why: 'here' as const } : o && (await unfinishedRide(o.store, rideLock(o.identity.userId)));
-		if (found === 'silent') {
-			// The kit's sign-out waits for the store and then deletes it. A silent one is left as it is, and without its
-			// identity it opens only once its rider signs in again.
-			if (o) await within(removeIdentity(appName, o.identity.userId), HIDE_MS, undefined);
-			return postSignOut();
-		}
 		if (!found) return sync?.signOut();
-		ride = found;
+		ride = found === 'silent' ? { why: found } : found;
 		asking = true;
+	}
+
+	/** A silent store is left as it is, and without its identity it opens only once its rider signs in again. */
+	async function hideAndSignOut() {
+		const o = await opened();
+		if (o) await within(removeIdentity(appName, o.identity.userId), HIDE_MS, undefined);
+		postSignOut();
 	}
 
 	async function deleteAndSignOut() {
@@ -182,10 +186,12 @@
 		<AlertDialog.Footer>
 			{#if ride.why === 'unreadable'}
 				<Button variant="destructive" disabled={deleting} onclick={deleteAndSignOut}>Delete it and sign out</Button>
+			{:else if ride.why === 'silent'}
+				<AlertDialog.Action onclick={hideAndSignOut}>Sign out</AlertDialog.Action>
 			{:else if ride.why !== 'elsewhere'}
 				<Button href={ride.why === 'unsent' ? '/rides' : '/ride'} onclick={() => (asking = false)}>Go to the ride</Button>
 			{/if}
-			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+			<AlertDialog.Cancel>{ride.why === 'silent' ? 'Stay' : 'Cancel'}</AlertDialog.Cancel>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

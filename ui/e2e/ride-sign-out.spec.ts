@@ -6,7 +6,7 @@ import { dropEntries, fakeSensors, finishRide, freeStore, holdStore, leftLongAgo
 test.describe.configure({ mode: 'serial' });
 test.use({ extraHTTPHeaders: ownAddress('ride-sign-out') });
 
-const riders = [...Array(7)].map(newRider);
+const riders = [...Array(8)].map(newRider);
 
 test.beforeAll(async ({ browser }) => {
 	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: ownAddress('ride-sign-out') });
@@ -21,6 +21,31 @@ const signOutButton = (page: Page) => page.getByRole('navigation', { name: 'Prim
 const ask = (page: Page) => page.getByRole('alertdialog');
 const databases = (page: Page) =>
 	page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('tk:trackstand:u:')).length);
+
+/** Sign out asks, since the store says nothing: Stay changes nothing, Sign out goes on. */
+async function signOutUnread(page: Page) {
+	await signOutButton(page).click();
+	await expect(ask(page).getByRole('heading', { name: 'Sign out?', exact: true })).toBeVisible({ timeout: 10_000 });
+	await expect(ask(page)).toContainText(
+		'What is saved on this device can’t be read, so there may be changes that have not been sent to your account yet. They stay on this device.'
+	);
+	await button(page, 'Stay').click();
+	await expect(ask(page)).toHaveCount(0);
+	await expect(heading(page, 'Account')).toBeVisible();
+	await signOutButton(page).click();
+	await ask(page).getByRole('button', { name: 'Sign out', exact: true }).click({ timeout: 10_000 });
+	await expect(page).toHaveURL(/\/login/, { timeout: 10_000 });
+}
+
+/** What stays after a sign-out opens for nobody without a connection. */
+async function hidden(page: Page) {
+	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
+	await page.context().setOffline(true);
+	await page.goto('/ride');
+	await expect(heading(page, 'Sign in needs a connection')).toBeVisible();
+	await expect(button(page, 'Resume')).toHaveCount(0);
+	await page.context().setOffline(false);
+}
 
 async function ride(page: Page, who: Rider) {
 	await signIn(page, who);
@@ -114,7 +139,7 @@ test('a ride that cannot be read: Sign out says what is deleted, and deletes it 
 	expect(await databases(page)).toBe(0);
 });
 
-test('a store that does not answer: Sign out goes on as before, and keeps what is on the phone', async ({ page, context }) => {
+test('a store that refuses to answer: Sign out asks, then keeps what is on the phone and hides it', async ({ page, context }) => {
 	await ride(page, riders[3]);
 	await leftLongAgo(page);
 	await page.goto('/account');
@@ -130,9 +155,8 @@ test('a store that does not answer: Sign out goes on as before, and keeps what i
 			open.onerror = () => reject(open.error);
 		});
 	});
-	await signOutButton(page).click();
-	await expect(page).toHaveURL(/\/login/);
-	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
+	await signOutUnread(page);
+	await hidden(page);
 });
 
 test('a ride whose samples are slow to read: Sign out asks about it all the same', async ({ page }) => {
@@ -149,25 +173,27 @@ test('a ride whose samples are slow to read: Sign out asks about it all the same
 	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
 });
 
-test('a store too slow to say whether a ride is open: Sign out signs out, deletes nothing and hides it', async ({ page }) => {
+test('a store that never says whether a ride is open: Sign out asks, then deletes nothing and hides it', async ({ page }) => {
 	await ride(page, riders[5]);
 	await leftLongAgo(page);
 	await page.goto('/account');
 	await expect(status(page, 'Synced')).toBeVisible();
 	await holdStore(page, 'rides');
-	await signOutButton(page).click();
-	await expect(page).toHaveURL(/\/login/, { timeout: 10_000 });
-	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
-
-	// What stays opens for nobody without a connection, and for its rider once they sign in again.
-	await page.context().setOffline(true);
-	await page.goto('/ride');
-	await expect(heading(page, 'Sign in needs a connection')).toBeVisible();
-	await expect(button(page, 'Resume')).toHaveCount(0);
-	await page.context().setOffline(false);
+	await signOutUnread(page);
+	await hidden(page);
 	await signIn(page, riders[5]);
 	await page.goto('/ride');
 	await expect(button(page, 'Resume')).toBeVisible();
+});
+
+test('a store in which nothing answers: Sign out asks all the same', async ({ page }) => {
+	await ride(page, riders[7]);
+	await leftLongAgo(page);
+	await page.goto('/account');
+	await expect(status(page, 'Synced')).toBeVisible();
+	await holdStore(page, 'rides', 'samples', '__outbox');
+	await signOutUnread(page);
+	expect((await onDevice(page)).rides.map((r) => r.state)).toEqual(['recording']);
 });
 
 test('a finished ride that nothing would send: On this phone sends it again, and Sign out asks first', async ({ page, context }) => {
