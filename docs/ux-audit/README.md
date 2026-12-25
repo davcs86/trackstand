@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 125 of the 130 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 125 of the 130 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Three are open: "Add a sensor" waits until the app can connect sensors (TS-05), the kit's own sentences keep straight apostrophes (TS-42), and the ride time stands still while the phone's clock is behind (TS-130). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -654,7 +654,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** Anybody with the link finds the front door in the middle of the gap, whatever distance the rider chose.
 - **Fix:** The world is divided into fixed squares. The circle is half as large again, and its middle is the middle of the square that the place lies in.
 - **Code:** api/internal/track/track.go
-- **Resolution:** Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. What somebody can still find out is in docs/design.md, section 9.
+- **Resolution:** Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. The page of a live ride still tells much more to somebody who records it all through the ride with a program and has a road map: at 500 m the start and the end to about 20 m after one ride, and about 10 m after three. A link with the figures only has no position in it. Details are in docs/design.md, section 9.
 - **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride, finished](screens/share-finished/README.md)
 
 ### TS-121

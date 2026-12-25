@@ -4223,7 +4223,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. What somebody can still find out is in docs/design.md, section 9."
+   "resolution": "Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. The page of a live ride still tells much more to somebody who records it all through the ride with a program and has a road map: at 500 m the start and the end to about 20 m after one ride, and about 10 m after three. A link with the figures only has no position in it. Details are in docs/design.md, section 9."
   },
   {
    "id": "TS-120",

@@ -282,13 +282,17 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
     page says "The distance is that of the line shown." Without a line there is no distance, and the whole one stands in
     no field of the answer. With both distances at 0 the line is the whole ride; the figure may still differ a little
     from the rider's own, which comes from the wheel sensor. A link with the figures only has the whole distance.
-  - **What remains.** What a link with location tells of a hidden place is the square, about 300 m wide at 500 m, and
+  - **What remains.** What the line tells of a hidden place is the square, about 300 m wide at 500 m, and
     less for somebody who compares many rides in different directions, as each line shows the road by which the rider
     left. A shorter distance gives a smaller square, 150 m at 400 m, and if a place was hidden with several distances,
     the square of the smallest one counts. A place near the line between two squares can show both on different rides,
     which tells that it lies near that line. A second link of the same ride with the figures only shows the whole
-    distance to whoever has both. And somebody who records the page of a live ride with a program can follow the rider
-    into the square by time and speed, and come within some tens of metres of where the ride ends.
+    distance to whoever has both.
+  - **A recorded live page tells much more than the line.** It takes a program that asks for the page all through the
+    ride, and a road map: the current speed and the steps of the line's end are then fitted to the roads. Measured with
+    this code at 500 m, in a synthetic town and in the attacker's favour, that finds where the ride starts, and where it
+    ends, to about 20 m after one recorded ride and about 10 m after three (medians). Without the current speed it would
+    be about 75 m and 35 m. The way out for a rider is a link with the figures only: it has no position in it.
   - A ride shorter than the two distances together shows no track, and one a little longer may show none either.
   The sheet that mints the link says what a viewer will see. The page sends `noindex` and § 7's `Referrer-Policy`.
 - **Privacy settings** (in the rider's profile, under Settings; owner, 2026-12-24: before, they were under Account,
