@@ -265,6 +265,26 @@ test('the list pages by the API\'s token', async ({ page }) => {
 	await expect(main(page).getByRole('link', { name: 'Newest rides' })).toHaveAttribute('href', '/history');
 });
 
+// A scroll that begins on a link touches it: an answer fetched then would still be shown hours later.
+test('a link that was only touched before opens with what is true now', async ({ page }) => {
+	await signIn(page, newcomer);
+	await openForm(page, '/settings');
+	const link = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'History', exact: true });
+	const early = page.waitForResponse((r) => r.url().includes('/history/__data.json'), { timeout: 1000 }).catch(() => null);
+	await link.dispatchEvent('touchstart');
+	await early;
+	// Another phone sends a ride meanwhile.
+	await seedRide(page.request, {
+		kind: 'RIDE_KIND_STATIC',
+		startedAt: '2026-12-20T10:00:00Z',
+		name: 'Sent since',
+		samples: samples(30, { fixes: false, hr: true, cadence: false })
+	});
+	await link.click();
+	await expect(heading(page, 'History')).toBeVisible();
+	await expect(main(page).getByRole('link', { name: /^Sent since / })).toBeVisible();
+});
+
 test('rename, with JavaScript', async ({ page }) => {
 	await signIn(page, rider);
 	const id = await seedRide(page.request, {
