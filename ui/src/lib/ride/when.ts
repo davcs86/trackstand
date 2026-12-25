@@ -1,21 +1,7 @@
-// Dates and times as every page of this app writes them: in the zone of the device that draws them, or in UTC.
-const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// What the kit's date functions leave to this app: the zone of the device, and an age.
 
-const two = (n: number) => String(n).padStart(2, '0');
-
-/** "08:08", of epoch milliseconds. */
-export function clockTime(ms: number): string {
-	const d = new Date(ms);
-	return `${two(d.getHours())}:${two(d.getMinutes())}`;
-}
-
-/** "22 Dec 2026, 08:08", of epoch milliseconds; in UTC, for a page the server draws, "22 Dec 2026, 07:08 UTC". */
-export function when(ms: number, zone?: 'UTC'): string {
-	const d = new Date(ms);
-	if (zone === 'UTC')
-		return `${d.getUTCDate()} ${SHORT[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
-	return `${d.getDate()} ${SHORT[d.getMonth()]} ${d.getFullYear()}, ${clockTime(ms)}`;
-}
+/** The zone of the device that draws the page. */
+export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** How old figures are, for a line of its own: "Updated just now", "Updated 40 seconds ago", then minutes. */
 export function updatedAgo(ageMs: number): string {

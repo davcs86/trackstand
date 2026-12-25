@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishRide, makeRider, newRider, onDevice, SAVED, seconds, status, workerActive } from './ride';
+import { fakeSensors, finishRide, makeRider, newRider, onDevice, SAVED, seconds, status, workerActive, yesterdayAt } from './ride';
 
 // The ride screen's own answers: which kind it proposes, what a tap on Pause or Finish does, what a pause looks like,
 // what stands there once the ride is over, and once the phone is full.
@@ -139,7 +139,7 @@ test('a pause by hand says since when, dashes the readings, and asks a rider who
 			}
 		});
 	});
-	await page.clock.install({ time: new Date(2026, 11, 22, 10, 41, 40) });
+	await page.clock.install({ time: yesterdayAt(10, 41, 40) });
 	await ride(page, context);
 	await seconds(page, 30);
 	await expect(tile(page, 'Speed')).toHaveText('28.8');
@@ -167,12 +167,13 @@ test('a pause by hand says since when, dashes the readings, and asks a rider who
 });
 
 test('the finished ride stays with its figures, and leads to its page once it is sent', async ({ page, context }) => {
+	await page.clock.install({ time: yesterdayAt(10, 41, 0) });
 	await ride(page, context);
 	await expect(tile(page, 'Distance')).toHaveText(/^0\.0[1-9]$/, { timeout: 15_000 });
 	await context.setOffline(true);
 	await finishRide(page);
 	const card = page.getByRole('main');
-	await expect(card.getByRole('heading', { level: 2, name: /^Static ride, \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d$/ })).toBeVisible();
+	await expect(card.getByRole('heading', { level: 2, name: /^Static ride, 10:4[1-2]$/ })).toBeVisible();
 	await expect(card.getByText(SAVED)).toBeVisible();
 	await expect(card.getByRole('link', { name: 'On this phone' })).toHaveAttribute('href', '/rides');
 	await expect(card.getByText(/^0\.0\d km$/)).toBeVisible();
@@ -206,8 +207,6 @@ test('a phone that is full: one alert says when recording stopped and what to do
 	await expect(alert).toContainText('What was recorded is kept on this phone. Free some space, then reload to go on with this ride.');
 	for (const name of ['Pause', 'Finish']) await expect(button(page, name)).toHaveCount(0);
 	await alert.getByRole('button', { name: 'Reload' }).click();
-	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
-	await button(page, 'Resume').click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await finishRide(page);
 });

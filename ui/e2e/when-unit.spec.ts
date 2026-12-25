@@ -1,14 +1,43 @@
 import { expect, test } from '@playwright/test';
 import { periodLabel, periodsOf } from '../src/lib/ride/history';
-import { clockTime, updatedAgo, when } from '../src/lib/ride/when';
+import { deviceZone, updatedAgo } from '../src/lib/ride/when';
+import { clock, when } from './kit-dates';
 
 // How the app writes an instant and an age, without a browser page.
 
-test('an instant is written in the device\'s zone, with two digits for the time', () => {
-	const at = new Date(2026, 11, 2, 8, 5).getTime();
-	expect(clockTime(at)).toBe('08:05');
-	expect(when(at)).toBe('2 Dec 2026, 08:05');
-	expect(when(Date.UTC(2026, 11, 2, 7, 5), 'UTC')).toBe('2 Dec 2026, 07:05 UTC');
+test('an instant is written as near as it lies: today, yesterday, this year, before', () => {
+	const now = new Date(2026, 11, 24, 0, 30).getTime();
+	const at = (...of: [number, number, number, number, number]) => when(new Date(...of).getTime(), now, deviceZone());
+	expect(clock(new Date(2026, 11, 2, 8, 5).getTime(), deviceZone())).toBe('08:05');
+	expect(at(2026, 11, 24, 0, 5)).toBe('00:05');
+	expect(at(2026, 11, 23, 23, 50)).toBe('Yesterday 23:50');
+	expect(at(2026, 11, 23, 0, 0)).toBe('Yesterday 00:00');
+	expect(at(2026, 11, 22, 23, 59)).toBe('22 Dec, 23:59');
+	expect(at(2026, 0, 1, 0, 0)).toBe('1 Jan, 00:00');
+	expect(at(2025, 11, 31, 23, 59)).toBe('31 Dec 2025');
+	expect(when(new Date(2025, 11, 31, 9, 37).getTime(), new Date(2026, 0, 1, 8, 0).getTime(), deviceZone())).toBe('Yesterday 09:37');
+	// A phone whose clock ran ahead.
+	expect(at(2027, 0, 2, 9, 37)).toBe('2 Jan 2027, 09:37');
+});
+
+test('a time of an earlier year keeps its clock while its day lies at most 30 days back', () => {
+	const at = (month: number, day: number, h: number, min: number, now: Date) => when(new Date(2026, month, day, h, min).getTime(), now.getTime(), deviceZone());
+	expect(at(11, 31, 9, 37, new Date(2027, 0, 2, 8, 0))).toBe('31 Dec 2026, 09:37');
+	// 30 days are days of the calendar, not hours.
+	expect(at(11, 31, 0, 0, new Date(2027, 0, 30, 23, 59))).toBe('31 Dec 2026, 00:00');
+	expect(at(11, 31, 23, 59, new Date(2027, 0, 31, 0, 0))).toBe('31 Dec 2026');
+	expect(at(11, 2, 9, 37, new Date(2027, 0, 1, 9, 37))).toBe('2 Dec 2026, 09:37');
+	expect(at(11, 1, 9, 37, new Date(2027, 0, 1, 9, 37))).toBe('1 Dec 2026');
+	expect(at(10, 22, 9, 37, new Date(2027, 0, 1, 9, 37))).toBe('22 Nov 2026');
+});
+
+test('the day and the clock are those of the zone it is asked for', () => {
+	const at = (iso: string, now: string, zone: string) => when(Date.parse(iso), Date.parse(now), zone);
+	expect(at('2026-12-23T07:05:00Z', '2026-12-24T00:30:00Z', 'UTC')).toBe('Yesterday 07:05');
+	expect(at('2026-12-23T07:05:00Z', '2026-12-24T00:30:00Z', 'America/New_York')).toBe('02:05');
+	expect(at('2027-01-01T03:00:00Z', '2027-01-30T12:00:00Z', 'UTC')).toBe('1 Jan, 03:00');
+	expect(at('2027-01-01T03:00:00Z', '2027-01-31T04:59:00Z', 'America/New_York')).toBe('31 Dec 2026, 22:00');
+	expect(at('2027-01-01T03:00:00Z', '2027-01-31T05:00:00Z', 'America/New_York')).toBe('31 Dec 2026');
 });
 
 test('the totals\' periods are ISO weeks and months in UTC, with a year only when it is another', () => {

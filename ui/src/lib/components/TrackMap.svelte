@@ -99,9 +99,10 @@
 		<p class="mt-1 text-muted-foreground text-sm">The map couldn’t load.</p>
 	{/if}
 	{#if tileUrl !== '' && phase !== 'failed'}
-		<!-- Sized from the start so Leaflet can fit the track; hidden until a tile has loaded. -->
+		<!-- Sized from the start so Leaflet can fit the track; hidden until a tile has loaded. Never lower than the zoom
+		     buttons (106 px) and three lines of attribution. -->
 		<div
-			class="aspect-[360/280] w-full overflow-hidden rounded-lg border {phase === 'map'
+			class="aspect-[360/280] min-h-[calc(106px+3.5rem)] w-full overflow-hidden rounded-lg border {phase === 'map'
 				? 'relative isolate'
 				: 'pointer-events-none invisible absolute'}"
 		>
@@ -119,11 +120,12 @@
 	.map :global(img) {
 		max-width: none;
 	}
+	/* 44 px at every text size: their signs do not grow with it, and larger ones would lie under the attribution. */
 	.map :global(.leaflet-bar a.leaflet-control-zoom-in),
 	.map :global(.leaflet-bar a.leaflet-control-zoom-out) {
-		width: var(--target-min);
-		height: var(--target-min);
-		line-height: var(--target-min);
+		width: 44px;
+		height: 44px;
+		line-height: 44px;
 	}
 	.map :global(.leaflet-control-attribution.leaflet-control),
 	.map :global(.leaflet-control-attribution.leaflet-control a) {

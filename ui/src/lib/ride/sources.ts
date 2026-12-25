@@ -47,9 +47,9 @@ export class Sources {
 	private gpsCovered = false;
 	private fix: { fix: GpsFix; at: number; speed?: number } | undefined;
 
-	/** circ is the wheel circumference in metres; route rides use GPS. */
+	/** circ is the wheel circumference in metres, undefined when nobody confirmed one: no wheel counts then. Route rides use GPS. */
 	constructor(
-		private readonly circ: number,
+		private readonly circ: number | undefined,
 		private readonly route: boolean
 	) {}
 
@@ -92,11 +92,12 @@ export class Sources {
 		src.lastPacketMs = nowMs;
 		if (r.hr !== undefined) src.hr = { v: r.hr, at: nowMs };
 		if (r.watts !== undefined) src.watts = { v: r.watts, at: nowMs };
-		if (r.wheel) {
+		const { circ } = this;
+		if (r.wheel && circ !== undefined) {
 			src.wheel ??= new RevCounter({
 				revBits: 32,
 				timeHz: src.sensor.kind === 'power' ? 2048 : 1024,
-				maxRevsPerSecond: WHEEL_MAX_MS / this.circ
+				maxRevsPerSecond: WHEEL_MAX_MS / circ
 			});
 			src.wheel.push(r.wheel.revs, r.wheel.time, nowMs);
 		}
@@ -127,7 +128,7 @@ export class Sources {
 		const pickWheel = (kind: 'csc' | 'power') => inCharge.find((s) => s.sensor.kind === kind && s.wheel);
 		const wheel = pickWheel('csc') ?? pickWheel('power');
 		const gpsFresh = this.fix !== undefined && now - this.fix.at <= STALE_MS;
-		if (wheel) {
+		if (wheel && this.circ !== undefined) {
 			const wrpm = wheel.wheel!.perMinute(now);
 			if (wrpm !== undefined) m.speed = (wrpm / 60) * this.circ;
 			const revs = wheel.wheel!.takeRevs();

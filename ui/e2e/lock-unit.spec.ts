@@ -85,8 +85,10 @@ test('another person\'s ride does not hold this one\'s', async () => {
 });
 
 test('a browser without locks, or one that refuses them, records a ride unguarded', async () => {
-	const none = rideLock('u1', undefined);
+	// Not undefined: that would be the locks of this Node.
+	const none = rideLock('u1', null as unknown as undefined);
 	expect(await none.take()).toBe(true);
+	expect(none.holds()).toBe(false);
 	expect(await none.elsewhere()).toBe(false);
 	none.release();
 	const browser = new Browser();
@@ -94,5 +96,6 @@ test('a browser without locks, or one that refuses them, records a ride unguarde
 	const refused = rideLock('u1', browser.client(1));
 	expect(await refused.elsewhere()).toBe(false);
 	expect(await refused.take()).toBe(true);
+	expect(refused.holds()).toBe(false);
 	refused.release();
 });

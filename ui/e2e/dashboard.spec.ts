@@ -74,6 +74,56 @@ test('a new rider sees the default dashboard of each ride kind', async ({ page }
 	await expect.poll(() => editorTiles(page, 1)).toEqual(['Speed', 'Distance', 'Ride time', 'Heart rate', 'Ascent', 'Track']);
 });
 
+test('text at 200 %: every button of the editor has its words, inside its card and the window', async ({ page }) => {
+	await signIn(page, unedited);
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await openEditor(page);
+		await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+		await tileGroup(page, 1, 1);
+		expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}`).toBe(0);
+		const cut = await page.getByRole('main').evaluate((main) => {
+			const card = main.querySelector('[data-slot="card"]')!.getBoundingClientRect();
+			return Array.from(main.querySelectorAll('[data-slot="card"] :is(button, select)'))
+				.filter((el) => {
+					const { left, right } = el.getBoundingClientRect();
+					return left < card.left || right > card.right || (el.matches('button') && el.scrollWidth > el.clientWidth + 1);
+				})
+				.map((el) => el.textContent!.trim());
+		});
+		expect.soft(cut, `${width}`).toEqual([]);
+	}
+});
+
+test('text at 200 %: every label of the editor is inside its tile, and no figure is smaller than 12 px', async ({ page }) => {
+	await signIn(page, unedited);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openEditor(page);
+	for (const kind of ['Maximum speed', 'Heart-rate zone', 'Clock']) {
+		await page.getByLabel('Tile to add to page 1').selectOption({ label: kind });
+		await button(page, 'Add to page 1').click();
+	}
+	await expect.poll(async () => (await editorTiles(page, 1)).length).toBe(9);
+	await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		const wrong = await page.getByRole('main').evaluate((main) =>
+			Array.from(main.querySelectorAll('dl > div')).flatMap((tile) => {
+				const box = tile.getBoundingClientRect();
+				return Array.from(tile.querySelectorAll('dt, dd > span')).flatMap((el) => {
+					const text = document.createRange();
+					text.selectNodeContents(el);
+					const out = Array.from(text.getClientRects()).some((r) => r.left < box.left || r.right > box.right || r.bottom > box.bottom);
+					const px = parseFloat(getComputedStyle(el).fontSize);
+					const words = `${el.textContent!.trim()}, ${px.toFixed(1)} px`;
+					return out ? [`${words}: out of its tile`] : px < 12 ? [words] : [];
+				});
+			})
+		);
+		expect.soft(wrong, `${width}`).toEqual([]);
+	}
+});
+
 test('every edit is a button: add, resize, move, remove tiles and pages, then one Save', async ({ page }) => {
 	await signIn(page, rider);
 	await workerActive(page);

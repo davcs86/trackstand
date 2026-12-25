@@ -13,7 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | minor | [TS-81](../../README.md#ts-81) The sheet title and the Close button are not on one line | fixed |
-| polish | [TS-91](../../README.md#ts-91) Nothing says what a role allows where it is given | deferred |
+| polish | [TS-91](../../README.md#ts-91) Nothing says what a role allows where it is given | fixed |
 
 ## Screenshots
 

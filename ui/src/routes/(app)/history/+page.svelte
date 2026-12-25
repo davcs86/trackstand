@@ -1,15 +1,18 @@
 <script lang="ts">
-	import { Button, Card, Collapsible, EmptyState, Page, PageHeader, Table } from '@hom3lab/tenant-kit-ui';
+	import { Button, Card, Collapsible, EmptyState, Page, PageHeader, readerZone, Table, when, zoneLine } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../lib/app.js';
 	import { kindWord } from '../../../lib/ride/history.js';
 	import { formatDistance, formatDuration } from '../../../lib/ride/units.js';
 	import WaitingRides from '../../../lib/ride/WaitingRides.svelte';
-	import { when } from '../../../lib/ride/when.js';
 
 	let { data } = $props();
 
+	// The server does not know the rider's time zone: it draws UTC, and one line says so without JavaScript; the
+	// page then draws the rider's own.
+	const zone = readerZone();
+
 	function detail(ride: (typeof data.rides)[number]): string {
-		const parts = [when(ride.startedAt, 'UTC')];
+		const parts = [when(ride.startedAt, Date.now(), zone.current ?? 'UTC')];
 		if (ride.recording || !ride.summary) parts.push('Not finished or not fully uploaded');
 		else {
 			if (ride.summary.hasDistance) parts.push(formatDistance(ride.summary.distanceM, data.units));
@@ -69,13 +72,13 @@
 						</div>
 					{/each}
 				</dl>
+				<p class="text-(length:--font-size-secondary-sm) text-muted-foreground">Weeks and months in UTC</p>
 				<Collapsible.Root>
 					<Collapsible.Trigger>All totals</Collapsible.Trigger>
 					<Collapsible.Content class="grid grid-cols-[minmax(0,1fr)] gap-3 pb-3.5">
 						{#each groups as group (group.title)}
 							<div>
 								<h2 class="font-(--heading-weight)">{group.title}</h2>
-								<p class="text-(length:--font-size-secondary-sm) text-muted-foreground">Weeks and months in UTC</p>
 								{@render table(group)}
 							</div>
 						{/each}
@@ -94,6 +97,7 @@
 		{:else}
 			<section class="grid grid-cols-[minmax(0,1fr)] gap-3" aria-labelledby="rides-title">
 				<h2 id="rides-title" class="text-(length:--font-size-section) font-(--heading-weight)">Rides</h2>
+				<noscript><p class="text-(length:--font-size-secondary-sm) text-muted-foreground">{zoneLine('UTC', zone.current)}</p></noscript>
 				<ul class="grid gap-2">
 					{#each data.rides as ride (ride.id)}
 						<li>

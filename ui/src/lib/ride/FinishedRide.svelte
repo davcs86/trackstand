@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { fromJson } from '@bufbuild/protobuf';
-	import { Button, Card } from '@hom3lab/tenant-kit-ui';
+	import { Button, Card, when } from '@hom3lab/tenant-kit-ui';
 	import { RideSummarySchema } from '../gen/trackstand/v1/rides_pb.js';
 	import type { Offline } from '../offline/client.js';
 	import { isUploaded, type RideRow } from './chunks.js';
 	import { kindWord } from './history.js';
 	import RideFigures from './RideFigures.svelte';
 	import type { Units } from './units.js';
-	import { when } from './when.js';
+	import { deviceZone } from './when.js';
 
 	// The ride just finished on this page: its figures, whether it has reached the server, and its own page once it has.
 	let { o, id, units }: { o: Offline; id: string; units: Units } = $props();
@@ -34,7 +34,7 @@
 {#if row}
 	<Card.Root tier="summary">
 		<Card.Header>
-			<Card.Title level={2}>{row.name || kindWord(row.kind)}, {when(row.startedAt)}</Card.Title>
+			<Card.Title level={2}>{row.name || kindWord(row.kind)}, {when(row.startedAt, Date.now(), deviceZone())}</Card.Title>
 			<Card.Description>
 				{#if sent === 'uploaded'}
 					Uploaded

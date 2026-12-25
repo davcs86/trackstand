@@ -20,11 +20,12 @@ function cmp(a: Key, b: Key): number {
 	return a < b ? -1 : a > b ? 1 : 0;
 }
 
-type Range = { lower: Key; upper: Key };
+type Range = { lower: Key; upper?: Key };
 
 // Node has no IndexedDB: the recorder's ranges are built with this.
 (globalThis as { IDBKeyRange?: unknown }).IDBKeyRange ??= {
-	bound: (lower: Key, upper: Key): Range => ({ lower, upper })
+	bound: (lower: Key, upper: Key): Range => ({ lower, upper }),
+	lowerBound: (lower: Key): Range => ({ lower })
 };
 
 export type Snapshot = { rows: Record<string, [Key, unknown][]>; outbox: Entry[]; seq: number };
@@ -143,7 +144,7 @@ export class FakeStore implements Store {
 		if (opts?.index) throw new Error('the fake store lists by key only');
 		const range = opts?.range as unknown as Range | undefined;
 		const all = [...this.table(collection).values()]
-			.filter(([k]) => !range || (cmp(k, range.lower) >= 0 && cmp(k, range.upper) <= 0))
+			.filter(([k]) => !range || (cmp(k, range.lower) >= 0 && (range.upper === undefined || cmp(k, range.upper) <= 0)))
 			.sort(([a], [b]) => cmp(a, b))
 			.map(([, v]) => structuredClone(v) as T);
 		return opts?.limit ? all.slice(0, opts.limit) : all;

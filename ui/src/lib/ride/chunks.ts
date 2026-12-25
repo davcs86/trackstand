@@ -29,7 +29,11 @@ export type RideRow = {
 	name: string;
 	startedAt: number;
 	settings: JsonValue;
+	/** A route ride begun before the rider confirmed a wheel size: speed and distance come from GPS alone, to its end. */
+	gpsOnly?: boolean;
 	state: RideState;
+	/** Set while the ride is paused by the recorder itself, not by the rider. */
+	autoPaused?: boolean;
 	endedAt?: number;
 	/** Set at finish: the chunks FinishRide names. */
 	chunkCount?: number;
@@ -100,6 +104,12 @@ export async function openRide(store: Store): Promise<RideRow | undefined> {
 	return open.sort((a, b) => b.startedAt - a.startedAt)[0];
 }
 
+/** Epoch milliseconds of the ride's last second on this phone, its start when it has none. */
+export async function lastSecond(store: Store, row: RideRow): Promise<number> {
+	const last = (await store.list<SampleRow>('samples', { range: sampleRange(row.id) })).at(-1);
+	return row.startedAt + (last ? fromJson(SampleSchema, last.sample).tMs : 0);
+}
+
 /** The sealed samples' chunks, by their stored seq: the same messages the recorder sealed. */
 function chunksOf(rideId: string, rows: SampleRow[]): AppendRideChunkRequest[] {
 	const bySeq = new Map<number, Sample[]>();
@@ -157,6 +167,21 @@ export async function isUploaded(store: Store, row: RideRow): Promise<boolean> {
 export async function isStranded(store: Store, row: RideRow): Promise<boolean> {
 	if (row.state !== 'finished' || (await store.entries({ group: row.id })).length > 0) return false;
 	return (await store.list('samples', { range: sampleRange(row.id), limit: 1 })).length > 0;
+}
+
+/**
+ * How many rides are stranded. Asked after every write, and a recorder writes each second: it reads only the rides
+ * that have samples, which an uploaded one has not.
+ */
+export async function countStranded(store: Store): Promise<number> {
+	let n = 0;
+	for (let range: IDBKeyRange | undefined; ; ) {
+		const [first] = await store.list<SampleRow>('samples', { range, limit: 1 });
+		if (!first) return n;
+		const row = await store.read<RideRow>('rides', first.rideId);
+		if (row && (await isStranded(store, row))) n++;
+		range = IDBKeyRange.lowerBound([first.rideId, Infinity]);
+	}
 }
 
 /** Keeps the `keep` newest uploaded rides' summaries; a ride not uploaded is never pruned. */

@@ -131,12 +131,15 @@ class FakeLock implements RideLock {
 		this.log.push('release');
 		this.held = false;
 	}
+	holds() {
+		return this.held;
+	}
 	async elsewhere() {
 		return this.other;
 	}
 }
 
-function setup(o: { sensors?: FakeSensor[]; gps?: FakeGps; autoPause?: boolean; store?: FakeStore } = {}) {
+function setup(o: { sensors?: FakeSensor[]; gps?: FakeGps; autoPause?: boolean; store?: FakeStore; wheelConfirmed?: boolean } = {}) {
 	const store = o.store ?? new FakeStore(collections);
 	const clock = new Clock(o.sensors, o.gps);
 	const lock = new FakeLock();
@@ -148,6 +151,7 @@ function setup(o: { sensors?: FakeSensor[]; gps?: FakeGps; autoPause?: boolean; 
 		sensors: writable<Sensor[]>(o.sensors ?? []),
 		gps: o.gps,
 		settings,
+		wheelConfirmed: o.wheelConfirmed ?? true,
 		autoPause: o.autoPause ?? true
 	});
 	return { store, clock, rec, lock };
@@ -560,6 +564,34 @@ test('a wheel sensor back from a drop another source covered adds nothing for th
 	expect(Math.abs(db - 60 * v), `static: ${db} m`).toBeLessThanOrEqual(1.5 * v);
 });
 
+test('a route ride begun with no confirmed wheel counts GPS alone, to its end and after a page load', async () => {
+	const v = 5; // the true speed; the unconfirmed circumference would make 7 m/s of the wheel's turns
+	const turns = () => [
+		new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 60_000, revsPerS: 7 / CIRC, part: 'wheel' })),
+		new FakeSensor('p', 'Power', 'power', revScript({ fromMs: 0, toMs: 60_000, revsPerS: 7 / CIRC, part: 'wheel', hz: 2048 }))
+	];
+	const gps = (fromMs: number) => new FakeGps(gpsScript([{ fromMs, toMs: 60_000, speed: v }]));
+	const a = setup({ sensors: turns(), gps: gps(0), wheelConfirmed: false });
+	const id = await a.rec.start(RideKind.ROUTE, '');
+	await a.clock.advance(30_000);
+	// The rider confirms the wheel meanwhile: what this ride has counted so far, it goes on counting.
+	const b = setup({ sensors: turns(), gps: gps(30_000), store: a.store, wheelConfirmed: true });
+	b.clock.now = a.clock.now;
+	await b.rec.resumeFrom(id);
+	await b.clock.advance(30_000);
+	await b.rec.finish();
+	const all = decode(await samplesOf(a.store, id));
+	expect(all.map((s) => s.speed).filter((s) => s !== undefined && Math.abs(s - v) > 0.1)).toEqual([]);
+	expect(Math.abs(all.at(-1)!.distance! - 60 * v)).toBeLessThanOrEqual(2 * v);
+
+	// With the wheel confirmed before, the same ride counts the wheel's turns.
+	const c = setup({ sensors: turns(), gps: gps(0) });
+	const wheeled = await c.rec.start(RideKind.ROUTE, '');
+	await c.clock.advance(60_000);
+	await c.rec.finish();
+	expect(decode(await samplesOf(c.store, wheeled)).at(-1)!.distance!).toBeGreaterThan(58 * 7);
+});
+
 test('a double Start tap starts one ride with one timer', async () => {
 	const { store, clock, rec } = setup({ sensors: [new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 10_000, revsPerS: 3, part: 'wheel' }))] });
 	const results = await Promise.allSettled([rec.start(RideKind.STATIC, ''), rec.start(RideKind.STATIC, '')]);
@@ -726,6 +758,70 @@ test('a ride gone on with after a page load says from when to when nothing was r
 	expect(get(loaded.rec.missed)).toBeDefined();
 	await loaded.rec.finish();
 	expect(get(loaded.rec.missed)).toBeUndefined();
+});
+
+test('a ride taken up again shows what it has at once, before its first new second', async () => {
+	const wheel = new FakeSensor('w', 'Wheel', 'csc', revScript({ fromMs: 0, toMs: 30_000, revsPerS: 3, part: 'wheel' }));
+	const { store, clock, rec } = setup({ sensors: [wheel] });
+	const id = await rec.start(RideKind.STATIC, '');
+	await clock.advance(30_000);
+	const before = get(rec.figures);
+	const loaded = setup({ store });
+	loaded.clock.now = T0 + 90_000;
+	await loaded.rec.resumeFrom(id);
+	const after = get(loaded.rec.figures);
+	expect(after.elapsedMs).toBe(90_000);
+	expect(after.sample?.tMs).toBe(30_000);
+	expect(after.summary.distanceM).toBeGreaterThan(0);
+	expect(after.summary.distanceM).toBe(before.summary.distanceM);
+	expect(after.samples).toHaveLength(30);
+});
+
+test('a clock that was set back neither shortens the ride time nor makes it negative', async () => {
+	const { store, clock, rec } = setup();
+	const id = await rec.start(RideKind.STATIC, '');
+	await clock.advance(30_000);
+	const loaded = setup({ store });
+	const time = () => get(loaded.rec.figures)!.elapsedMs;
+	loaded.clock.now = T0 - 150_000;
+	await loaded.rec.resumeFrom(id);
+	expect(time()).toBe(30_000);
+	await loaded.clock.advance(3000);
+	expect(time()).toBe(30_000);
+	await loaded.rec.pause();
+	await loaded.clock.advance(3000);
+	expect(time()).toBe(30_000);
+	// Past the last second kept, the time counts again.
+	await loaded.rec.resume();
+	await loaded.clock.advance(180_000);
+	expect(time()).toBe(36_000);
+	// The server takes a position whose time is lower than a chunk's for the older one.
+	const times = (await store.list<SampleRow>('samples')).map((s) => (s.sample as { tMs: number }).tMs);
+	expect(times).toEqual(times.toSorted((a, b) => a - b));
+	expect(times[0]).toBeGreaterThanOrEqual(0);
+});
+
+test('the phone keeps whether a pause is the recorder’s own: a tap makes it the rider’s, and Resume ends both', async () => {
+	const gps = new FakeGps(
+		gpsScript([
+			{ fromMs: 0, toMs: 5_000, speed: 5 },
+			{ fromMs: 6_000, toMs: 60_000, speed: 0 }
+		])
+	);
+	const { store, clock, rec } = setup({ gps });
+	const id = await rec.start(RideKind.ROUTE, '');
+	const kept = async () => {
+		const row = (await store.read<RideRow>('rides', id))!;
+		return [row.state, row.autoPaused ?? false];
+	};
+	await clock.advance(20_000);
+	expect(await kept()).toEqual(['paused', true]);
+	await rec.pause();
+	expect(await kept()).toEqual(['paused', false]);
+	await rec.resume();
+	expect(await kept()).toEqual(['recording', false]);
+	await rec.pause();
+	expect(await kept()).toEqual(['paused', false]);
 });
 
 test('a page suspended and back says nothing about a hole: its distance counts', async () => {

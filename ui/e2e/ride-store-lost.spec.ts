@@ -23,7 +23,7 @@ test.beforeAll(async ({ browser }) => {
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
 
-test('a ride whose upload is refused as another person\'s stops, and is offered back to its rider', async ({
+test('a ride whose upload is refused as another person\'s stops, and goes on once its rider is back', async ({
 	page,
 	context
 }) => {
@@ -66,17 +66,15 @@ test('a ride whose upload is refused as another person\'s stops, and is offered 
 	expect(theirs.rides).toEqual([]);
 	expect(theirs.samples).toEqual([]);
 
-	// The first rider signs in again: the ride is offered back with every sample written before.
+	// The first rider signs in again: the ride goes on with every sample written before.
 	await page.unroute('**/offline/identity');
 	await signOut(other.request);
 	await other.close();
 	await signIn(page, first);
 	await page.goto('/ride');
-	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
-	const held = await onDevice(page, firstId);
-	expect(held.samples.map((s) => s.i).sort((a, b) => a - b)).toEqual([...Array(kept).keys()]);
-	await page.getByRole('button', { name: 'Resume', exact: true }).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
+	const held = await onDevice(page, firstId);
+	expect(held.samples.map((s) => s.i).sort((a, b) => a - b).slice(0, kept)).toEqual([...Array(kept).keys()]);
 });
 
 type Held = { watching: number; cleared: number; locks: number; released: number };
@@ -220,7 +218,7 @@ test('on a phone the alert that its storage failed stands on the ride, with Relo
 	await page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true }).getByRole('link', { name: 'Ride', exact: true }).click();
 	// The ride has the whole window again, over the shell's own alert; it takes no tap at first, and one would fall through.
 	await page.getByRole('button', { name: 'Menu', exact: true }).click({ trial: true });
-	const why = page.getByText("This device's storage is not available to this app.", { exact: true }).filter({ visible: true });
+	const why = page.getByText('This device’s storage is not available to this app.', { exact: true }).filter({ visible: true });
 	const reload = page.getByRole('button', { name: 'Reload', exact: true });
 	const onTop = (l: typeof why) =>
 		l.evaluateAll((all) =>

@@ -1,10 +1,10 @@
 <!-- tenantkit: generated, do not edit -->
 <script lang="ts">
-	import { appName } from '../../../../lib/app.js';
+	import { productName } from '../../../../lib/app.js';
 
 	// The worker caches this page's HTML, fetched without the session, as the shell of every (offline) route.
 </script>
 
 <svelte:head>
-	<title>{appName}</title>
+	<title>{productName}</title>
 </svelte:head>

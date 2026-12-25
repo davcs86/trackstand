@@ -13,15 +13,18 @@
 | Severity | Finding | Status |
 |---|---|---|
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | fixed |
+| major | [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy | fixed |
 | minor | [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it | fixed |
 | minor | [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited | fixed |
-| minor | [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text | open |
+| minor | [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text | fixed |
+| minor | [TS-122](../../README.md#ts-122) Edit dashboard: with text at 200 % the labels run over the next tile | fixed |
 
 ## Screenshots
 
 ### phone-390-light
 
-- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
+- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-109](../../README.md#ts-109) Edit dashboard is wider than the phone with 200 % text; [TS-122](../../README.md#ts-122) Edit dashboard: with text at 200 % the labels run over the next tile
 
 | Before | After |
 |---|---|
@@ -29,7 +32,8 @@
 
 ### phone-390-dark
 
-- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
+- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-122](../../README.md#ts-122) Edit dashboard: with text at 200 % the labels run over the next tile
 
 | Before | After |
 |---|---|
@@ -37,7 +41,8 @@
 
 ### phone-360-light
 
-- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
+- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-122](../../README.md#ts-122) Edit dashboard: with text at 200 % the labels run over the next tile
 
 | Before | After |
 |---|---|
@@ -45,13 +50,15 @@
 
 ### landscape-844-light
 
-- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
+- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-122](../../README.md#ts-122) Edit dashboard: with text at 200 % the labels run over the next tile
 
 <img src="before/landscape-844-light.webp" width="720" alt="Edit dashboard, static rides, landscape-844-light">
 
 ### tablet-768-light
 
-- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
+- **major:** [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
+- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-122](../../README.md#ts-122) Edit dashboard: with text at 200 % the labels run over the next tile
 
 | Before | After |
 |---|---|
@@ -59,8 +66,8 @@
 
 ### desktop-1280-light
 
-- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
-- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
+- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content; [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
+- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-122](../../README.md#ts-122) Edit dashboard: with text at 200 % the labels run over the next tile
 
 | Before | After |
 |---|---|
@@ -68,8 +75,8 @@
 
 ### desktop-1280-dark
 
-- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
-- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
+- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content; [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
+- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-122](../../README.md#ts-122) Edit dashboard: with text at 200 % the labels run over the next tile
 
 | Before | After |
 |---|---|
@@ -77,7 +84,7 @@
 
 ### desktop-1920-light
 
-- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
-- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited
+- **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content; [TS-116](../../README.md#ts-116) A tab that was open undoes a tightened Sharing privacy
+- **minor:** [TS-32](../../README.md#ts-32) The dashboard is edited as a list of buttons, without a view of it; [TS-33](../../README.md#ts-33) Nothing shows which dashboard is being edited; [TS-122](../../README.md#ts-122) Edit dashboard: with text at 200 % the labels run over the next tile
 
 <img src="before/desktop-1920-light.webp" width="720" alt="Edit dashboard, static rides, desktop-1920-light">

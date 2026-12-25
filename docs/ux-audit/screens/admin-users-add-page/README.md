@@ -15,7 +15,7 @@
 | major | [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design | fixed |
 | minor | [TS-80](../../README.md#ts-80) Actions change their name between the button and the form | fixed |
 | minor | [TS-92](../../README.md#ts-92) Several outcomes are not told, or not like the rest | fixed |
-| polish | [TS-91](../../README.md#ts-91) Nothing says what a role allows where it is given | deferred |
+| polish | [TS-91](../../README.md#ts-91) Nothing says what a role allows where it is given | fixed |
 
 ## Screenshots
 

@@ -4,3 +4,5 @@
 
 Read `.agents/tenantkit.md` first: the tenant kit's rules for this repository, kept current by `tenantkit upgrade`.
 For a common task, follow its skill in `.agents/skills/` (`.claude/skills` links there).
+
+Design: `docs/design.md`, cited in the code as "design § n".

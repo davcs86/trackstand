@@ -12,13 +12,14 @@
 
 | Severity | Finding | Status |
 |---|---|---|
+| major | [TS-124](../../README.md#ts-124) “Delete from this phone” can delete the ride that is being recorded | fixed |
 | minor | [TS-95](../../README.md#ts-95) Buttons change sides between dialogs and sheets | fixed |
 
 ## Screenshots
 
 ### phone-390-light
 
-No finding in this capture.
+- **major:** [TS-124](../../README.md#ts-124) “Delete from this phone” can delete the ride that is being recorded
 
 | Before | After |
 |---|---|
@@ -26,7 +27,7 @@ No finding in this capture.
 
 ### phone-390-dark
 
-No finding in this capture.
+- **major:** [TS-124](../../README.md#ts-124) “Delete from this phone” can delete the ride that is being recorded
 
 | Before | After |
 |---|---|
@@ -34,7 +35,7 @@ No finding in this capture.
 
 ### phone-360-light
 
-No finding in this capture.
+- **major:** [TS-124](../../README.md#ts-124) “Delete from this phone” can delete the ride that is being recorded
 
 | Before | After |
 |---|---|
@@ -42,6 +43,7 @@ No finding in this capture.
 
 ### tablet-768-light
 
+- **major:** [TS-124](../../README.md#ts-124) “Delete from this phone” can delete the ride that is being recorded
 - **minor:** [TS-95](../../README.md#ts-95) Buttons change sides between dialogs and sheets
 
 | Before | After |
@@ -50,6 +52,7 @@ No finding in this capture.
 
 ### desktop-1280-light
 
+- **major:** [TS-124](../../README.md#ts-124) “Delete from this phone” can delete the ride that is being recorded
 - **minor:** [TS-95](../../README.md#ts-95) Buttons change sides between dialogs and sheets
 
 | Before | After |
@@ -58,6 +61,7 @@ No finding in this capture.
 
 ### desktop-1280-dark
 
+- **major:** [TS-124](../../README.md#ts-124) “Delete from this phone” can delete the ride that is being recorded
 - **minor:** [TS-95](../../README.md#ts-95) Buttons change sides between dialogs and sheets
 
 | Before | After |
@@ -66,6 +70,7 @@ No finding in this capture.
 
 ### desktop-1920-light
 
+- **major:** [TS-124](../../README.md#ts-124) “Delete from this phone” can delete the ride that is being recorded
 - **minor:** [TS-95](../../README.md#ts-95) Buttons change sides between dialogs and sheets
 
 <img src="before/desktop-1920-light.webp" width="720" alt="On this phone, delete dialog, desktop-1920-light">

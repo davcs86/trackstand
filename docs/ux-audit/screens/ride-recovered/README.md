@@ -16,13 +16,15 @@
 | major | [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content | fixed |
 | minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | fixed |
 | minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | fixed |
+| minor | [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time | fixed |
+| minor | [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still | open |
 
 ## Screenshots
 
 ### phone-390-light
 
 - **critical:** [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording; [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time; [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still
 
 | Before | After |
 |---|---|
@@ -31,7 +33,7 @@
 ### phone-390-dark
 
 - **critical:** [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording; [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time; [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still
 
 | Before | After |
 |---|---|
@@ -40,7 +42,7 @@
 ### phone-360-light
 
 - **critical:** [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording; [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time; [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still
 
 | Before | After |
 |---|---|
@@ -49,14 +51,14 @@
 ### landscape-844-light
 
 - **critical:** [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording; [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time; [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still
 
 <img src="before/landscape-844-light.webp" width="720" alt="Ride, one left unfinished, landscape-844-light">
 
 ### tablet-768-light
 
 - **critical:** [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording; [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time; [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still
 
 | Before | After |
 |---|---|
@@ -66,7 +68,7 @@
 
 - **critical:** [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so
 - **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording; [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time; [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still
 
 | Before | After |
 |---|---|
@@ -76,7 +78,7 @@
 
 - **critical:** [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so
 - **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording; [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time; [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still
 
 | Before | After |
 |---|---|
@@ -86,6 +88,6 @@
 
 - **critical:** [TS-67](../../README.md#ts-67) A page load during a ride stops the recording, and nothing says so
 - **major:** [TS-14](../../README.md#ts-14) On a wide screen the ride pages stretch and the titles stand away from their content
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording; [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time; [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still
 
 <img src="before/desktop-1920-light.webp" width="720" alt="Ride, one left unfinished, desktop-1920-light">

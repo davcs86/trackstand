@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { Alert, Button, Card, FormActions, RadioGroup, Sheet } from '@hom3lab/tenant-kit-ui';
+	import { Alert, Button, Card, clock, FormActions, RadioGroup, Sheet } from '@hom3lab/tenant-kit-ui';
 	import { tick, untrack } from 'svelte';
 	import type { Offline } from '../offline/client.js';
 	import { RideKind } from '../gen/trackstand/v1/rides_pb.js';
 	import type { RideRow } from './chunks.js';
 	import type { RideSession } from './session.js';
 	import { learnShares, liveLinks, MAX_LIVE_LINKS, mintShare, revokeShare, type MintFailure, type ShareRow } from './shares.js';
-	import { clockTime } from './when.js';
+	import { deviceZone } from './when.js';
 
 	// Sharing a ride in progress (design § 9). The token lives only in this component's state, until Done or another
 	// ride, so a closed sheet does not lose the link; it is never stored, logged or put in an attribute.
@@ -14,9 +14,8 @@
 		open = $bindable(false),
 		session,
 		o,
-		recording,
 		nowMs
-	}: { open?: boolean; session: RideSession; o: Offline; recording: boolean; nowMs: number } = $props();
+	}: { open?: boolean; session: RideSession; o: Offline; nowMs: number } = $props();
 
 	const shares = $derived(session.shares);
 	const live = $derived(liveLinks($shares, nowMs));
@@ -69,8 +68,8 @@
 	const what = (row: ShareRow) => (row.withLocation ? 'With location' : 'Figures only');
 	const words = (row: ShareRow) =>
 		row.madeAt === undefined
-			? `${what(row)}, ends ${clockTime(row.expiresAt)}`
-			: `Made ${clockTime(row.madeAt)}, ${what(row).toLowerCase()}`;
+			? `${what(row)}, ends ${clock(row.expiresAt, deviceZone())}`
+			: `Made ${clock(row.madeAt, deviceZone())}, ${what(row).toLowerCase()}`;
 
 	function sentenceFor(refusal: MintFailure): string {
 		if (refusal === 'finished') return 'A link can’t be made for this ride: it has finished.';
@@ -92,6 +91,7 @@
 			const got = ride ? await mintShare(session.store, ride, withLocation) : 'failed';
 			await session.reloadShares();
 			if (typeof got !== 'string') {
+				session.sendLiveNow();
 				link = `${location.origin}/share?t=${got.token}`;
 				await tick();
 				sendButton?.focus();
@@ -172,8 +172,6 @@
 			</Card.Root>
 		{:else if !online}
 			<p>Sharing needs the phone online.</p>
-		{:else if !recording}
-			<p>A link can be made while the ride is recording.</p>
 		{:else if live.length >= MAX_LIVE_LINKS}
 			<p>This ride has {MAX_LIVE_LINKS} live links. Revoke one to make another.</p>
 		{:else}
@@ -187,21 +185,30 @@
 				{#if withLocation}
 					Anyone with the link sees this ride and nothing else of yours: your name, {o.identity.username}, the figures,
 					and the track on a map with its start and its end hidden by your privacy distances, so the position they see
-					trails you by the end distance. The map’s tile provider learns the viewer’s address and roughly where the
-					ride is.
+					trails you by the end distance or more, up to twice as much. They also see when the ride is paused. The map’s
+					tile provider learns the viewer’s address and roughly where the ride is.
 				{:else}
 					Anyone with the link sees this ride and nothing else of yours: your name, {o.identity.username}, and the
-					figures. No track and no position.
+					figures. No track and no position. They also see when the ride is paused.
 				{/if}
 			</p>
+			{#if withLocation}
+				<p>
+					Someone who records this page during the whole ride can work out where you start and end. For a ride from or to
+					home, choose Figures only.
+				</p>
+				<a href="/settings#sharing-privacy" class="flex min-h-11 items-center justify-self-start font-semibold underline">
+					Sharing privacy in Settings
+				</a>
+			{/if}
 			<Button disabled={busy} onclick={mint}>Create link</Button>
 		{/if}
 
 		{#if live.length > 0 || revoking.length > 0}
 			<ul class="grid gap-2">
 				{#each live as row (row.id)}
-					<li class="flex items-center justify-between gap-2">
-						<span>{words(row)}</span>
+					<li class="flex flex-wrap items-center justify-between gap-2">
+						<span class="min-w-0 grow basis-24">{words(row)}</span>
 						<Button variant="outline" disabled={busy} onclick={() => revoke([row])}>Revoke</Button>
 					</li>
 				{/each}

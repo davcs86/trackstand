@@ -16,7 +16,7 @@
 | major | [TS-49](../../README.md#ts-49) Account and the administration pages do not use the page widths of the design | fixed |
 | minor | [TS-85](../../README.md#ts-85) Roles nests cards inside a table, and the names do not line up | fixed |
 | minor | [TS-96](../../README.md#ts-96) Words from the code on people’s screens | fixed |
-| polish | [TS-91](../../README.md#ts-91) Nothing says what a role allows where it is given | deferred |
+| polish | [TS-91](../../README.md#ts-91) Nothing says what a role allows where it is given | fixed |
 
 ## Screenshots
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { untrack } from 'svelte';
-	import { Alert, Card, PageHeader } from '@hom3lab/tenant-kit-ui';
+	import { Alert, Card, clock, PageHeader, readerZone, zoneLine } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../lib/app.js';
 	import TrackMap from '../../lib/components/TrackMap.svelte';
 	import { kindWord } from '../../lib/ride/history.js';
@@ -13,7 +13,7 @@
 	// without it. A refresh that fails keeps what is shown and the next one tries again; only a link that has ended
 	// (404) turns the page into the 404 page. Ages are measured on the server's clock (an offset taken at each read), and
 	// "No signal" only from an answer, so neither a viewer's wrong clock nor their lost connection can fake it. The
-	// server renders times in UTC; with the script, the viewer's.
+	// server renders times in UTC, and one line says so without the script; with it they are in the viewer's zone.
 	let { data } = $props();
 
 	const REFETCH_MS = 5_000;
@@ -25,7 +25,7 @@
 	// Server time minus the viewer's clock; 0 until the script runs, so the first render matches the server's.
 	let skew = $state(0);
 	let now = $state(untrack(() => data.renderedAt));
-	let timeZone = $state<string | undefined>('UTC');
+	const zone = readerZone();
 	let offline = $state(false);
 	let failed = $state(0);
 
@@ -59,7 +59,6 @@
 
 	$effect(() => {
 		now = Date.now();
-		timeZone = undefined;
 		offline = navigator.onLine === false;
 		const tick = setInterval(() => (now = Date.now()), 1000);
 		const refetch = setInterval(() => void refresh(), REFETCH_MS);
@@ -72,8 +71,8 @@
 	const s = $derived(view.snapshot);
 	const age = $derived(view.snapshotAt === undefined ? undefined : Math.max(0, now + skew - view.snapshotAt));
 	const silent = $derived(view.snapshotAt !== undefined && view.renderedAt - view.snapshotAt > NO_SIGNAL_MS);
-	const hhmm = (ms: number) =>
-		new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(ms);
+	const paused = $derived(view.finished ? undefined : view.pausedSince);
+	const hhmm = (ms: number) => clock(ms, zone.current ?? 'UTC');
 
 	const from = $derived(view.snapshotAt === undefined ? '' : `These figures are from ${hhmm(view.snapshotAt)}.`);
 	// One notice: what the viewer's own connection does comes before what the rider's did.
@@ -81,10 +80,14 @@
 		if (view.finished) return 'The ride has finished.';
 		if (offline) return `You are offline. ${from}`;
 		if (failed >= FAILED_REFRESHES) return `${from} The page could not be refreshed and tries again.`;
+		if (paused && view.snapshotAt !== undefined)
+			return `Paused since ${hhmm(paused)}${silent ? `. Last heard from at ${hhmm(view.snapshotAt)}.` : ''}`;
 		if (silent && view.snapshotAt !== undefined) return `No signal from the rider since ${hhmm(view.snapshotAt)}`;
 		return undefined;
 	});
 	const finishedAt = $derived(view.finishedAt === undefined ? '' : ` ${hhmm(view.finishedAt)}`);
+	// Of a finished ride the header has the time, of any other the notice.
+	const timed = $derived(view.finished ? finishedAt !== '' : notice !== undefined);
 
 	const figures = $derived.by(() => {
 		if (!s) return [];
@@ -122,10 +125,13 @@
 			<Alert.Description>{notice}</Alert.Description>
 		</Alert.Root>
 	{/if}
+	{#if timed}
+		<noscript><p class="text-(length:--font-size-secondary) text-muted-foreground">{zoneLine('UTC', zone.current)}</p></noscript>
+	{/if}
 
 	<Card.Root tier="summary">
 		<Card.Header>
-			<Card.Title level={2}>{view.finished ? 'Ride' : 'Now'}</Card.Title>
+			<Card.Title level={2}>{view.finished ? 'Ride' : paused || silent ? 'Last figures' : 'Now'}</Card.Title>
 			{#if !view.finished}
 				<Card.Description>
 					{age === undefined ? 'Waiting for the rider’s first figures' : updatedAgo(age)}
@@ -133,7 +139,7 @@
 			{/if}
 		</Card.Header>
 		{#if figures.length > 0}
-			<Card.Content>
+			<Card.Content class="grid gap-3">
 				<dl class="grid grid-cols-2 gap-3">
 					{#each figures as [label, value] (label)}
 						<div class="grid gap-1">
@@ -142,6 +148,9 @@
 						</div>
 					{/each}
 				</dl>
+				{#if view.withLocation && s?.distanceM !== undefined}
+					<p class="text-(length:--font-size-secondary) text-muted-foreground">The distance is that of the line shown.</p>
+				{/if}
 			</Card.Content>
 		{/if}
 	</Card.Root>
@@ -151,6 +160,12 @@
 			<h2 id="track" class="text-(length:--font-size-section) font-(--heading-weight)">Track</h2>
 			{#if view.track.length > 0}
 				<TrackMap points={view.track} tileUrl={view.tileUrl} of={view.finished ? 'finished' : 'rider'} />
+			{:else if view.noTrack === 'no position yet'}
+				<p>No position yet. The track appears once the phone has one.</p>
+			{:else if view.noTrack === 'no fix'}
+				<p>This ride has no track.</p>
+			{:else if view.noTrack === 'hidden'}
+				<p>No part of the track can be shown: its start and its end are hidden.</p>
 			{:else}
 				<p>No part of the track can be shown yet: its start and its end are hidden.</p>
 			{/if}

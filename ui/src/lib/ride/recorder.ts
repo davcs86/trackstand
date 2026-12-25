@@ -73,6 +73,8 @@ export type RecorderDeps = {
 	sensors: Readable<Sensor[]>;
 	gps?: GpsSource;
 	settings: RideSettings;
+	/** Whether the rider confirmed the wheel size in `settings`. */
+	wheelConfirmed: boolean;
 	autoPause: boolean;
 };
 
@@ -138,10 +140,12 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	let busy: 'starting' | 'resuming' | 'finishing' | undefined;
 
 	const current = () => get(state);
+	/** The ride's time so far: a clock that was set back neither shortens it nor makes it negative. */
+	const elapsed = (now: number) => Math.max(samples.at(-1)?.tMs ?? 0, now - ride!.startedAt);
 
 	function listen(): void {
 		// The circumference is the one the ride was started under (a recovered ride keeps its own).
-		sources = new Sources(settings.wheelMm / 1000, ride!.kind === RideKind.ROUTE);
+		sources = new Sources(ride!.gpsOnly ? undefined : settings.wheelMm / 1000, ride!.kind === RideKind.ROUTE);
 		sources.listen(deps.sensors, deps.gps);
 	}
 
@@ -208,7 +212,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			if (sealed) writeSealed(tx, sealed, r.id);
 			else tx.put('samples', row);
 		});
-		figures.set({ elapsedMs: now - r.startedAt, sample, summary: computeSummary(samples, settings), samples });
+		figures.set({ elapsedMs: elapsed(now), sample, summary: computeSummary(samples, settings), samples });
 	}
 
 	function setRide(next: RideRow): RideRow {
@@ -224,7 +228,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		watching = false;
 		gapNext = true;
 		const sealed = sealOps();
-		const row = setRide({ ...r, state: 'paused' });
+		const row = setRide({ ...r, state: 'paused', autoPaused: auto });
 		return persist((tx) => {
 			writeSealed(tx, sealed, r.id);
 			tx.put('rides', row);
@@ -236,7 +240,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		paused.set(undefined);
 		slow = 0;
 		gapNext = true;
-		const row = setRide({ ...ride!, state: 'recording' });
+		const row = setRide({ ...ride!, state: 'recording', autoPaused: false });
 		return persist((tx) => tx.put('rides', row));
 	}
 
@@ -263,7 +267,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			const m: Measured = sources.measure(now);
 			const p = get(paused);
 			if (s === 'paused' && p) {
-				figures.update((f) => ({ ...f, elapsedMs: now - ride!.startedAt }));
+				figures.update((f) => ({ ...f, elapsedMs: elapsed(now) }));
 				if (!p.auto) return watchPause(p, m.speed, now);
 				if (m.speed === undefined || m.speed < MOVING_MS) return;
 				void resumeNow().catch(() => undefined);
@@ -365,6 +369,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 				name,
 				startedAt: now,
 				settings: toJson(RideSettingsSchema, settings),
+				gpsOnly: kind === RideKind.ROUTE && !deps.wheelConfirmed,
 				state: 'recording'
 			};
 			const msg = createRideMessage(row);
@@ -388,7 +393,12 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		async pause() {
 			if (busy) return;
 			// A tap makes an automatic pause a manual one.
-			if (current() === 'paused') paused.update((p) => p && { ...p, auto: false });
+			if (current() === 'paused' && get(paused)?.auto) {
+				paused.update((p) => p && { ...p, auto: false });
+				const row = setRide({ ...ride!, autoPaused: false });
+				await persist((tx) => tx.put('rides', row)).catch(() => undefined);
+				return;
+			}
 			if (current() !== 'recording') return;
 			await pauseNow(false).catch(() => undefined);
 		},
@@ -422,7 +432,9 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			}
 			const now = deps.now();
 			gapNext = true;
-			missed.set({ from: ride!.startedAt + (samples.at(-1)?.tMs ?? 0), to: now });
+			const { startedAt } = ride!;
+			missed.set({ from: startedAt + (samples.at(-1)?.tMs ?? 0), to: now });
+			figures.set({ elapsedMs: elapsed(now), sample: samples.at(-1), summary: computeSummary(samples, settings), samples });
 			state.set('recording');
 			if (ride!.state !== 'recording') void resumeNow().catch(() => undefined);
 			run(now);

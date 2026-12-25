@@ -8,10 +8,17 @@ import "trackstand/v1/rides.proto";
 
 option go_package = "github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1";
 
+// SnapshotState says whether the ride is recorded or paused, by hand or by itself.
+enum SnapshotState {
+  SNAPSHOT_STATE_UNSPECIFIED = 0;
+  SNAPSHOT_STATE_RECORDING = 1;
+  SNAPSHOT_STATE_PAUSED = 2;
+}
+
 // Snapshot is a ride in progress as the phone last published it. Each figure is set only when its source gave one.
 message Snapshot {
   uint32 ride_time_s = 1;
-  // Metres.
+  // Metres. GetSharedRide with location returns the length of the visible stretch instead, and none when there is none.
   optional double distance_m = 2 [(buf.validate.field).double.finite = true];
   // Metres per second.
   optional float speed = 3 [(buf.validate.field).float.finite = true];
@@ -19,7 +26,7 @@ message Snapshot {
   optional uint32 cadence = 5;
   optional uint32 power = 6;
   // The current position, as the phone publishes it. GetSharedRide never returns it: with location, the viewer's
-  // marker is the track's last visible point, which trails the rider by the end distance.
+  // marker is the track's last visible point, which trails the rider by the end distance or more.
   optional double lat = 7 [(buf.validate.field).double = {
     finite: true
     gte: -90
@@ -38,6 +45,12 @@ message Snapshot {
     finite: true
     gte: 0
   }];
+  // Unset by an app from before the field. A paused phone goes on publishing, without speed, hr, cadence and power;
+  // t_ms and the position stay those of the last second recorded.
+  optional SnapshotState state = 11 [(buf.validate.field).enum.defined_only = true];
+  // As t_ms, of the sample the position is from; unset: the snapshot's own. The server sets it when it keeps the
+  // position of an earlier snapshot, because a later one brought none. GetSharedRide never returns it.
+  optional uint32 position_t_ms = 12;
 }
 
 message MintShareRequest {
@@ -108,8 +121,22 @@ message GetSharedRideRequest {
   ];
 }
 
+// NoTrackReason says why a link with location has no track to show, and nothing about where the ride is or how long.
+enum NoTrackReason {
+  NO_TRACK_REASON_UNSPECIFIED = 0;
+  // There may be one later: the ride goes on, or its end is still on the phone. All that is known lies within the hidden
+  // start and end.
+  NO_TRACK_REASON_NOT_YET = 1;
+  // The ride is complete, and all of it lies within the hidden start and end.
+  NO_TRACK_REASON_HIDDEN = 2;
+  // The ride is complete, and no accurate position was recorded.
+  NO_TRACK_REASON_NO_FIX = 3;
+  // There may be one later: the server has no accurate position yet, or not the rider's.
+  NO_TRACK_REASON_NO_POSITION_YET = 4;
+}
+
 message GetSharedRideResponse {
-  // The rider's display name: the only thing of the rider a link shows.
+  // The rider's username: the only thing of the rider a link shows.
   string rider_name = 1;
   RideKind kind = 2;
   google.protobuf.Timestamp started_at = 3;
@@ -122,4 +149,6 @@ message GetSharedRideResponse {
   repeated TrackPoint track = 8;
   // Unset while the ride is ridden: its end once FinishRide has told it, before that when the server learned of it.
   google.protobuf.Timestamp finished_at = 9;
+  // Set only with location and an empty track.
+  NoTrackReason no_track_reason = 10;
 }

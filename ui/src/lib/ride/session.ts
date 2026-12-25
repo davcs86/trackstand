@@ -12,7 +12,7 @@ import type { RideRow } from './chunks';
 import { browserAudio } from './cue-audio';
 import { createCueRunner } from './cue-runner';
 import { GpsSource } from './gps';
-import { endLive, startLive } from './live';
+import { endLive, sendLive, startLive, type LiveLinks } from './live';
 import { rideLock, type RideLock } from './lock';
 import { createRecorder, type Recorder, type RecorderState } from './recorder';
 import { sensors } from './sensors/registry';
@@ -41,6 +41,8 @@ export class RideSession {
 	profile: Profile | undefined;
 	/** The open ride's kind: GPS runs only for a route ride. */
 	kind: RideKind = RideKind.STATIC;
+	/** The open ride counts no wheel (RideRow.gpsOnly). */
+	gpsOnly = false;
 	/** The ride this session started or resumed; open while the recorder is recording or paused. */
 	rideId: string | undefined;
 	readonly gps = new GpsSource();
@@ -56,6 +58,8 @@ export class RideSession {
 	/** Recording or paused, as this session last heard. */
 	private open = false;
 	private stopLive: (() => void) | undefined;
+	/** Stops waiting for the first tap after a page load. */
+	private untap: (() => void) | undefined;
 
 	constructor(
 		readonly store: Store,
@@ -79,6 +83,9 @@ export class RideSession {
 			get settings() {
 				const p = session.profile;
 				return create(RideSettingsSchema, p ? { wheelMm: p.wheelMm, zoneFloors: p.zoneFloors } : {});
+			},
+			get wheelConfirmed() {
+				return session.profile?.wheelConfirmed ?? false;
 			},
 			get autoPause() {
 				return session.profile?.autoPause ?? false;
@@ -125,6 +132,7 @@ export class RideSession {
 
 	async start(kind: RideKind): Promise<string> {
 		this.kind = kind;
+		this.gpsOnly = kind === RideKind.ROUTE && !this.profile?.wheelConfirmed;
 		// The recorder reports 'recording' before it hands back the id: the feed starts once the id is known.
 		this.rideId = undefined;
 		this.shares.set([]);
@@ -135,14 +143,46 @@ export class RideSession {
 	}
 
 	resumeFrom(row: RideRow): Promise<void> {
-		this.kind = row.kind;
-		this.rideId = row.id;
+		this.adopt(row);
 		this.cues.begin('Ride resumed');
-		this.shares.set([]);
 		return this.recorder
 			.resumeFrom(row.id)
 			.catch((e) => this.refused('Ride not resumed', e))
 			.then(() => this.reloadShares());
+	}
+
+	/** Goes on with `row` without a tap. False where the lock cannot prove that no other page has the ride. */
+	async goOn(row: RideRow): Promise<boolean> {
+		if (!(await this.lock.take()) || !this.lock.holds()) return false;
+		this.adopt(row);
+		await this.recorder.resumeFrom(row.id);
+		this.speakAtTap();
+		await this.reloadShares();
+		return true;
+	}
+
+	private adopt(row: RideRow): void {
+		this.kind = row.kind;
+		this.gpsOnly = row.gpsOnly ?? false;
+		this.rideId = row.id;
+		this.shares.set([]);
+	}
+
+	/**
+	 * No browser lets a page sound before a tap: the cues begin inside the first one that leaves the ride recording. A tap
+	 * on a Finish is not it: a ride that ends does not say that it was resumed.
+	 */
+	private speakAtTap(): void {
+		const tap = (e: MouseEvent) => {
+			if (get(this.recorder.state) !== 'recording' || (e.target as Element).closest('[data-finish]')) return;
+			this.untap?.();
+			this.cues.begin('Ride resumed');
+		};
+		addEventListener('click', tap);
+		this.untap = () => {
+			removeEventListener('click', tap);
+			this.untap = undefined;
+		};
 	}
 
 	/** The tap had to speak before the answer was known: what it said is taken back. */
@@ -186,17 +226,28 @@ export class RideSession {
 			this.releaseWake?.();
 			this.releaseWake = undefined;
 			this.gps.stop();
+			this.untap?.();
 		}
 	}
 
-	/** Snapshots go out only while recording; at finish the server is told, so the ride's links end. */
+	private readonly watched: LiveLinks = () => {
+		const live = liveLinks(get(this.shares), Date.now());
+		return live.length === 0
+			? undefined
+			: { location: live.some((r) => r.withLocation), paused: get(this.recorder.state) === 'paused' };
+	};
+
+	/** A new link shows the ride as it is, paused too, without waiting for the feed's next turn. */
+	sendLiveNow(): void {
+		const id = this.openRide();
+		if (id !== undefined) sendLive(id, this.recorder.figures, this.watched);
+	}
+
+	/** Snapshots go out while the ride is open, paused too; at finish the server is told, so the ride's links end. */
 	private feed(s: RecorderState): void {
 		const id = this.rideId;
-		if (s === 'recording' && id !== undefined) {
-			this.stopLive ??= startLive(id, this.recorder.figures, () => {
-				const live = liveLinks(get(this.shares), Date.now());
-				return live.length === 0 ? undefined : { location: live.some((r) => r.withLocation) };
-			});
+		if ((s === 'recording' || s === 'paused') && id !== undefined) {
+			this.stopLive ??= startLive(id, this.recorder.figures, this.watched);
 			return;
 		}
 		this.stopLive?.();

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishRide, freeStore, hearSpeech, holdStore, makeRider, newRider, onDevice, refuseCreateRide, said, status, workerActive } from './ride';
+import { fakeSensors, finishRide, freeStore, hearSpeech, holdStore, leftLongAgo, makeRider, newRider, onDevice, refuseCreateRide, said, status, workerActive } from './ride';
 
 // Two tabs of one browser and one ride: only the tab that records it may finish it, until that tab lets go.
 test.describe.configure({ mode: 'serial' });
@@ -108,6 +108,7 @@ test('On this phone keeps Send again and Delete from the ride another tab record
 	await page.goto('chrome://crash').catch(() => undefined);
 	await expect(button(second, 'Send again')).toBeVisible();
 	await expect(second.getByText(ELSEWHERE)).toHaveCount(0);
+	await leftLongAgo(second);
 	await openRide(second);
 	await expect(second.getByText('A ride on this phone was not finished')).toBeVisible();
 	await second.goto('/rides');
@@ -176,6 +177,7 @@ test('Start and Resume refused: the screen says so, and the voice takes back wha
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await expect(page.getByText('Ride not started.')).toHaveCount(0);
 
+	await leftLongAgo(page);
 	await openRide(page);
 	await expect(button(page, 'Resume')).toBeEnabled();
 	await tapTooLate(page, 'Resume');
@@ -197,6 +199,7 @@ test('a ride resumed on the tab that is still sending it again keeps its lock', 
 	await button(page, 'Start').click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await refuseCreateRide(page);
+	await leftLongAgo(page);
 	await page.goto('/rides');
 	await context.setOffline(false);
 	await expect(button(page, 'Send again')).toBeVisible({ timeout: 15_000 });

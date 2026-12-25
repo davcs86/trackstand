@@ -2,8 +2,8 @@
 // @generated from file trackstand/v1/shares.proto (package trackstand.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file trackstand/v1/shares.proto.
  */
 export const file_trackstand_v1_shares: GenFile = /*@__PURE__*/
-  fileDesc("Chp0cmFja3N0YW5kL3YxL3NoYXJlcy5wcm90bxINdHJhY2tzdGFuZC52MSL5AgoIU25hcHNob3QSEwoLcmlkZV90aW1lX3MYASABKA0SIAoKZGlzdGFuY2VfbRgCIAEoAUIHukgEEgJAAUgAiAEBEhsKBXNwZWVkGAMgASgCQge6SAQKAkABSAGIAQESDwoCaHIYBCABKA1IAogBARIUCgdjYWRlbmNlGAUgASgNSAOIAQESEgoFcG93ZXIYBiABKA1IBIgBARIrCgNsYXQYByABKAFCGbpIFhIUQAEZAAAAAACAVkApAAAAAACAVsBIBYgBARIrCgNsb24YCCABKAFCGbpIFhIUQAEZAAAAAACAZkApAAAAAACAZsBIBogBARIMCgR0X21zGAkgASgNEiMKCGFjY3VyYWN5GAogASgCQgy6SAkKB0ABLQAAAABIB4gBAUINCgtfZGlzdGFuY2VfbUIICgZfc3BlZWRCBQoDX2hyQgoKCF9jYWRlbmNlQggKBl9wb3dlckIGCgRfbGF0QgYKBF9sb25CCwoJX2FjY3VyYWN5ImEKEE1pbnRTaGFyZVJlcXVlc3QSNgoEcmlkZRgBIAEoCzIgLnRyYWNrc3RhbmQudjEuQ3JlYXRlUmlkZVJlcXVlc3RCBrpIA8gBARIVCg13aXRoX2xvY2F0aW9uGAIgASgIImQKEU1pbnRTaGFyZVJlc3BvbnNlEhAKCHNoYXJlX2lkGAEgASgJEg0KBXRva2VuGAIgASgJEi4KCmV4cGlyZXNfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkYKEUxpc3RTaGFyZXNSZXF1ZXN0EjEKB3JpZGVfaWQYASABKAlCILpIHcgBAXIYMhZeW0EtWmEtejAtOV8tXXsyMiw2NH0kIpABCgVTaGFyZRIQCghzaGFyZV9pZBgBIAEoCRIVCg13aXRoX2xvY2F0aW9uGAIgASgIEi4KCmNyZWF0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmV4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjoKEkxpc3RTaGFyZXNSZXNwb25zZRIkCgZzaGFyZXMYASADKAsyFC50cmFja3N0YW5kLnYxLlNoYXJlIkgKElJldm9rZVNoYXJlUmVxdWVzdBIyCghzaGFyZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQiFQoTUmV2b2tlU2hhcmVSZXNwb25zZSJ6ChJQdWJsaXNoTGl2ZVJlcXVlc3QSMQoHcmlkZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQSMQoIc25hcHNob3QYAiABKAsyFy50cmFja3N0YW5kLnYxLlNuYXBzaG90Qga6SAPIAQEiFQoTUHVibGlzaExpdmVSZXNwb25zZSJDCg5FbmRMaXZlUmVxdWVzdBIxCgdyaWRlX2lkGAEgASgJQiC6SB3IAQFyGDIWXltBLVphLXowLTlfLV17MjIsNjR9JCIRCg9FbmRMaXZlUmVzcG9uc2UiRAoUR2V0U2hhcmVkUmlkZVJlcXVlc3QSLAoFdG9rZW4YASABKAlCHbpIGsgBAXIVMhNeW0EtWmEtejAtOV8tXXs0M30kIvsCChVHZXRTaGFyZWRSaWRlUmVzcG9uc2USEgoKcmlkZXJfbmFtZRgBIAEoCRIlCgRraW5kGAIgASgOMhcudHJhY2tzdGFuZC52MS5SaWRlS2luZBIuCgpzdGFydGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIpCgZzdGF0dXMYBCABKA4yGS50cmFja3N0YW5kLnYxLlJpZGVTdGF0dXMSKQoIc25hcHNob3QYBSABKAsyFy50cmFja3N0YW5kLnYxLlNuYXBzaG90Ei8KC3NuYXBzaG90X2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIVCg13aXRoX2xvY2F0aW9uGAcgASgIEigKBXRyYWNrGAggAygLMhkudHJhY2tzdGFuZC52MS5UcmFja1BvaW50Ei8KC2ZpbmlzaGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEI+WjxnaXRodWIuY29tL2RhdmNzODYvdHJhY2tzdGFuZC9nZW4vdHJhY2tzdGFuZC92MTt0cmFja3N0YW5kdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp, file_trackstand_v1_rides]);
+  fileDesc("Chp0cmFja3N0YW5kL3YxL3NoYXJlcy5wcm90bxINdHJhY2tzdGFuZC52MSLtAwoIU25hcHNob3QSEwoLcmlkZV90aW1lX3MYASABKA0SIAoKZGlzdGFuY2VfbRgCIAEoAUIHukgEEgJAAUgAiAEBEhsKBXNwZWVkGAMgASgCQge6SAQKAkABSAGIAQESDwoCaHIYBCABKA1IAogBARIUCgdjYWRlbmNlGAUgASgNSAOIAQESEgoFcG93ZXIYBiABKA1IBIgBARIrCgNsYXQYByABKAFCGbpIFhIUQAEZAAAAAACAVkApAAAAAACAVsBIBYgBARIrCgNsb24YCCABKAFCGbpIFhIUQAEZAAAAAACAZkApAAAAAACAZsBIBogBARIMCgR0X21zGAkgASgNEiMKCGFjY3VyYWN5GAogASgCQgy6SAkKB0ABLQAAAABIB4gBARI6CgVzdGF0ZRgLIAEoDjIcLnRyYWNrc3RhbmQudjEuU25hcHNob3RTdGF0ZUIIukgFggECEAFICIgBARIaCg1wb3NpdGlvbl90X21zGAwgASgNSAmIAQFCDQoLX2Rpc3RhbmNlX21CCAoGX3NwZWVkQgUKA19ockIKCghfY2FkZW5jZUIICgZfcG93ZXJCBgoEX2xhdEIGCgRfbG9uQgsKCV9hY2N1cmFjeUIICgZfc3RhdGVCEAoOX3Bvc2l0aW9uX3RfbXMiYQoQTWludFNoYXJlUmVxdWVzdBI2CgRyaWRlGAEgASgLMiAudHJhY2tzdGFuZC52MS5DcmVhdGVSaWRlUmVxdWVzdEIGukgDyAEBEhUKDXdpdGhfbG9jYXRpb24YAiABKAgiZAoRTWludFNoYXJlUmVzcG9uc2USEAoIc2hhcmVfaWQYASABKAkSDQoFdG9rZW4YAiABKAkSLgoKZXhwaXJlc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiRgoRTGlzdFNoYXJlc1JlcXVlc3QSMQoHcmlkZV9pZBgBIAEoCUIgukgdyAEBchgyFl5bQS1aYS16MC05Xy1dezIyLDY0fSQikAEKBVNoYXJlEhAKCHNoYXJlX2lkGAEgASgJEhUKDXdpdGhfbG9jYXRpb24YAiABKAgSLgoKY3JlYXRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZXhwaXJlc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiOgoSTGlzdFNoYXJlc1Jlc3BvbnNlEiQKBnNoYXJlcxgBIAMoCzIULnRyYWNrc3RhbmQudjEuU2hhcmUiSAoSUmV2b2tlU2hhcmVSZXF1ZXN0EjIKCHNoYXJlX2lkGAEgASgJQiC6SB3IAQFyGDIWXltBLVphLXowLTlfLV17MjIsNjR9JCIVChNSZXZva2VTaGFyZVJlc3BvbnNlInoKElB1Ymxpc2hMaXZlUmVxdWVzdBIxCgdyaWRlX2lkGAEgASgJQiC6SB3IAQFyGDIWXltBLVphLXowLTlfLV17MjIsNjR9JBIxCghzbmFwc2hvdBgCIAEoCzIXLnRyYWNrc3RhbmQudjEuU25hcHNob3RCBrpIA8gBASIVChNQdWJsaXNoTGl2ZVJlc3BvbnNlIkMKDkVuZExpdmVSZXF1ZXN0EjEKB3JpZGVfaWQYASABKAlCILpIHcgBAXIYMhZeW0EtWmEtejAtOV8tXXsyMiw2NH0kIhEKD0VuZExpdmVSZXNwb25zZSJEChRHZXRTaGFyZWRSaWRlUmVxdWVzdBIsCgV0b2tlbhgBIAEoCUIdukgayAEBchUyE15bQS1aYS16MC05Xy1dezQzfSQisgMKFUdldFNoYXJlZFJpZGVSZXNwb25zZRISCgpyaWRlcl9uYW1lGAEgASgJEiUKBGtpbmQYAiABKA4yFy50cmFja3N0YW5kLnYxLlJpZGVLaW5kEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEikKBnN0YXR1cxgEIAEoDjIZLnRyYWNrc3RhbmQudjEuUmlkZVN0YXR1cxIpCghzbmFwc2hvdBgFIAEoCzIXLnRyYWNrc3RhbmQudjEuU25hcHNob3QSLwoLc25hcHNob3RfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKDXdpdGhfbG9jYXRpb24YByABKAgSKAoFdHJhY2sYCCADKAsyGS50cmFja3N0YW5kLnYxLlRyYWNrUG9pbnQSLwoLZmluaXNoZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjUKD25vX3RyYWNrX3JlYXNvbhgKIAEoDjIcLnRyYWNrc3RhbmQudjEuTm9UcmFja1JlYXNvbipoCg1TbmFwc2hvdFN0YXRlEh4KGlNOQVBTSE9UX1NUQVRFX1VOU1BFQ0lGSUVEEAASHAoYU05BUFNIT1RfU1RBVEVfUkVDT1JESU5HEAESGQoVU05BUFNIT1RfU1RBVEVfUEFVU0VEEAIqqgEKDU5vVHJhY2tSZWFzb24SHwobTk9fVFJBQ0tfUkVBU09OX1VOU1BFQ0lGSUVEEAASGwoXTk9fVFJBQ0tfUkVBU09OX05PVF9ZRVQQARIaChZOT19UUkFDS19SRUFTT05fSElEREVOEAISGgoWTk9fVFJBQ0tfUkVBU09OX05PX0ZJWBADEiMKH05PX1RSQUNLX1JFQVNPTl9OT19QT1NJVElPTl9ZRVQQBEI+WjxnaXRodWIuY29tL2RhdmNzODYvdHJhY2tzdGFuZC9nZW4vdHJhY2tzdGFuZC92MTt0cmFja3N0YW5kdjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp, file_trackstand_v1_rides]);
 
 /**
  * Snapshot is a ride in progress as the phone last published it. Each figure is set only when its source gave one.
@@ -29,7 +29,7 @@ export type Snapshot = Message<"trackstand.v1.Snapshot"> & {
   rideTimeS: number;
 
   /**
-   * Metres.
+   * Metres. GetSharedRide with location returns the length of the visible stretch instead, and none when there is none.
    *
    * @generated from field: optional double distance_m = 2;
    */
@@ -59,7 +59,7 @@ export type Snapshot = Message<"trackstand.v1.Snapshot"> & {
 
   /**
    * The current position, as the phone publishes it. GetSharedRide never returns it: with location, the viewer's
-   * marker is the track's last visible point, which trails the rider by the end distance.
+   * marker is the track's last visible point, which trails the rider by the end distance or more.
    *
    * @generated from field: optional double lat = 7;
    */
@@ -84,6 +84,22 @@ export type Snapshot = Message<"trackstand.v1.Snapshot"> & {
    * @generated from field: optional float accuracy = 10;
    */
   accuracy?: number | undefined;
+
+  /**
+   * Unset by an app from before the field. A paused phone goes on publishing, without speed, hr, cadence and power;
+   * t_ms and the position stay those of the last second recorded.
+   *
+   * @generated from field: optional trackstand.v1.SnapshotState state = 11;
+   */
+  state?: SnapshotState | undefined;
+
+  /**
+   * As t_ms, of the sample the position is from; unset: the snapshot's own. The server sets it when it keeps the
+   * position of an earlier snapshot, because a later one brought none. GetSharedRide never returns it.
+   *
+   * @generated from field: optional uint32 position_t_ms = 12;
+   */
+  positionTMs?: number | undefined;
 };
 
 /**
@@ -333,7 +349,7 @@ export const GetSharedRideRequestSchema: GenMessage<GetSharedRideRequest> = /*@_
  */
 export type GetSharedRideResponse = Message<"trackstand.v1.GetSharedRideResponse"> & {
   /**
-   * The rider's display name: the only thing of the rider a link shows.
+   * The rider's username: the only thing of the rider a link shows.
    *
    * @generated from field: string rider_name = 1;
    */
@@ -384,6 +400,13 @@ export type GetSharedRideResponse = Message<"trackstand.v1.GetSharedRideResponse
    * @generated from field: google.protobuf.Timestamp finished_at = 9;
    */
   finishedAt?: Timestamp | undefined;
+
+  /**
+   * Set only with location and an empty track.
+   *
+   * @generated from field: trackstand.v1.NoTrackReason no_track_reason = 10;
+   */
+  noTrackReason: NoTrackReason;
 };
 
 /**
@@ -392,4 +415,79 @@ export type GetSharedRideResponse = Message<"trackstand.v1.GetSharedRideResponse
  */
 export const GetSharedRideResponseSchema: GenMessage<GetSharedRideResponse> = /*@__PURE__*/
   messageDesc(file_trackstand_v1_shares, 13);
+
+/**
+ * SnapshotState says whether the ride is recorded or paused, by hand or by itself.
+ *
+ * @generated from enum trackstand.v1.SnapshotState
+ */
+export enum SnapshotState {
+  /**
+   * @generated from enum value: SNAPSHOT_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: SNAPSHOT_STATE_RECORDING = 1;
+   */
+  RECORDING = 1,
+
+  /**
+   * @generated from enum value: SNAPSHOT_STATE_PAUSED = 2;
+   */
+  PAUSED = 2,
+}
+
+/**
+ * Describes the enum trackstand.v1.SnapshotState.
+ */
+export const SnapshotStateSchema: GenEnum<SnapshotState> = /*@__PURE__*/
+  enumDesc(file_trackstand_v1_shares, 0);
+
+/**
+ * NoTrackReason says why a link with location has no track to show, and nothing about where the ride is or how long.
+ *
+ * @generated from enum trackstand.v1.NoTrackReason
+ */
+export enum NoTrackReason {
+  /**
+   * @generated from enum value: NO_TRACK_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * There may be one later: the ride goes on, or its end is still on the phone. All that is known lies within the hidden
+   * start and end.
+   *
+   * @generated from enum value: NO_TRACK_REASON_NOT_YET = 1;
+   */
+  NOT_YET = 1,
+
+  /**
+   * The ride is complete, and all of it lies within the hidden start and end.
+   *
+   * @generated from enum value: NO_TRACK_REASON_HIDDEN = 2;
+   */
+  HIDDEN = 2,
+
+  /**
+   * The ride is complete, and no accurate position was recorded.
+   *
+   * @generated from enum value: NO_TRACK_REASON_NO_FIX = 3;
+   */
+  NO_FIX = 3,
+
+  /**
+   * There may be one later: the server has no accurate position yet, or not the rider's.
+   *
+   * @generated from enum value: NO_TRACK_REASON_NO_POSITION_YET = 4;
+   */
+  NO_POSITION_YET = 4,
+}
+
+/**
+ * Describes the enum trackstand.v1.NoTrackReason.
+ */
+export const NoTrackReasonSchema: GenEnum<NoTrackReason> = /*@__PURE__*/
+  enumDesc(file_trackstand_v1_shares, 1);
 

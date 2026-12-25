@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { create, fromJson, toJson, type JsonValue } from '@bufbuild/protobuf';
 	import { timestampMs } from '@bufbuild/protobuf/wkt';
-	import { Alert, AlertDialog, Button, Card, EmptyState, FormActions, Page, PageHeader, Spinner } from '@hom3lab/tenant-kit-ui';
+	import { Alert, AlertDialog, Button, Card, EmptyState, FormActions, Page, PageHeader, Spinner, when } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../lib/app.js';
 	import { Units } from '../../../lib/gen/trackstand/v1/profile_pb.js';
 	import {
@@ -18,7 +18,7 @@
 	import { rideSession } from '../../../lib/ride/session.js';
 	import { deleteRide } from '../../../lib/ride/shares.js';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
-	import { when } from '../../../lib/ride/when.js';
+	import { deviceZone } from '../../../lib/ride/when.js';
 
 	// What this phone holds (design § 6): rides not uploaded yet, with "Send again" and "Delete from this phone" once
 	// the server refused or keeps failing one or nothing would send it, and the last 20 finished summaries, refreshed
@@ -159,7 +159,10 @@
 
 	/** Runs `fn` on a ride no tab records: one left open is locked meanwhile, so that no tab, this one too, resumes it. */
 	async function change(opened: Offline, row: RideRow, fn: () => Promise<void>) {
-		const guard = row.state !== 'finished' && rideSession(opened).openRide() === undefined;
+		const open = rideSession(opened).openRide();
+		// The list was drawn before the ride went on by itself on this page.
+		if (open === row.id) return read(opened);
+		const guard = row.state !== 'finished' && open === undefined;
 		mine = guard ? rideLock(opened.identity.userId) : undefined;
 		if (mine && !(await mine.take())) return read(opened);
 		try {
@@ -203,7 +206,7 @@
 	}
 
 	const title = (ride: { name: string; kind: RideKind; startedAt: number }) =>
-		`${ride.name || kindWord(ride.kind)}, ${when(ride.startedAt)}`;
+		`${ride.name || kindWord(ride.kind)}, ${when(ride.startedAt, Date.now(), deviceZone())}`;
 	function figures(summary: RideSummary | undefined): string {
 		if (!summary) return '';
 		const parts = [formatDuration(summary.elapsedS)];

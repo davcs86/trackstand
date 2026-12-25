@@ -15,7 +15,7 @@
 | major | [TS-76](../../README.md#ts-76) A second tap on Create user sends the form again | fixed |
 | minor | [TS-80](../../README.md#ts-80) Actions change their name between the button and the form | fixed |
 | minor | [TS-81](../../README.md#ts-81) The sheet title and the Close button are not on one line | fixed |
-| polish | [TS-91](../../README.md#ts-91) Nothing says what a role allows where it is given | deferred |
+| polish | [TS-91](../../README.md#ts-91) Nothing says what a role allows where it is given | fixed |
 
 ## Screenshots
 

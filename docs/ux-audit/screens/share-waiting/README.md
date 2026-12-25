@@ -10,13 +10,15 @@
 
 ## Findings on this screen
 
-None.
+| Severity | Finding | Status |
+|---|---|---|
+| major | [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position | fixed |
 
 ## Screenshots
 
 ### phone-390-light
 
-No finding in this capture.
+- **major:** [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position
 
 | Before | After |
 |---|---|
@@ -24,7 +26,7 @@ No finding in this capture.
 
 ### phone-390-dark
 
-No finding in this capture.
+- **major:** [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position
 
 | Before | After |
 |---|---|
@@ -32,7 +34,7 @@ No finding in this capture.
 
 ### phone-360-light
 
-No finding in this capture.
+- **major:** [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position
 
 | Before | After |
 |---|---|
@@ -40,7 +42,7 @@ No finding in this capture.
 
 ### tablet-768-light
 
-No finding in this capture.
+- **major:** [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position
 
 | Before | After |
 |---|---|
@@ -48,7 +50,7 @@ No finding in this capture.
 
 ### desktop-1280-light
 
-No finding in this capture.
+- **major:** [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position
 
 | Before | After |
 |---|---|
@@ -56,7 +58,7 @@ No finding in this capture.
 
 ### desktop-1280-dark
 
-No finding in this capture.
+- **major:** [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position
 
 | Before | After |
 |---|---|
@@ -64,6 +66,6 @@ No finding in this capture.
 
 ### desktop-1920-light
 
-No finding in this capture.
+- **major:** [TS-128](../../README.md#ts-128) A new link shows where the rider is until the phone sends an accurate position
 
 <img src="before/desktop-1920-light.webp" width="720" alt="A shared ride, before its first figures, desktop-1920-light">

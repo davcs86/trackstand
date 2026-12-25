@@ -14,12 +14,13 @@
 |---|---|---|
 | minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | fixed |
 | minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | fixed |
+| minor | [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere | open |
 
 ## Screenshots
 
 ### phone-390-light
 
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere
 
 | Before | After |
 |---|---|
@@ -27,7 +28,7 @@
 
 ### phone-390-dark
 
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere
 
 | Before | After |
 |---|---|
@@ -35,7 +36,7 @@
 
 ### phone-360-light
 
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere
 
 | Before | After |
 |---|---|
@@ -43,7 +44,7 @@
 
 ### tablet-768-light
 
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere
 
 | Before | After |
 |---|---|
@@ -51,7 +52,7 @@
 
 ### desktop-1280-light
 
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere
 
 | Before | After |
 |---|---|
@@ -59,7 +60,7 @@
 
 ### desktop-1280-dark
 
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere
 
 | Before | After |
 |---|---|
@@ -67,6 +68,6 @@
 
 ### desktop-1920-light
 
-- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page
+- **minor:** [TS-18](../../README.md#ts-18) The same ride has three date formats and two names; [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page; [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere
 
 <img src="before/desktop-1920-light.webp" width="720" alt="A ride: on a trainer, desktop-1920-light">

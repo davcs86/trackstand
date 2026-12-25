@@ -134,8 +134,8 @@ func decodePageToken(token string) (*store.RideCursor, error) {
 	return &store.RideCursor{StartedAt: sec, ID: id}, nil
 }
 
-// GetRideTotals sums finished rides by their start: weeks are ISO weeks and months calendar months, both in UTC,
-// since the design names no time zone. Periods come newest first.
+// GetRideTotals sums finished rides by their start: weeks are ISO weeks and months calendar months, both in UTC
+// (design § 6). Periods come newest first.
 func (s *Service) GetRideTotals(ctx context.Context, _ *connect.Request[apiv1.GetRideTotalsRequest]) (*connect.Response[apiv1.GetRideTotalsResponse], error) {
 	rides, err := store.FinishedRides(ctx, s.db.Reader(), userID(ctx))
 	if err != nil {

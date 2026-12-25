@@ -9,6 +9,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/davcs86/trackstand/api/internal/track"
 	trackstandv1 "github.com/davcs86/trackstand/gen/trackstand/v1"
 )
 
@@ -37,7 +38,8 @@ type NewShare struct {
 }
 
 // MintShareTx creates the caller's ride as CreateRideTx does when absent, then stores s for it. A finished ride
-// (FinishRide or EndLive) is ErrRideFinished; a ride with MaxLiveShares live links is ErrTooManyShares.
+// (FinishRide or EndLive) is ErrRideFinished; a ride with MaxLiveShares live links is ErrTooManyShares. The first live
+// link with location forgets the position that an earlier one left.
 func MintShareTx(ctx context.Context, tx *sql.Tx, userID string, ride *trackstandv1.CreateRideRequest, s NewShare, now time.Time) error {
 	if err := CreateRideTx(ctx, tx, userID, ride); err != nil {
 		return err
@@ -51,13 +53,19 @@ func MintShareTx(ctx context.Context, tx *sql.Tx, userID string, ride *trackstan
 	if status == statusFinished || known.Valid {
 		return ErrRideFinished
 	}
-	var live int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM shares WHERE ride_id = ? AND revoked_at IS NULL AND expires_at > ?`,
-		rideID, now.Unix()).Scan(&live); err != nil {
+	var live, located int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*), COALESCE(sum(with_location), 0) FROM shares
+		WHERE ride_id = ? AND revoked_at IS NULL AND expires_at > ?`, rideID, now.Unix()).Scan(&live, &located); err != nil {
 		return fmt.Errorf("store: mint share: %w", err)
 	}
 	if live >= MaxLiveShares {
 		return ErrTooManyShares
+	}
+	if s.WithLocation && located == 0 {
+		// The phone may hold the ride since then: the end would be hidden round the last chunk, not round the rider.
+		if err := forgetLivePosition(ctx, tx, rideID); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO shares (id, ride_id, user_id, token_hash, with_location, created_at, expires_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?)`, s.ID, rideID, userID, s.TokenHash, s.WithLocation, now.Unix(), s.ExpiresAt.Unix()); err != nil {
@@ -110,8 +118,8 @@ func RevokeShareTx(ctx context.Context, tx *sql.Tx, userID, shareID string, now 
 	return nil
 }
 
-// PublishLiveTx stores the latest snapshot of the caller's ride. The ride must have a live link and not be known
-// finished (ErrNoLiveShare).
+// PublishLiveTx stores the latest snapshot of the caller's ride; one without a drawable position keeps the newest
+// position known. The ride must have a live link and not be known finished (ErrNoLiveShare).
 func PublishLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, snap *trackstandv1.Snapshot, now time.Time) error {
 	var owner, status string
 	var known sql.NullInt64
@@ -133,6 +141,17 @@ func PublishLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, snap 
 	if live == 0 {
 		return ErrNoLiveShare
 	}
+	if _, ok := track.FromSnapshot(snap); !ok {
+		// Without it the end distance would be hidden round an older place: the last chunk may still be on the phone.
+		known, err := liveSnapshot(ctx, tx, rideID)
+		if err != nil {
+			return err
+		}
+		if at, ok := track.FromSnapshot(known); ok {
+			snap = proto.Clone(snap).(*trackstandv1.Snapshot)
+			snap.Lat, snap.Lon, snap.Accuracy, snap.PositionTMs = known.Lat, known.Lon, known.Accuracy, proto.Uint32(at.T)
+		}
+	}
 	b, err := marshal.Marshal(snap)
 	if err != nil {
 		return fmt.Errorf("store: publish live: %w", err)
@@ -145,35 +164,40 @@ func PublishLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, snap 
 	return nil
 }
 
-// EndLiveTx records that the caller's ride finished, keeping an earlier record, and forgets its live position.
+// EndLiveTx records that the caller's ride finished, keeping an earlier record. The live position stays until
+// FinishRide: the last chunk may still be on the phone, and the end is hidden round it.
 func EndLiveTx(ctx context.Context, tx *sql.Tx, userID, rideID string, now time.Time) error {
 	res, err := tx.ExecContext(ctx, `UPDATE rides SET finish_known_at = COALESCE(finish_known_at, ?) WHERE id = ? AND user_id = ?`,
 		now.Unix(), rideID, userID)
-	if err := affectedOne("end live", res, err); err != nil {
-		return err
+	return affectedOne("end live", res, err)
+}
+
+// liveSnapshot returns the ride's stored snapshot, nil before the first.
+func liveSnapshot(ctx context.Context, tx *sql.Tx, rideID string) (*trackstandv1.Snapshot, error) {
+	var b []byte
+	err := tx.QueryRowContext(ctx, `SELECT snapshot FROM live WHERE ride_id = ?`, rideID).Scan(&b)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
 	}
-	return forgetLivePosition(ctx, tx, rideID)
+	if err != nil {
+		return nil, fmt.Errorf("store: live snapshot: %w", err)
+	}
+	snap := &trackstandv1.Snapshot{}
+	if err := proto.Unmarshal(b, snap); err != nil {
+		return nil, fmt.Errorf("store: live snapshot: %w", err)
+	}
+	return snap, nil
 }
 
 // forgetLivePosition drops the position from the ride's stored snapshot, keeping its figures for the links' grace.
 func forgetLivePosition(ctx context.Context, tx *sql.Tx, rideID string) error {
-	var b []byte
-	err := tx.QueryRowContext(ctx, `SELECT snapshot FROM live WHERE ride_id = ?`, rideID).Scan(&b)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
+	snap, err := liveSnapshot(ctx, tx, rideID)
+	if err != nil || snap == nil || (snap.Lat == nil && snap.Lon == nil && snap.Accuracy == nil) {
+		return err
 	}
+	snap.Lat, snap.Lon, snap.Accuracy, snap.PositionTMs = nil, nil, nil, nil
+	b, err := marshal.Marshal(snap)
 	if err != nil {
-		return fmt.Errorf("store: forget live position: %w", err)
-	}
-	snap := &trackstandv1.Snapshot{}
-	if err := proto.Unmarshal(b, snap); err != nil {
-		return fmt.Errorf("store: forget live position: %w", err)
-	}
-	if snap.Lat == nil && snap.Lon == nil && snap.Accuracy == nil {
-		return nil
-	}
-	snap.Lat, snap.Lon, snap.Accuracy = nil, nil, nil
-	if b, err = marshal.Marshal(snap); err != nil {
 		return fmt.Errorf("store: forget live position: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE live SET snapshot = ? WHERE ride_id = ?`, b, rideID); err != nil {
@@ -194,7 +218,9 @@ type SharedRide struct {
 	Finished bool
 	// FinishedAt is the ride's end, or when the server learned of the finish until FinishRide tells it; zero before.
 	FinishedAt time.Time
-	// ChunkLimit bounds the chunks the track is drawn from: chunk_count once finished.
+	// Complete: FinishRide was applied, so every chunk is here. Until then the phone may hold the end of the ride.
+	Complete bool
+	// ChunkLimit bounds the chunks the track is drawn from: chunk_count once complete.
 	ChunkLimit uint32
 	// Snapshot is nil before the first PublishLive.
 	Snapshot   *trackstandv1.Snapshot
@@ -228,7 +254,8 @@ func SharedRideByTokenTx(ctx context.Context, tx *sql.Tx, tokenHash []byte, now 
 		r.Kind = trackstandv1.RideKind_RIDE_KIND_ROUTE
 	}
 	r.StartedAt = time.Unix(started, 0)
-	r.Finished = status == statusFinished || known.Valid
+	r.Complete = status == statusFinished
+	r.Finished = r.Complete || known.Valid
 	if ended.Valid {
 		r.FinishedAt = time.Unix(ended.Int64, 0)
 	} else if known.Valid {

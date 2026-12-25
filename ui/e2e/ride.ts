@@ -9,6 +9,14 @@ export type Rider = { username: string; password: string };
 export const newRider = (): Rider => ({ username: `e2e-${randomBytes(4).toString('hex')}`, password: randomBytes(16).toString('hex') });
 const id = () => randomBytes(16).toString('base64url');
 
+/** A fixed time of day for a page's clock. Yesterday's: the server refuses what a page queued more than 89 days ago. */
+export function yesterdayAt(hours: number, minutes: number, seconds: number): Date {
+	const day = new Date();
+	day.setDate(day.getDate() - 1);
+	day.setHours(hours, minutes, seconds, 0);
+	return day;
+}
+
 /** Opens a form page and waits for the app to hydrate: a fill made earlier is overwritten by the loaded value. */
 export async function openForm(page: Page, path: string) {
 	await page.goto(path);
@@ -119,6 +127,38 @@ export const newerWorkerWaits = (page: Page) =>
 /** The header's sync status, by the words it shows. */
 export const status = (page: Page, words: string | RegExp) => page.getByRole('link', { name: words });
 
+/** With text at 200 %: how far the page or sheet scrolls sideways, and the words that run out of a control or over one. */
+export const bigTextMisfits = (page: Page, scope = 'main') =>
+	page.evaluate((scope) => {
+		document.documentElement.style.fontSize = '200%';
+		const main = document.querySelector(scope)!;
+		const shown = (el: Element) => el.checkVisibility() && el.getBoundingClientRect().width > 1;
+		const controls = [...main.querySelectorAll('a, button, input:not([type=hidden]), select')].filter(shown);
+		const found: string[] = [];
+		const wide = document.documentElement.scrollWidth - innerWidth;
+		if (wide > 0) found.push(`the page scrolls ${wide} px sideways`);
+		if (main.scrollWidth > main.clientWidth) found.push(`${scope} scrolls ${main.scrollWidth - main.clientWidth} px sideways`);
+		const words = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+		for (let node = words.nextNode(); node; node = words.nextNode()) {
+			if (!node.textContent!.trim() || !shown(node.parentElement!)) continue;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			for (const text of range.getClientRects())
+				for (const el of controls) {
+					const inside = el.contains(node);
+					const misfit = (box: DOMRect) => {
+						const across = Math.min(text.right, box.right) - Math.max(text.left, box.left);
+						const down = Math.min(text.bottom, box.bottom) - Math.max(text.top, box.top);
+						return inside ? across < text.width - 1 : across > 1 && down > 4;
+					};
+					// A link in a sentence has a box for each of its lines.
+					if ((inside ? [el.getBoundingClientRect()] : [...el.getClientRects()]).some(misfit))
+						found.push(`"${node.textContent!.trim()}" ${inside ? 'runs out of' : 'runs over'} ${el.getAttribute('aria-label') ?? (el.textContent!.trim() || el.id)}`);
+				}
+		}
+		return [...new Set(found)];
+	}, scope);
+
 /** Finishes the ride on /ride: Finish, then the question's own Finish. */
 export async function finishRide(page: Page) {
 	await page.getByRole('button', { name: 'Finish', exact: true }).click();
@@ -134,7 +174,7 @@ export async function seconds(page: Page, n: number) {
 }
 
 export type DeviceSample = { rideId: string; i: number; seq?: number; sample: { tMs?: number; gap?: boolean; distance?: number } };
-export type DeviceRide = { id: string; state: string; chunkCount?: number; summary?: { distanceM?: number; elapsedS?: number } };
+export type DeviceRide = { id: string; state: string; gpsOnly?: boolean; chunkCount?: number; summary?: { distanceM?: number; elapsedS?: number } };
 export type DeviceEntry = { method: string; state: string; group?: string; userId: string };
 export type DeviceShare = { id: string; rideId: string };
 
@@ -187,6 +227,34 @@ export const keepShare = (page: Page, row: DeviceShare & { withLocation: boolean
 		});
 		db.close();
 	}, row);
+
+/**
+ * Moves the open ride by ms, as a clock that was set would. Call it right before the page that records it is left: that
+ * page still knows the old start.
+ */
+export const moveRide = (page: Page, ms: number) =>
+	page.evaluate(async (ms) => {
+		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const open = indexedDB.open(name);
+			open.onsuccess = () => resolve(open.result);
+			open.onerror = () => reject(open.error);
+		});
+		await new Promise<void>((resolve, reject) => {
+			const tx = db.transaction('rides', 'readwrite');
+			const rides = tx.objectStore('rides');
+			const all = rides.getAll();
+			all.onsuccess = () => {
+				for (const r of all.result) if (r.state !== 'finished') rides.put({ ...r, startedAt: r.startedAt + ms });
+			};
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => reject(tx.error);
+		});
+		db.close();
+	}, ms);
+
+/** Moves the open ride so far back that its last second is too old for a page load to go on with it by itself. */
+export const leftLongAgo = (page: Page) => moveRide(page, -600_000);
 
 /** Every page of context writes down what it speaks, for `said`, and each utterance ends at once. */
 export const hearSpeech = (context: BrowserContext) =>
@@ -241,9 +309,9 @@ export const dropEntries = (page: Page) =>
 		db.close();
 	});
 
-/** Every other read and write of one collection of the one person waits, until freeStore or until the page is left. */
-export const holdStore = (page: Page, collection: string) =>
-	page.evaluate(async (collection) => {
+/** Every other read and write of these collections of the one person waits, until freeStore or until the page is left. */
+export const holdStore = (page: Page, ...collections: [string, ...string[]]) =>
+	page.evaluate(async (collections) => {
 		const name = (await indexedDB.databases()).find((d) => d.name?.startsWith('tk:trackstand:u:'))!.name!;
 		const db = await new Promise<IDBDatabase>((resolve, reject) => {
 			const open = indexedDB.open(name);
@@ -253,7 +321,7 @@ export const holdStore = (page: Page, collection: string) =>
 		db.onversionchange = () => db.close();
 		const w = window as { __held?: boolean };
 		w.__held = true;
-		const store = db.transaction(collection, 'readwrite').objectStore(collection);
+		const store = db.transaction(collections, 'readwrite').objectStore(collections[0]);
 		await new Promise<void>((resolve) => {
 			const again = () => {
 				store.count().onsuccess = () => {
@@ -264,7 +332,7 @@ export const holdStore = (page: Page, collection: string) =>
 			};
 			again();
 		});
-	}, collection);
+	}, collections);
 
 export const freeStore = (page: Page) => page.evaluate(() => void ((window as { __held?: boolean }).__held = false));
 

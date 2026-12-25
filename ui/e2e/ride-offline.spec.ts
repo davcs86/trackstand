@@ -19,12 +19,14 @@ import {
 	SAVED,
 	seconds,
 	status,
+	upload,
 	workerActive
 } from './ride';
 import { viewport, WIDTHS } from './views';
 
 // The ride screen and the rides on this phone (design § 3, § 6): recorded with the network gone, through a reload,
-// uploaded once; Start refused without settings; a refused upload sent again.
+// uploaded once; Start refused without settings, a static ride's until the wheel size is confirmed; a refused upload
+// sent again.
 test.describe.configure({ mode: 'serial' });
 test.use({ extraHTTPHeaders: ownAddress('ride-offline') });
 
@@ -79,7 +81,7 @@ test('the production build leaves the test fakes out; the e2e build has them', a
 	}
 });
 
-test('Start is refused without settings fetched on this phone, and until the wheel size is set', async ({
+test('Start is refused without settings fetched on this phone', async ({
 	page,
 	context
 }) => {
@@ -101,11 +103,70 @@ test('Start is refused without settings fetched on this phone, and until the whe
 	await expect(page.getByText('Connect once to load your settings.')).toBeHidden();
 	// No sensor is added yet in a build without the fakes' config.
 	await expect(page.getByText('No sensors yet')).toBeVisible();
+});
 
-	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+test('a new rider starts a route ride at once, on GPS alone', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
 	await openRide(page, unconfirmed);
-	await expect(page.getByRole('link', { name: 'Set your wheel size first' })).toHaveAttribute('href', '/settings');
+	const question = page.getByRole('heading', { name: 'Wheel 2105 mm (700×25C)', exact: true });
+	await expect(question).toBeVisible();
 	await expect(start(page)).toBeDisabled();
+
+	await page.getByRole('radio', { name: /^Route/ }).check();
+	await expect(question).toBeHidden();
+	await expect(page.getByRole('link', { name: 'confirm your wheel size' })).toHaveAttribute('href', '/settings#wheel');
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect(page.getByText('Speed and distance come from GPS on this ride: your wheel size was not confirmed when it started.')).toBeVisible();
+	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(3);
+	const route = await onDevice(page);
+	expect(route.rides[0].gpsOnly).toBe(true);
+	// No GPS here, and a wheel that turns: nothing is better than a wrong distance.
+	expect(route.samples.filter((s) => s.sample.distance !== undefined)).toEqual([]);
+	await finishRide(page);
+});
+
+const profileOf = async (page: Page) =>
+	(await (await page.request.get('/api/profile')).json()) as { wheel_mm: number; wheel_confirmed?: boolean; updated_at?: string };
+
+test('a static ride asks for the wheel size, offline too', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await openRide(page, unconfirmed);
+	await page.getByRole('radio', { name: /^Static/ }).check();
+	await expect(start(page)).toBeDisabled();
+	await context.setOffline(true);
+	await page.getByRole('button', { name: 'Change', exact: true }).click();
+	const sheet = page.getByRole('dialog', { name: 'Wheel size' });
+	const size = sheet.getByLabel('Wheel size (mm)');
+	await expect(size).toHaveValue('2105');
+	await sheet.getByLabel('Tyre').selectOption('Another size');
+	await expect(size).toHaveValue('');
+	await size.fill('999');
+	await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(sheet.getByText('Enter a whole number from 1000 to 3000')).toBeVisible();
+	await sheet.getByLabel('Tyre').selectOption('700×28C, 2136 mm');
+	await expect(size).toHaveValue('2136');
+	await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(sheet).toBeHidden();
+	await expect(start(page)).toBeFocused();
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect.poll(async () => (await onDevice(page)).samples.filter((s) => (s.sample.distance ?? 0) > 0).length).toBeGreaterThan(1);
+	await finishRide(page);
+	await context.setOffline(false);
+	await expect.poll(async () => (await profileOf(page)).wheel_mm).toBe(2136);
+});
+
+test('the wheel size that is there is confirmed with one tap', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await openRide(page, unconfirmed);
+	const { updated_at, ...profile } = await profileOf(page);
+	await upload(page.request, [{ method: 'SaveProfile', body: { profile: { ...profile, wheel_confirmed: false }, base_updated_at: updated_at } }]);
+	await page.reload();
+	await page.getByRole('button', { name: 'Use this', exact: true }).click();
+	await expect(start(page)).toBeFocused();
+	await expect.poll(async () => (await profileOf(page)).wheel_confirmed).toBe(true);
+	expect((await profileOf(page)).wheel_mm).toBe(2136);
 });
 
 test('a ride recorded offline goes on after a reload, and reaches the server exactly once', async ({
@@ -127,11 +188,9 @@ test('a ride recorded offline goes on after a reload, and reaches the server exa
 	expect(before.samples.length).toBeGreaterThanOrEqual(64);
 	for (const figure of ['28.8', '140', '90', '200']) await expect(page.getByText(figure, { exact: true })).toBeVisible();
 
-	// The page loads again from the worker with the network gone: the ride is offered back.
+	// The page loads again from the worker with the network gone: the ride goes on by itself.
 	const res = await page.reload();
 	expect(res?.fromServiceWorker()).toBe(true);
-	await expect(page.getByText('A ride on this phone was not finished')).toBeVisible();
-	await page.getByRole('button', { name: 'Resume', exact: true }).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await seconds(page, 30);
 	await finishRide(page);
@@ -209,6 +268,10 @@ test('a refused FinishRide shows "Not uploaded", and "Send again" uploads the ri
 	});
 	await context.setOffline(false);
 	await expect(status(page, '1 not accepted')).toBeVisible({ timeout: 15_000 });
+	await status(page, '1 not accepted').click();
+	await expect(page.getByRole('dialog', { name: 'Sync' })).toContainText(
+		'This couldn’t be saved to your account: A part of this ride has not arrived. It’s kept here until you discard it.'
+	);
 
 	await page.goto('/rides');
 	await expect(page.getByText(/^Not uploaded ·/)).toBeVisible();
@@ -283,6 +346,32 @@ test('the ride being recorded offers neither "Send again" nor "Delete from this 
 	await expect(page.getByRole('button', { name: 'Delete from this phone' })).toHaveCount(0);
 });
 
+test('"Delete from this phone" drawn before a ride went on by itself leaves the ride alone', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await openRide(page);
+	await context.setOffline(true);
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(1);
+	await refuseCreateRide(page);
+	await context.setOffline(false);
+	await expect(status(page, '1 not accepted')).toBeVisible({ timeout: 15_000 });
+	// The list is drawn once before the server's rides are asked for, and that answer does not come.
+	await page.route('**/api/rides/recent*', () => new Promise(() => undefined));
+	await page.goto('/rides');
+	await expect(page.getByText('The page was loaded again. Your ride goes on.')).toBeVisible();
+	const before = await onDevice(page);
+	await page.getByRole('button', { name: 'Delete from this phone' }).click();
+	const ask = page.getByRole('alertdialog', { name: 'Delete this ride from this phone?' });
+	await ask.getByRole('button', { name: 'Delete from this phone' }).click();
+	await expect(ask).toBeHidden();
+	const after = await onDevice(page);
+	expect(after.rides.map((r) => [r.id, r.state])).toEqual(before.rides.map((r) => [r.id, r.state]));
+	expect(after.samples.length).toBeGreaterThanOrEqual(before.samples.length);
+	await expect(page.getByRole('link', { name: 'Finish this ride first' })).toBeVisible();
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('a session that ends mid-ride defers the sign-in, and the ride goes on recording', async ({ page, context }) => {
 	await fakeSensors(context, FAKES);
 	await page.clock.install();
@@ -290,9 +379,9 @@ test('a session that ends mid-ride defers the sign-in, and the ride goes on reco
 	await start(page).click();
 	await expect(heading(page, 'Recording')).toBeVisible();
 	await expect(status(page, 'Synced')).toBeVisible();
+	// A 401 ends the sync: that of the first chunk at 60 s, or that of a question who is signed in, still on its way here.
+	const refused = page.waitForResponse((r) => /\/offline\/(outbox|identity)$/.test(r.url()) && r.status() === 401);
 	await signOut(page.request);
-	// The first chunk is uploaded at 60 s and answered 401.
-	const refused = page.waitForResponse((r) => r.url().endsWith('/offline/outbox') && r.status() === 401);
 	await seconds(page, 61);
 	await refused;
 	// The status is a button: it says so in the sheet, which leads nowhere.
@@ -337,31 +426,30 @@ for (const theme of ['light', 'dark'] as const) {
 			await context.addCookies([{ name: 'tenantkit_theme', value: theme, url: origin }]);
 		});
 
-		test('Ride (start, recording) and On this phone pass axe at 390, 980 and 1280 px', async ({ page, context }) => {
-			await fakeSensors(context, FAKES);
-			await openRide(page);
-			const axe = async (where: string) => {
-				await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-				const { violations } = await new AxeBuilder({ page }).analyze();
-				expect.soft(violations, where).toEqual([]);
-			};
-			for (const width of WIDTHS) {
+		for (const width of WIDTHS)
+			test(`Ride (start, recording, finished) and On this phone pass axe at ${width} px`, async ({ page, context }) => {
+				await fakeSensors(context, FAKES);
+				await openRide(page);
+				const axe = async (where: string) => {
+					await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+					const { violations } = await new AxeBuilder({ page }).analyze();
+					expect.soft(violations, where).toEqual([]);
+				};
 				await page.setViewportSize(viewport(width));
 				await page.goto('/ride');
 				await expect(start(page)).toBeEnabled();
-				await axe(`Ride at ${width} px`);
+				await axe('Ride');
 				await start(page).click();
 				await expect(heading(page, 'Recording')).toBeVisible();
 				await expect(page.getByText(/^\d+\.\d$/).first()).toBeVisible();
-				await axe(`Ride, recording, at ${width} px`);
+				await axe('Ride, recording');
 				await finishRide(page);
-				await axe(`Ride, finished, at ${width} px`);
+				await axe('Ride, finished');
 				await page.goto('/rides');
 				await expect(heading(page, 'On this phone')).toBeVisible();
 				await expect(page.getByRole('heading', { level: 3 }).first()).toBeVisible();
-				await axe(`On this phone at ${width} px`);
-			}
-		});
+				await axe('On this phone');
+			});
 	});
 }
 

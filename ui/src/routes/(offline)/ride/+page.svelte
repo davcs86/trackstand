@@ -4,6 +4,7 @@
 		AlertDialog,
 		Button,
 		Card,
+		clock,
 		EmptyState,
 		FormActions,
 		Page,
@@ -12,9 +13,12 @@
 		Sheet,
 		Spinner,
 		SyncStatus,
+		toast,
 		Toggle,
+		when,
 		type ButtonSize
 	} from '@hom3lab/tenant-kit-ui';
+	import { tick } from 'svelte';
 	import { get, readable } from 'svelte/store';
 	import { appName } from '../../../lib/app.js';
 	import { Units, type Profile } from '../../../lib/gen/trackstand/v1/profile_pb.js';
@@ -27,8 +31,9 @@
 	import Dashboard from '../../../lib/ride/dashboard/Dashboard.svelte';
 	import type { TileContext } from '../../../lib/ride/dashboard/tiles.js';
 	import FinishedRide from '../../../lib/ride/FinishedRide.svelte';
+	import { goOn } from '../../../lib/ride/go-on.js';
 	import { ELSEWHERE } from '../../../lib/ride/lock.js';
-	import { keptProfile, REPLACED, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
+	import { keptProfile, ProfileChanged, REPLACED, saveProfile, syncProfile, watchStaleProfile } from '../../../lib/ride/profile-sync.js';
 	import { RideTaken, type LiveFigures, type Lost, type Missed, type Pause, type RecorderState } from '../../../lib/ride/recorder.js';
 	import { sensors } from '../../../lib/ride/sensors/registry.js';
 	import { rideShell, SIGN_IN_AFTER } from '../../../lib/ride/screen.js';
@@ -36,7 +41,8 @@
 	import { liveLinks, type ShareRow } from '../../../lib/ride/shares.js';
 	import ShareSheet from '../../../lib/ride/ShareSheet.svelte';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
-	import { clockTime, when } from '../../../lib/ride/when.js';
+	import WheelQuestion from '../../../lib/ride/WheelQuestion.svelte';
+	import { deviceZone } from '../../../lib/ride/when.js';
 
 	// The ride screen (design § 3). Everything it shows comes from this phone: the profile kept by profile-sync.ts and
 	// the recorder's store. On a phone an open ride has the whole window, and Pause and Finish never leave it.
@@ -70,6 +76,7 @@
 	/** The dashboard's page, kept when the phone is turned. */
 	let dashboardPage = $state(0);
 	let settling = $state(false);
+	let startButton = $state<HTMLElement | null>(null);
 	let wallClock = $state(Date.now());
 	let replaced = $state(false);
 
@@ -91,13 +98,16 @@
 	const open = $derived($rec === 'recording' || $rec === 'paused');
 	const units: UnitName = $derived(profile?.units === Units.IMPERIAL ? 'imperial' : 'metric');
 	const hasWorker = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
+	const time = (ms: number) => clock(ms, deviceZone());
 	const expiresAt = $derived(o?.identity.sessionExpiresAt ? Date.parse(o.identity.sessionExpiresAt) : undefined);
 	const sessionShort = $derived(expiresAt !== undefined && expiresAt - wallClock < SESSION_WARN_MS);
 	// Without a sensor a static ride records nothing but its time.
 	const kind = $derived(chosen ?? ($sensors.length === 0 ? 'route' : 'static'));
 	// Only a new ride needs the role: one that is on this phone can still be finished.
 	const records = $derived(o?.identity.permissions.includes('ride:write') ?? false);
-	const canStart = $derived(ready && !busy && !recovered && profile !== undefined && profile.wheelConfirmed);
+	/** A static ride is measured by the wheel; a route ride goes by GPS until the wheel size is confirmed. */
+	const askWheel = $derived(profile !== undefined && !profile.wheelConfirmed && kind === 'static');
+	const canStart = $derived(ready && !busy && !recovered && profile !== undefined && !askWheel);
 
 	$effect(() => {
 		let gone = false;
@@ -108,6 +118,7 @@
 				if (gone || 'reason' in opened) return;
 				o = opened;
 				const s = rideSession(opened);
+				await goOn(opened);
 				const show = () => {
 					if (gone) return;
 					profile = s.profile;
@@ -136,11 +147,7 @@
 				if (gone) return;
 				show();
 				// Another device saved settings first: the server's are taken and said so.
-				unwatch = watchStaleProfile(opened, (kept) => {
-					s.profile = kept.profile;
-					profile = kept.profile;
-					replaced = true;
-				});
+				unwatch = watchStaleProfile(opened, (kept) => replace(s, kept.profile));
 			},
 			() => undefined
 		);
@@ -193,6 +200,29 @@
 		}, 'Ride not started.');
 	};
 
+	function replace(s: RideSession, by: Profile) {
+		s.profile = profile = by;
+		replaced = true;
+	}
+
+	/** The wheel size, kept on this phone and sent as every save of the settings is. */
+	async function confirmWheel(wheelMm: number) {
+		if (!o || !session || !profile) return;
+		replaced = false;
+		try {
+			session.profile = profile = await saveProfile(o.store, profile, { wheelMm, wheelConfirmed: true });
+		} catch (e) {
+			// Another tab saved the wheel first.
+			if (!(e instanceof ProfileChanged)) throw e;
+			return replace(session, e.kept);
+		}
+		toast('Wheel saved');
+		// Start moves to where the question was.
+		settle();
+		await tick();
+		startButton?.focus();
+	}
+
 	const resume = () => act((s) => s.recorder.resume());
 
 	const finish = () =>
@@ -217,6 +247,13 @@
 			if (get(s.recorder.state) === 'finished') finished = id;
 		});
 
+	let settled: ReturnType<typeof setTimeout> | undefined;
+	function settle() {
+		settling = true;
+		clearTimeout(settled);
+		settled = setTimeout(() => (settling = false), SETTLE_MS);
+	}
+
 	// The buttons change places, or what they do, with the ride's state and with the question about finishing it.
 	let shown = '';
 	$effect(() => {
@@ -225,9 +262,7 @@
 		if (now === shown) return;
 		shown = now;
 		if (first) return;
-		settling = true;
-		const id = setTimeout(() => (settling = false), SETTLE_MS);
-		return () => clearTimeout(id);
+		settle();
 	});
 
 	$effect(() => {
@@ -296,12 +331,6 @@
 		<Alert.Root>
 			<Alert.Description>Connect once to load your settings.</Alert.Description>
 		</Alert.Root>
-	{:else if !profile.wheelConfirmed}
-		<Alert.Root>
-			<Alert.Description>
-				<a href="/settings" class="font-semibold underline">Set your wheel size first</a>
-			</Alert.Description>
-		</Alert.Root>
 	{/if}
 	{#if sessionShort}
 		<Alert.Root>
@@ -327,7 +356,10 @@
 		</RadioGroup.Item>
 		<RadioGroup.Item value="route" description="Outdoors: GPS position and a drawn track">Route</RadioGroup.Item>
 	</RadioGroup.Root>
-	<Button disabled={!canStart} onclick={start}>Start</Button>
+	{#if profile && askWheel}
+		<WheelQuestion wheelMm={profile.wheelMm} save={confirmWheel} />
+	{/if}
+	<Button bind:ref={startButton} disabled={!canStart} onclick={start}>Start</Button>
 	{#if profile}
 		<a href="/dashboard/edit?kind={kind}" class="flex min-h-11 items-center font-semibold underline">Edit dashboard</a>
 	{/if}
@@ -362,13 +394,13 @@
 				<p>{MOVING_ON}</p>
 				<Button disabled={busy} onclick={resume}>Resume</Button>
 			{:else}
-				<p>Paused since {clockTime($paused.since)}. Nothing is recorded.</p>
+				<p>Paused since {time($paused.since)}. Nothing is recorded.</p>
 			{/if}
 		</Alert.Root>
 	{/if}
-	{#if $missed && clockTime($missed.from) !== clockTime($missed.to)}
+	{#if $missed && $missed.from < $missed.to && time($missed.from) !== time($missed.to)}
 		<p class="text-(length:--font-size-secondary)">
-			Not recorded from {clockTime($missed.from)} to {clockTime($missed.to)}. The time counts, the distance does not.
+			Not recorded from {time($missed.from)} to {time($missed.to)}. The time counts, the distance does not.
 		</p>
 	{/if}
 {/snippet}
@@ -379,7 +411,7 @@
 	{:else}
 		<Button {size} disabled={busy} onclick={resume}>Resume</Button>
 	{/if}
-	<Button {size} variant="outline" disabled={busy} onclick={() => (asking = true)}>Finish</Button>
+	<Button {size} variant="outline" data-finish disabled={busy} onclick={() => (asking = true)}>Finish</Button>
 {/snippet}
 
 {#snippet extras()}
@@ -403,6 +435,14 @@
 					<li>{sensor.name}: {sensorWords[sensorStates[sensor.id] ?? 'connecting']}</li>
 				{/each}
 			</ul>
+			{#if open && session?.gpsOnly}
+				<p>Speed and distance come from GPS on this ride: your wheel size was not confirmed when it started.</p>
+			{:else if !open && kind === 'route' && profile && !profile.wheelConfirmed}
+				<p>
+					Speed and distance come from GPS. To count them from a wheel sensor,
+					<a href="/settings#wheel" class="font-semibold underline">confirm your wheel size</a> first.
+				</p>
+			{/if}
 		{/if}
 	</section>
 {/snippet}
@@ -482,7 +522,7 @@
 			<Page.Main>
 				{#if $rec === 'store_lost'}
 					<Alert.Root variant="destructive">
-						<Alert.Title>Recording stopped{$lost ? ` at ${clockTime($lost.at)}` : ''}.</Alert.Title>
+						<Alert.Title>Recording stopped{$lost ? ` at ${time($lost.at)}` : ''}.</Alert.Title>
 						<Alert.Description>
 							What was recorded is kept on this phone.
 							{#if $lost?.full}Free some space, then reload to go on with this ride.{/if}
@@ -500,8 +540,8 @@
 						<Card.Header>
 							<Card.Title level={2}>A ride on this phone was not finished</Card.Title>
 							<Card.Description>
-								Started {when(recovered.startedAt)}. Resume it, or finish it at its last
-								second.
+								Started: {when(recovered.startedAt, Date.now(), deviceZone())}. Resume it, or finish it at its
+								last second.
 							</Card.Description>
 						</Card.Header>
 						<Card.Footer>
@@ -532,7 +572,7 @@
 {/if}
 
 {#if session && o && open}
-	<ShareSheet bind:open={sharing} {session} {o} recording={$rec === 'recording'} nowMs={wallClock} />
+	<ShareSheet bind:open={sharing} {session} {o} nowMs={wallClock} />
 {/if}
 
 <AlertDialog.Root bind:open={asking}>
@@ -542,7 +582,7 @@
 			<AlertDialog.Description class="tabular-nums">{soFar}</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer class={settling ? 'pointer-events-none' : ''}>
-			<Button disabled={busy} onclick={finish}>Finish</Button>
+			<Button data-finish disabled={busy} onclick={finish}>Finish</Button>
 			<AlertDialog.Cancel>Keep riding</AlertDialog.Cancel>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>

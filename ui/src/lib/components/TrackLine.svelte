@@ -42,4 +42,4 @@
 		{#if fit.scaleBar.px > 0}<span class="absolute bottom-[6%] left-[3.3333%]">{fit.scaleBar.label}</span>{/if}
 	</div>
 </div>
-<p class="mt-1 text-muted-foreground text-sm">{LEGENDS[of]}</p>
+<p class="mt-1 text-muted-foreground text-sm wrap-anywhere">{LEGENDS[of]}</p>

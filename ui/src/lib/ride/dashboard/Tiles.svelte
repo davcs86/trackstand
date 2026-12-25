@@ -25,7 +25,7 @@
 	 * the width of each figure to whole ones. */
 	const numberSize = (text: string, size: TileSize) =>
 		`min(${largest(size)}rem, (100cqi - ${text.length / 2}px) / ${ems(text).toFixed(3)}${fill ? ', 100cqh - 3rem' : ''})`;
-	const wordsSize = (size: TileSize) => `min(${largest(size) / 2}rem, ${(50 / ems('0:00:00')).toFixed(1)}cqi)`;
+	const wordsSize = (size: TileSize) => `min(${largest(size) / 2}rem, max(12px, ${(50 / ems('0:00:00')).toFixed(1)}cqi))`;
 
 	const span = (size: TileSize) =>
 		size === TileSize.TILE_SIZE_2X2 ? 'col-span-2 row-span-2' : size === TileSize.TILE_SIZE_2X1 ? 'col-span-2' : '';
@@ -43,11 +43,11 @@
 			{@const shown = tileShown(tile.kind, context)}
 			{@const unit = tileUnit(tile.kind, context.units)}
 			<div
-				class="@container relative grid min-h-22 grid-rows-[auto_1fr] gap-1 rounded-xl border p-3 {context.paused
+				class="@container relative grid min-h-22 grid-rows-[auto_1fr] gap-1 rounded-xl border {fill ? 'p-3' : 'p-[12px]'} {context.paused
 					? 'bg-muted'
 					: 'bg-card'} {span(tile.size)}"
 			>
-				<dt class="text-(length:--font-size-body) leading-tight text-muted-foreground {fill ? '-mr-2 wrap-anywhere' : ''}">
+				<dt class="text-(length:--font-size-body) leading-tight wrap-anywhere text-muted-foreground {fill ? '-mr-2' : ''}">
 					{tileName(tile.kind)}{unit ? `, ${unit}` : ''}
 				</dt>
 				<dd class="min-w-0 {fill ? 'grid h-[min(100%,calc(100cqh-3rem))] grid-cols-1 content-center-safe' : 'self-center'}">

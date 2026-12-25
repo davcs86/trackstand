@@ -7,8 +7,8 @@
 	import { ZONES } from '../../../lib/ride/profile-form.js';
 	import SettingsCard from '../../../lib/ride/SettingsCard.svelte';
 
-	// Settings (design § 3): units, wheel, heart rate, auto-pause and the cue section, each its own form and action, sent
-	// in place. Without JavaScript they are plain posts; the page then shows what the API holds.
+	// Settings (design § 3, § 9): units, wheel, heart rate, auto-pause, sharing privacy and the cue section, each its own
+	// form and action, sent in place. Without JavaScript they are plain posts; the page then shows what the API holds.
 	let { data, form } = $props();
 
 	// The answer of the section's own action, else nothing: another section's refusal is not shown here.
@@ -41,8 +41,9 @@
 
 		<SettingsCard
 			section="wheel"
+			id="wheel"
 			title="Wheel"
-			description="The rolling circumference of your wheel with its tyre. Saving it confirms it: a ride cannot start before."
+			description="The rolling circumference of your wheel with its tyre. Saving it confirms it: a static ride asks for that before it starts."
 			version={data.version}
 			form={mine('wheel')}
 			fields={{ wheel_mm: 'Wheel size' }}
@@ -72,7 +73,7 @@
 						<Input {...control} name="max_hr" inputmode="numeric" autocomplete="off" value={card.value('max_hr', data.maxHr)} />
 					{/snippet}
 				</Field>
-				<Button type="submit" name="intent" value="fill" variant="outline">Set from maximum heart rate</Button>
+				<Button type="submit" name="intent" value="fill" variant="outline" class="whitespace-normal">Set from maximum heart rate</Button>
 				{#each ZONES as z (z)}
 					<Field id="zone_floor_{z}" label="Zone {z} starts at (bpm)" error={errors[`zone_floor_${z}`]}>
 						{#snippet children(control)}
@@ -88,6 +89,37 @@
 				<Checkbox name="auto_pause" checked={card.checked('auto_pause', data.autoPause)}>Pause automatically when stopped</Checkbox>
 			{/snippet}
 		</SettingsCard>
+
+		{#if data.privacy}
+			{@const privacy = data.privacy}
+			<SettingsCard
+				section="privacy"
+				id="sharing-privacy"
+				title="Sharing privacy"
+				description="A share link never draws the first and last stretch of your ride. 0 turns that end’s hiding off. Up to twice the distance is hidden, so that a gap in the line doesn’t point to the place. A change of the two distances also counts for links you already sent. A change of the hours counts only for new links."
+				version={data.version}
+				form={mine('privacy')}
+				fields={{ start_hide_m: 'Hide from the start', end_hide_m: 'Hide before the end', link_expiry_h: 'A new link lasts' }}
+			>
+				{#snippet children(card, errors)}
+					<Field id="start_hide_m" label="Hide from the start (m)" error={errors.start_hide_m}>
+						{#snippet children(control)}
+							<Input {...control} name="start_hide_m" inputmode="numeric" autocomplete="off" value={card.value('start_hide_m', privacy.startHideM)} />
+						{/snippet}
+					</Field>
+					<Field id="end_hide_m" label="Hide before the end (m)" error={errors.end_hide_m}>
+						{#snippet children(control)}
+							<Input {...control} name="end_hide_m" inputmode="numeric" autocomplete="off" value={card.value('end_hide_m', privacy.endHideM)} />
+						{/snippet}
+					</Field>
+					<Field id="link_expiry_h" label="A new link lasts (hours)" error={errors.link_expiry_h}>
+						{#snippet children(control)}
+							<Input {...control} name="link_expiry_h" inputmode="numeric" autocomplete="off" value={card.value('link_expiry_h', privacy.linkExpiryH)} />
+						{/snippet}
+					</Field>
+				{/snippet}
+			</SettingsCard>
+		{/if}
 	</Page.Main>
 
 	<Page.Aside>

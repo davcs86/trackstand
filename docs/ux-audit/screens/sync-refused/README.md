@@ -15,7 +15,7 @@
 | minor | [TS-53](../../README.md#ts-53) The sync status opens a sheet over an empty page | fixed |
 | minor | [TS-54](../../README.md#ts-54) The sync sheet counts parts of a ride and warns without advice | fixed |
 | minor | [TS-81](../../README.md#ts-81) The sheet title and the Close button are not on one line | fixed |
-| minor | [TS-97](../../README.md#ts-97) A refusal kept in the sync sheet is shown as a code | deferred |
+| minor | [TS-97](../../README.md#ts-97) A refusal kept in the sync sheet is shown as a code | fixed |
 
 ## Screenshots
 

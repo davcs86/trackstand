@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, makeRider, newRider, finishRide } from './ride';
+import { bigTextMisfits, fakeSensors, makeRider, newRider, finishRide, upload } from './ride';
 import { sharedRouteRide } from './share';
 
 // Sharing a ride in progress (design § 9): the sheet on the ride screen mints a link shown once and revokes it through
@@ -92,7 +92,7 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await expect(page.getByText(`your name, ${rider.username}, and the figures. No track and no position.`)).toBeVisible();
 	await page.getByRole('radio', { name: 'Figures and the track on a map' }).check();
 	const privacy = page.locator('[data-share-privacy]');
-	await expect(privacy).toContainText('trails you by the end distance');
+	await expect(privacy).toContainText('the position they see trails you by the end distance or more, up to twice as much.');
 	await expect(privacy).toContainText("The map’s tile provider learns the viewer’s address and roughly where the ride is.");
 	await createLink(page).click();
 
@@ -119,7 +119,8 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}’s ride` })).toBeVisible();
 	await expect(watch.getByText(UPDATED)).toBeVisible({ timeout: 15_000 });
 	await expect(watch.getByText(/^140 bpm$/)).toBeVisible({ timeout: 15_000 });
-	await expect(watch.getByText(/^90 rpm$/)).toBeVisible();
+	// The first snapshot goes at once, and a ride of a second has no cadence yet.
+	await expect(watch.getByText(/^90 rpm$/)).toBeVisible({ timeout: 15_000 });
 	await expect(watch.getByText(/^200 W$/)).toBeVisible();
 	expect(await watch.content()).not.toContain(token);
 	expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);
@@ -267,6 +268,56 @@ test('without JavaScript the page renders the figures and the drawn track, and r
 	await viewer.close();
 });
 
+test('a link with location has the distance of its line, and nowhere the whole one', async ({ browser, page }) => {
+	test.setTimeout(60_000);
+	await signIn(page, rider);
+	const SENTENCE = 'The distance is that of the line shown.';
+	const { token, rideId } = await sharedRouteRide(page.request, true); // 1950 m, a line due north
+	const { token: figuresOnly } = await sharedRouteRide(page.request, false);
+	const viewer = await viewerContext(browser);
+	const noScript = await viewerContext(browser, { javaScriptEnabled: false });
+	const path = `/share?t=${token}`;
+
+	const shows = async (state: string) => {
+		const answer = await viewer.request.get(path, { headers: { accept: 'application/json' } });
+		const { track } = (await answer.json()) as { track: { lat: number }[] };
+		const metres = ((track.at(-1)!.lat - track[0].lat) * Math.PI * 6371008.8) / 180;
+		expect(metres, state).toBeGreaterThan(100);
+		const bodies = [await answer.text(), await (await viewer.request.get(`/share/__data.json?t=${token}`)).text()];
+		for (const context of [viewer, noScript]) {
+			const watch = await context.newPage();
+			await stubTiles(watch);
+			bodies.push(await (await watch.goto(path))!.text());
+			await expect(watch.getByText(`${(metres / 1000).toFixed(2)} km`, { exact: true }), state).toBeVisible();
+			await expect(watch.getByText(SENTENCE, { exact: true }), state).toBeVisible();
+			await expect(watch.getByText(/^150 bpm$/), state).toBeVisible();
+			if (context === viewer) expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);
+			await watch.close();
+		}
+		for (const body of bodies) expect(body, state).not.toMatch(/\b1950\b|\b1\.95\b/);
+	};
+	await shows('live');
+	const end = await page.request.post('/api/live/end', { headers: { origin }, data: { ride_id: rideId } });
+	expect(end.status()).toBe(204);
+	await shows('finished');
+
+	const watch = await viewer.newPage();
+	await stubTiles(watch);
+	// No line, no distance.
+	await watch.goto(path);
+	await answers(watch, (view) => ({ ...view, track: [], snapshot: { ...(view.snapshot as object), distanceM: undefined } }));
+	await expect(watch.getByText(SENTENCE)).toHaveCount(0, { timeout: 10_000 });
+	await expect(watch.getByText('Distance', { exact: true })).toHaveCount(0);
+	// The figures only: the whole distance, as before.
+	await watch.goto(`/share?t=${figuresOnly}`);
+	await expect(watch.getByText('1.95 km', { exact: true })).toBeVisible();
+	await expect(watch.getByText(SENTENCE)).toHaveCount(0);
+
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await viewer.close();
+	await noScript.close();
+});
+
 /** Rewrites what the page's own refresh is answered. */
 const answers = (watch: Page, rewrite: (view: Record<string, unknown>) => Record<string, unknown>) =>
 	watch.route(
@@ -278,6 +329,45 @@ const answers = (watch: Page, rewrite: (view: Record<string, unknown>) => Record
 		}
 	);
 
+test('without a line to show, a page with location says why, and only for good once the ride is all there', async ({ browser, page }) => {
+	test.setTimeout(90_000);
+	await signIn(page, rider);
+	const YET = 'No part of the track can be shown yet: its start and its end are hidden.';
+	const NO_POSITION = 'No position yet. The track appears once the phone has one.';
+	const HIDDEN = 'No part of the track can be shown: its start and its end are hidden.';
+	const NONE = 'This ride has no track.';
+	const viewer = await viewerContext(browser);
+	const noScript = await viewerContext(browser, { javaScriptEnabled: false });
+	for (const { name, ride, live, complete } of [
+		{ name: 'shorter than the two distances', ride: { seconds: 10 }, live: YET, complete: HIDDEN },
+		{ name: 'no position sent yet', ride: { fix: 'chunk' as const }, live: NO_POSITION, complete: undefined },
+		{ name: 'no fix at all', ride: { fix: 'none' as const }, live: NO_POSITION, complete: NONE }
+	]) {
+		const { token, rideId } = await sharedRouteRide(page.request, true, ride);
+		const says = async (when: string, sentence: string | undefined) => {
+			for (const context of [viewer, noScript]) {
+				const watch = await context.newPage();
+				await stubTiles(watch);
+				await watch.goto(`/share?t=${token}`);
+				const track = watch.getByRole('region', { name: 'Track' });
+				await expect(track, `${name}, ${when}`).toBeVisible();
+				await expect.soft(track.getByText(/track/), `${name}, ${when}`).toHaveText(sentence ? [sentence] : []);
+				await expect.soft(watch.getByText('The distance is that of the line shown.'), `${name}, ${when}`).toBeVisible({ visible: !sentence });
+				if (context === viewer) expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);
+				await watch.close();
+			}
+		};
+		await says('live', live);
+		expect((await page.request.post('/api/live/end', { headers: { origin }, data: { ride_id: rideId } })).status()).toBe(204);
+		await says('finished, the last chunk not known to be there', live);
+		await upload(page.request, [{ method: 'FinishRide', body: { ride_id: rideId, chunk_count: 1, ended_at: new Date().toISOString() } }]);
+		await says('complete', complete);
+	}
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await viewer.close();
+	await noScript.close();
+});
+
 test('30 s without a snapshot, the viewer says since when there has been no signal', async ({ browser, page }) => {
 	await signIn(page, rider);
 	const { token, publishedAt } = await sharedRouteRide(page.request, false);
@@ -288,6 +378,8 @@ test('30 s without a snapshot, the viewer says since when there has been no sign
 	// The viewer's clock runs 2 minutes fast: ages are measured on the server's clock, so it fakes no "No signal".
 	await watch.clock.install({ time: Date.now() + 120_000 });
 	await watch.goto(`/share?t=${token}`);
+	// Hydrated, so the 5 s refresh runs on this clock.
+	await watch.waitForLoadState('networkidle');
 	await expect(watch.getByText(/^Updated (just now|1\d seconds ago)$/)).toBeVisible();
 	// Without location there is no track and no map.
 	await expect(watch.getByRole('heading', { name: 'Track' })).toHaveCount(0);
@@ -298,9 +390,145 @@ test('30 s without a snapshot, the viewer says since when there has been no sign
 	const since = watch.getByText(/^No signal from the rider since \d\d:\d\d$/);
 	await expect(since).toBeVisible();
 	// The snapshot's time, in the viewer's zone (UTC here); the server keeps it to the second.
-	const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 	expect([hhmm(publishedAt - 2000), hhmm(publishedAt)]).toContain((await since.textContent())!.slice(-5));
+	// Figures from then are not "Now".
+	await expect(watch.getByRole('heading', { level: 2, name: 'Last figures', exact: true })).toBeVisible();
+	await expect(watch.getByRole('heading', { name: 'Now', exact: true })).toHaveCount(0);
 	await viewer.close();
+});
+
+const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
+
+test('a paused ride reads as paused, silent or not, and not as a rider without a signal', async ({ browser, page }) => {
+	await signIn(page, rider);
+	const { token, rideId, publishedAt } = await sharedRouteRide(page.request, false);
+	const publishState = async (snapshot: Record<string, unknown>) => {
+		const res = await page.request.post('/api/live', { headers: { origin }, data: { ride_id: rideId, snapshot: { ride_time_s: 100, distance_m: 2000, ...snapshot } } });
+		expect(res.status()).toBe(204);
+	};
+	// What a phone goes on sending in a pause: t_ms stands still at the last second recorded, 70 s into the ride.
+	await publishState({ t_ms: 70_000, state: 'SNAPSHOT_STATE_PAUSED' });
+
+	const viewer = await viewerContext(browser);
+	const watch = await viewer.newPage();
+	await watch.goto(`/share?t=${token}`);
+	const notice = watch.getByRole('status');
+	// The ride of sharedRouteRide started 120 s before it was minted.
+	const paused = hhmm(publishedAt - 50_000);
+	const before = hhmm(publishedAt - 55_000);
+	await expect(notice).toHaveText(new RegExp(`^Paused since (${paused}|${before})$`));
+	await expect(watch.getByText(/^Times are in/)).toHaveCount(0);
+	await expect(watch.getByRole('heading', { level: 2, name: 'Last figures', exact: true })).toBeVisible();
+	await expect(watch.getByRole('heading', { name: 'Now', exact: true })).toHaveCount(0);
+	await expect(watch.getByText('2.00 km', { exact: true })).toBeVisible();
+	for (const label of ['Speed', 'Heart rate', 'Cadence', 'Power']) await expect(watch.getByText(label, { exact: true })).toHaveCount(0);
+	expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);
+
+	// A locked phone sends nothing more: it is still a pause.
+	await answers(watch, (view) => ({ ...view, renderedAt: (view.renderedAt as number) + 31_000 }));
+	await expect(notice).toHaveText(/^Paused since \d\d:\d\d\. Last heard from at \d\d:\d\d\.$/, { timeout: 10_000 });
+	await expect(watch.getByText(/No signal/)).toHaveCount(0);
+	await watch.unrouteAll();
+
+	// Riding on clears it.
+	await publishState({ t_ms: 110_000, speed: 8, state: 'SNAPSHOT_STATE_RECORDING' });
+	await expect(watch.getByRole('heading', { level: 2, name: 'Now', exact: true })).toBeVisible({ timeout: 10_000 });
+	await expect(notice).toHaveCount(0);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await viewer.close();
+});
+
+test('without JavaScript one line says that the times of the page are in UTC, and only where there is one', async ({ browser, page }) => {
+	await signIn(page, rider);
+	const { token, rideId } = await sharedRouteRide(page.request, false);
+	const viewer = await viewerContext(browser, { javaScriptEnabled: false });
+	const watch = await viewer.newPage();
+	const zoneLine = watch.getByText(/^Times are in/);
+	await watch.goto(`/share?t=${token}`);
+	await expect(watch.getByText(UPDATED)).toBeVisible();
+	await expect(zoneLine).toHaveCount(0);
+	const res = await page.request.post('/api/live', {
+		headers: { origin },
+		data: { ride_id: rideId, snapshot: { ride_time_s: 70, distance_m: 2000, t_ms: 70_000, state: 'SNAPSHOT_STATE_PAUSED' } }
+	});
+	expect(res.status()).toBe(204);
+	await watch.goto(`/share?t=${token}`);
+	await expect(watch.getByRole('status')).toHaveText(/^Paused since \d\d:\d\d$/);
+	await expect(zoneLine).toHaveText(['Times are in UTC']);
+	await expect(zoneLine).toBeVisible();
+	expect((await page.request.post('/api/live/end', { headers: { origin }, data: { ride_id: rideId } })).status()).toBe(204);
+	await watch.goto(`/share?t=${token}`);
+	await expect(watch.getByText(/^Route ride, finished \d\d:\d\d$/)).toBeVisible();
+	await expect(zoneLine).toHaveText(['Times are in UTC']);
+	await viewer.close();
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+});
+
+test('text at 200 %: the sheet with the link and the list of links is no wider than the phone', async ({ browser }) => {
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS });
+	await fakeSensors(context, FAKES);
+	const page = await context.newPage();
+	await signIn(page, rider);
+	await page.goto('/ride');
+	await page.getByRole('radio', { name: /^Route/ }).check();
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	await shareButton(page).click();
+	const WARNING = 'Someone who records this page during the whole ride can work out where you start and end. For a ride from or to home, choose Figures only.';
+	const warning = sheet(page).getByText(WARNING, { exact: true });
+	await expect(page.locator('[data-share-privacy]')).toBeVisible();
+	await expect(warning).toHaveCount(0);
+	await page.getByRole('radio', { name: 'Figures and the track on a map' }).check();
+	await expect(warning).toBeVisible();
+	await expect(page.locator('[data-share-privacy] + p')).toHaveText(WARNING);
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		expect.soft(await bigTextMisfits(page, '[role=dialog]'), `before the link, ${width} px`).toEqual([]);
+	}
+	await createLink(page).click();
+	await expect(page.locator('[data-share-link]')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Revoke', exact: true })).toBeVisible();
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		expect.soft(await bigTextMisfits(page, '[role=dialog]'), `${width} px`).toEqual([]);
+	}
+	await page.getByRole('button', { name: 'Done', exact: true }).click();
+	await finishRide(page);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await context.close();
+});
+
+test('a phone goes on sending in a pause, without what stands still', async ({ browser }) => {
+	test.setTimeout(60_000);
+	const context = await browser.newContext({ baseURL: origin, extraHTTPHeaders: HEADERS });
+	await fakeSensors(context, FAKES);
+	const page = await context.newPage();
+	await signIn(page, rider);
+	await page.goto('/ride');
+	await page.getByRole('radio', { name: /^Route/ }).check();
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Recording' })).toBeVisible();
+	await shareButton(page).click();
+	await expect(page.locator('[data-share-privacy]')).toContainText('They also see when the ride is paused.');
+	await createLink(page).click();
+	await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+	const sent = () =>
+		page
+			.waitForRequest((r) => new URL(r.url()).pathname === '/api/live', { timeout: 15_000 })
+			.then((r) => (r.postDataJSON() as { snapshot: Record<string, unknown> }).snapshot);
+	expect(await sent()).toMatchObject({ state: 'SNAPSHOT_STATE_RECORDING', hr: 140 });
+	await page.getByRole('button', { name: 'Pause', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Paused' })).toBeVisible();
+	const [first, second] = [await sent(), await sent()];
+	for (const snapshot of [first, second]) {
+		expect(snapshot.state).toBe('SNAPSHOT_STATE_PAUSED');
+		for (const live of ['speed', 'hr', 'cadence', 'power']) expect(snapshot).not.toHaveProperty(live);
+	}
+	expect(second.t_ms).toBe(first.t_ms);
+	await finishRide(page);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await context.close();
 });
 
 test("a viewer who loses the connection is told so, not that the rider went quiet", async ({ browser, page }) => {
@@ -312,6 +540,7 @@ test("a viewer who loses the connection is told so, not that the rider went quie
 	const watch = await viewer.newPage();
 	await watch.clock.install();
 	await watch.goto(`/share?t=${token}`);
+	await watch.waitForLoadState('networkidle');
 	await expect(watch.getByText(UPDATED)).toBeVisible();
 	const quiet = watch.getByText(/^No signal from the rider/);
 	const offline = watch.getByText(/^You are offline\. These figures are from \d\d:\d\d\.$/);
@@ -327,6 +556,8 @@ test("a viewer who loses the connection is told so, not that the rider went quie
 	await expect(watch.getByText('Updated 1 minute ago')).toBeVisible();
 	await viewer.setOffline(false);
 	await expect(offline).toHaveCount(0);
+	// The refresh of coming back has landed: while one is under way the page skips its next.
+	await expect(watch.getByText(/^Updated (just now|\d+ seconds ago)$/)).toBeVisible();
 
 	// Online, and the server does not answer: said from the second time on, and it goes on trying.
 	let refused = 0;

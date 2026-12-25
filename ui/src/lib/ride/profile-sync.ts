@@ -1,9 +1,11 @@
 // The rider's profile on this phone (design § 3 "Settings", § 8): fetched from /api/profile at every online start and
 // kept in the local profile collection as { key: 'me', profile, fetchedAt }; offline, the kept one is used. A save is
 // kept here and queued as SaveProfile, naming the server version it was edited from; the server refuses it
-// (stale_profile) when it holds a newer one, and the phone then takes the server's.
-import { clone, create, fromJson, toJson, type JsonValue } from '@bufbuild/protobuf';
+// (stale_profile) when it holds a newer one, and the phone then takes the server's. Two tabs share the profile kept
+// here: a save changes its screen's own fields only, and is refused when those were changed since the screen read them.
+import { clone, create, equals, fromJson, toJson, type JsonValue } from '@bufbuild/protobuf';
 import type { Entry, Outbox, Store, WriteTx } from '@hom3lab/tenant-kit-ui/offline';
+import { appName } from '../app';
 import {
 	ProfileSchema,
 	SaveProfileRequestSchema,
@@ -39,6 +41,20 @@ export const PROFILE_GROUP = 'profile';
 export const REPLACED = 'Your settings were changed on another device. Those are shown now.';
 const STALE = 'stale_profile';
 
+/** What the screens that save here may change; the rest of the profile is Settings', which saves on the server. */
+export type OwnFields = Partial<Pick<Profile, 'staticLayout' | 'routeLayout' | 'wheelMm' | 'wheelConfirmed'>>;
+
+/** The fields of a save were changed since its screen read them: nothing was saved, and `kept` holds what is kept. */
+export class ProfileChanged extends Error {
+	constructor(readonly kept: Profile) {
+		super('the profile was changed since it was read');
+	}
+}
+
+/** Runs fn while no other tab does: the store cannot read inside a write. Unguarded where the browser has no Web Locks. */
+const alone = async <T>(fn: () => Promise<T>): Promise<T> =>
+	globalThis.navigator?.locks ? navigator.locks.request(`${appName}:profile`, fn) : fn();
+
 async function keep(store: Store, profile: Profile): Promise<KeptProfile> {
 	const row: ProfileRow = { key: 'me', profile: toJson(ProfileSchema, profile), fetchedAt: new Date().toISOString() };
 	await store.write((tx) => tx.put('profile', row));
@@ -55,35 +71,41 @@ const pendingSaves = async (store: Store) =>
  */
 export async function syncProfile(store: Store): Promise<KeptProfile | undefined> {
 	const fetched = await fetchProfile();
-	if (fetched && (await pendingSaves(store)).length === 0) return keep(store, fetched);
-	return keptProfile(store);
+	return alone(async () => (fetched && (await pendingSaves(store)).length === 0 ? keep(store, fetched) : keptProfile(store)));
 }
 
 // A stuck save is retried first when the person retries: left in, it would apply and this one be refused as stale.
 const UNSENT: Entry['state'][] = ['waiting', 'stuck'];
 
 /**
- * Keeps `profile` on this phone and queues SaveProfile from the version kept here, in one write; a save of an earlier
- * edit still waiting or stuck goes, as this one carries it too (two saves from one base would refuse the second as
- * stale).
- * Rejects when no profile is kept here, and with the store's refusal.
+ * Changes `change` of the profile kept on this phone and queues SaveProfile from the version kept, in one write; `read`
+ * is the profile the screen read. A save of an earlier edit still waiting or stuck goes, as this one carries it too (two
+ * saves from one base would refuse the second as stale). Returns the profile now kept.
+ * Rejects with ProfileChanged, when no profile is kept here, and with the store's refusal.
  */
-export async function saveProfile(store: Store, profile: Profile): Promise<void> {
-	const kept = await keptProfile(store);
-	if (!kept) throw new Error('no profile is kept on this phone');
-	const base = kept.profile.updatedAt;
-	const earlier = (await store.entries({ group: PROFILE_GROUP, states: UNSENT })).map((e) => e.id);
-	const local = clone(ProfileSchema, profile);
-	local.updatedAt = base;
-	const sent = clone(ProfileSchema, profile);
-	sent.updatedAt = undefined;
-	const row: ProfileRow = { key: 'me', profile: toJson(ProfileSchema, local), fetchedAt: kept.fetchedAt };
-	const request = create(SaveProfileRequestSchema, { profile: sent, baseUpdatedAt: base });
-	await store.write((tx) => {
-		tx.put('profile', row);
-		tx.enqueue(saveProfileMethod, request, { group: PROFILE_GROUP });
+export function saveProfile(store: Store, read: Profile, change: OwnFields): Promise<Profile> {
+	return alone(async () => {
+		const kept = await keptProfile(store);
+		if (!kept) throw new Error('no profile is kept on this phone');
+		const own = ({ staticLayout, routeLayout, wheelMm, wheelConfirmed }: Profile) => {
+			const all = { staticLayout, routeLayout, wheelMm, wheelConfirmed };
+			return create(ProfileSchema, Object.fromEntries(Object.entries(all).filter(([field]) => field in change)));
+		};
+		if (!equals(ProfileSchema, own(kept.profile), own(read))) throw new ProfileChanged(kept.profile);
+		const base = kept.profile.updatedAt;
+		const earlier = (await store.entries({ group: PROFILE_GROUP, states: UNSENT })).map((e) => e.id);
+		const local = clone(ProfileSchema, { ...kept.profile, ...change });
+		const sent = clone(ProfileSchema, local);
+		sent.updatedAt = undefined;
+		const row: ProfileRow = { key: 'me', profile: toJson(ProfileSchema, local), fetchedAt: kept.fetchedAt };
+		const request = create(SaveProfileRequestSchema, { profile: sent, baseUpdatedAt: base });
+		await store.write((tx) => {
+			tx.put('profile', row);
+			tx.enqueue(saveProfileMethod, request, { group: PROFILE_GROUP });
+		});
+		if (earlier.length > 0) await store.discard({ ids: earlier, states: UNSENT });
+		return local;
 	});
-	if (earlier.length > 0) await store.discard({ ids: earlier, states: UNSENT });
 }
 
 /** SaveProfile applied (collections.ts `applied`): the phone keeps what was saved, with the server's new version. */

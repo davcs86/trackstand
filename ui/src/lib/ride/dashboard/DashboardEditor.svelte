@@ -61,7 +61,7 @@
 	const kindToAdd = (p: number) => Number(adding[p] ?? TileKind.SPEED) as TileKind;
 </script>
 
-<div bind:this={list} class="grid gap-4">
+<div bind:this={list} class="grid grid-cols-[minmax(0,1fr)] gap-4">
 	{#each layout.pages as page, p (p)}
 		<Card.Root>
 			<Card.Header>
@@ -107,7 +107,7 @@
 									<ToggleGroup.Item class="flex-1" value={String(s.size)}>{s.name}</ToggleGroup.Item>
 								{/each}
 							</ToggleGroup.Root>
-							<div class="flex grow gap-2 *:flex-1">
+							<div class="flex grow flex-wrap gap-2 *:flex-1">
 								<Button variant="outline" size="sm" disabled={!canMoveTile(layout, at, -1)} onclick={() => move(at, -1)}>Earlier</Button>
 								<Button variant="outline" size="sm" disabled={!canMoveTile(layout, at, 1)} onclick={() => move(at, 1)}>Later</Button>
 								<Button variant="outline" size="sm" onclick={() => remove(at)}>Remove</Button>
@@ -130,13 +130,14 @@
 					</div>
 					<Button
 						variant="outline"
+						class="whitespace-normal"
 						disabled={!canAddTile(layout, p)}
 						onclick={() => (layout = addTile(layout, p, kindToAdd(p)))}>Add to page {p + 1}</Button
 					>
 				</div>
 			</Card.Content>
 			<Card.Footer>
-				<FormActions class="w-full">
+				<FormActions class="w-full min-w-0">
 					<Button variant="outline" disabled={!canMovePage(layout, p, -1)} onclick={() => changePages(movePage(layout, p, -1))}
 						>Move page {p + 1} earlier</Button
 					>
