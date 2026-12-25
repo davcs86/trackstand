@@ -37,7 +37,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 41 | 0 | 0 | 0 | 42 |
-| minor | 1 | 70 | 0 | 0 | 0 | 71 |
+| minor | 0 | 71 | 0 | 0 | 0 | 71 |
 | polish | 0 | 15 | 0 | 0 | 0 | 15 |
 
 ## Consolidated: one cause, several screens
@@ -1477,13 +1477,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-130
 
-**While the clock of the phone is behind, the ride time stands still** · state · this repository · **open**
+**While the clock of the phone is behind, the ride time stands still** · state · this repository · **fixed**
 
 - **Seen:** Missed by the audit, found in a review. After the clock was set back and the page loaded again, 90 seconds of riding left the ride time at 0:00:22. It goes on once the clock has passed the last second recorded.
 - **Why it matters:** The ride time, and every figure worked out from it, is too low for the rest of the ride.
 - **Fix:** The ride goes on from its last second, whatever the clock says.
 - **Code:** ui/src/lib/ride/recorder.ts
-- **Resolution:** Open: written down only, not part of this update.
+- **Resolution:** Built: a ride taken up again while the phone’s clock is behind its last second goes on from that second, and so does everything worked out from the time. Its end is counted the same way.
 - **Screens:** [Ride: goes on by itself after a page load](screens/ride-went-on/README.md), [Ride, one left unfinished](screens/ride-recovered/README.md)
 
 ### TS-131

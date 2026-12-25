@@ -4419,8 +4419,8 @@
     "ride-recovered": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: written down only, not part of this update."
+   "status": "fixed",
+   "resolution": "Built: a ride taken up again while the phone’s clock is behind its last second goes on from that second, and so does everything worked out from the time. Its end is counted the same way."
   },
   {
    "id": "TS-131",

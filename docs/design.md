@@ -98,10 +98,11 @@ The ride screen (`(offline)/ride`) is a state machine persisted on every change:
   again. Your ride goes on." (owner, 2026-12-24). That happens once for each page load, and only with the ride's lock,
   which one tab at a time can hold: a second tab, a tab that was open all along and a browser without Web Locks take no
   ride by themselves. An older ride, one that its rider had paused, and one whose last second is five minutes or more
-  ahead because the phone's clock was set back, are offered on the ride screen: "Resume" or "Finish it now". At most the
-  current second is lost. The cues (§ 5) begin with the first tap after the load that is not on Finish, because browsers
-  let no page sound before one. Each sensor needs one tap after the load, in every browser (Chrome has no `getDevices`,
-  and the app does not ask Bluefy's). The break is recorded as a gap.
+  ahead because the phone's clock was set back, are offered on the ride screen: "Resume" or "Finish it now". While the
+  clock is behind the ride's last second, the ride time goes on from that second. At most the current second is lost.
+  The cues (§ 5) begin with the first tap after the load that is not on Finish, because browsers let no page sound
+  before one. Each sensor needs one tap after the load, in every browser (Chrome has no `getDevices`, and the app does
+  not ask Bluefy's). The break is recorded as a gap.
 - **Screen.** The wake lock is held while a ride is open, paused too, and re-taken whenever the page becomes visible. If
   the page was hidden anyway, the time away is a gap: no interpolation. Distance across the gap is still right on a
   wheel sensor, whose counter is cumulative; on GPS-only rides it is the straight line between the fixes either side,
@@ -292,8 +293,8 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
     newest position it was sent, and hides the end round it, until `FinishRide` says that every chunk is there. Before
     that, and without an accurate position (a new link, only rough fixes so far), nothing is drawn at all. A new link
     with location does not start from the position that an earlier one left, unless one is still live. A position
-    older than the last chunk counts for nothing. One with the same time may be older or newer, as a ride's time stands
-    still while a clock that was set back catches up: the end is hidden round both.
+    older than the last chunk counts for nothing. One with the same time may be older or newer, as the ride time of
+    an earlier version of the app stood still while a clock that was set back caught up: the end is hidden round both.
   - **The hidden circle** (owner, 2026-12-25). A ride that passes a hidden place again leaves a hole in its line, and
     the hole's middle must not be the place. So the world is divided into fixed squares, and the circle's middle is the
     middle of the square that the place lies in. For a distance r a square is as wide as the largest of 75 m × 2^k that

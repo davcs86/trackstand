@@ -14,7 +14,7 @@
 |---|---|---|
 | minor | [TS-120](../../README.md#ts-120) A clock that was set back takes a ride up with a negative ride time | fixed |
 | minor | [TS-123](../../README.md#ts-123) Finish after a page load says “Ride resumed” | fixed |
-| minor | [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still | open |
+| minor | [TS-130](../../README.md#ts-130) While the clock of the phone is behind, the ride time stands still | fixed |
 
 ## Screenshots
 
