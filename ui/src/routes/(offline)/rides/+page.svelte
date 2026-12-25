@@ -159,7 +159,10 @@
 
 	/** Runs `fn` on a ride no tab records: one left open is locked meanwhile, so that no tab, this one too, resumes it. */
 	async function change(opened: Offline, row: RideRow, fn: () => Promise<void>) {
-		const guard = row.state !== 'finished' && rideSession(opened).openRide() === undefined;
+		const open = rideSession(opened).openRide();
+		// The list was drawn before the ride went on by itself on this page.
+		if (open === row.id) return read(opened);
+		const guard = row.state !== 'finished' && open === undefined;
 		mine = guard ? rideLock(opened.identity.userId) : undefined;
 		if (mine && !(await mine.take())) return read(opened);
 		try {

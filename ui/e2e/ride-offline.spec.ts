@@ -342,6 +342,32 @@ test('the ride being recorded offers neither "Send again" nor "Delete from this 
 	await expect(page.getByRole('button', { name: 'Delete from this phone' })).toHaveCount(0);
 });
 
+test('"Delete from this phone" drawn before a ride went on by itself leaves the ride alone', async ({ page, context }) => {
+	await fakeSensors(context, FAKES);
+	await openRide(page);
+	await context.setOffline(true);
+	await start(page).click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect.poll(async () => (await onDevice(page)).samples.length).toBeGreaterThan(1);
+	await refuseCreateRide(page);
+	await context.setOffline(false);
+	await expect(status(page, '1 not accepted')).toBeVisible({ timeout: 15_000 });
+	// The list is drawn once before the server's rides are asked for, and that answer does not come.
+	await page.route('**/api/rides/recent*', () => new Promise(() => undefined));
+	await page.goto('/rides');
+	await expect(page.getByText('The page was loaded again. Your ride goes on.')).toBeVisible();
+	const before = await onDevice(page);
+	await page.getByRole('button', { name: 'Delete from this phone' }).click();
+	const ask = page.getByRole('alertdialog', { name: 'Delete this ride from this phone?' });
+	await ask.getByRole('button', { name: 'Delete from this phone' }).click();
+	await expect(ask).toBeHidden();
+	const after = await onDevice(page);
+	expect(after.rides.map((r) => [r.id, r.state])).toEqual(before.rides.map((r) => [r.id, r.state]));
+	expect(after.samples.length).toBeGreaterThanOrEqual(before.samples.length);
+	await expect(page.getByRole('link', { name: 'Finish this ride first' })).toBeVisible();
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('a session that ends mid-ride defers the sign-in, and the ride goes on recording', async ({ page, context }) => {
 	await fakeSensors(context, FAKES);
 	await page.clock.install();
