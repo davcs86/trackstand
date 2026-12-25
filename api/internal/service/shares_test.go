@@ -1,11 +1,9 @@
 package service_test
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -18,7 +16,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -654,32 +651,33 @@ func hole(t *testing.T, trk []*apiv1.TrackPoint) (track.Point, track.Point) {
 }
 
 // TestHoleDoesNotPointAtTheHiddenPlace: a rider who stops at a place passed on the way out, or passes the start again,
-// leaves a hole in the line. Over many rides its middle is spread over both sides of the place, up to half the distance.
+// leaves a hole in the line. Over many places its middle is spread evenly over both sides of them, up to 175 m off.
 func TestHoleDoesNotPointAtTheHiddenPlace(t *testing.T) {
-	const rides = 60
+	const places = 60
 	for name, c := range map[string]struct {
-		ride  []*apiv1.Sample
+		ride  func(from int) []*apiv1.Sample
 		place func([]*apiv1.Sample) *apiv1.Sample
 	}{
-		// 4.4 km out and 2.8 km back; from the start 2.2 km south, and north through it for 4.4 km.
-		"end":   {ridden(0, 400, 150), func(s []*apiv1.Sample) *apiv1.Sample { return s[len(s)-1] }},
-		"start": {ridden(0, -200, 200), func(s []*apiv1.Sample) *apiv1.Sample { return s[0] }},
+		// 4.4 km out and 2.2 km back; from the start 2.2 km south, and north through it for 4.4 km.
+		"end":   {func(from int) []*apiv1.Sample { return ridden(from, from+400, from+200) }, func(s []*apiv1.Sample) *apiv1.Sample { return s[len(s)-1] }},
+		"start": {func(from int) []*apiv1.Sample { return ridden(from, from-200, from+200) }, func(s []*apiv1.Sample) *apiv1.Sample { return s[0] }},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t)
 			_, token := e.signIn(t, "rider1", "rider")
-			place := pt(&apiv1.TrackPoint{Lat: c.place(c.ride).GetLat(), Lon: c.place(c.ride).GetLon()})
 			south, near := 0, 0
 			var sum float64
-			for range rides {
+			for i := range places {
+				ride := c.ride(40 * i)
+				place := pt(&apiv1.TrackPoint{Lat: c.place(ride).GetLat(), Lon: c.place(ride).GetLon()})
 				r := newRide(t, time.Now().Add(-20*time.Minute))
 				link := e.mustMint(t, token, r, true)
-				e.upload(t, token, r.GetId(), 0, c.ride)
+				e.upload(t, token, r.GetId(), 0, ride)
 				a, b := hole(t, e.mustShared(t, link.GetToken()).GetTrack())
 				middle := track.Point{Lat: (a.Lat + b.Lat) / 2, Lon: (a.Lon + b.Lon) / 2}
 				off := track.Distance(middle, place)
-				if off > 260 { // half the distance, and the marks' own 11 m
-					t.Fatalf("the hole's middle lies %.0f m from the place, want at most 250", off)
+				if off > 186 { // half a square and its margin, and the marks' own 11 m
+					t.Fatalf("the hole's middle lies %.0f m from the place, want at most 175", off)
 				}
 				if min(track.Distance(a, place), track.Distance(b, place)) < 500 {
 					t.Fatal("the hole ends within the distance of the place")
@@ -692,9 +690,9 @@ func TestHoleDoesNotPointAtTheHiddenPlace(t *testing.T) {
 				}
 				sum += off
 			}
-			// Drawn evenly, the middle lies 106 m off on average, half of them south, one in eight within 25 m.
-			if mean := sum / rides; mean < 75 || south < 15 || south > 45 || near > 20 {
-				t.Fatalf("over %d rides the hole's middle lies %.0f m from the place on average, %d within 25 m, %d on its south side", rides, mean, near, south)
+			// On a road north the middle lies 75 m off on average, half of them south, one in six within 25 m.
+			if mean := sum / places; mean < 65 || south < 25 || south > 35 || near > 15 {
+				t.Fatalf("over %d places the hole's middle lies %.0f m from them on average, %d within 25 m, %d on their south side", places, mean, near, south)
 			}
 		})
 	}
@@ -707,7 +705,7 @@ func TestHiddenCircleStaysForTheRide(t *testing.T) {
 	_, token := e.signIn(t, "rider1", "rider")
 	r := newRide(t, time.Now().Add(-20*time.Minute))
 	link := e.mustMint(t, token, r, true)
-	ride := ridden(0, 400, 150)
+	ride := ridden(0, 400, 200)
 	chunks := e.upload(t, token, r.GetId(), 0, ride)
 	a, b := hole(t, e.mustShared(t, link.GetToken()).GetTrack())
 	same := func(when string, got *apiv1.GetSharedRideResponse) {
@@ -736,56 +734,6 @@ func TestHiddenCircleStaysForTheRide(t *testing.T) {
 		t.Fatal(err)
 	}
 	same("started again", res.Msg)
-}
-
-// TestNoViewerGetsTheRideID: the shift of the hidden circles hangs on the ride id, so neither the shared answer nor a
-// log line of the ride's whole life has it, in any of its forms.
-func TestNoViewerGetsTheRideID(t *testing.T) {
-	e := newEnv(t)
-	_, token := e.signIn(t, "rider1", "rider")
-	r := newRide(t, time.Now().Add(-20*time.Minute))
-	link := e.mustMint(t, token, r, true)
-	raw, err := base64.RawURLEncoding.DecodeString(r.GetId())
-	if err != nil || len(raw) != 16 {
-		t.Fatalf("the ride id holds %d bytes (%v), want 16", len(raw), err)
-	}
-	none := func(where string, b []byte) {
-		t.Helper()
-		for _, form := range [][]byte{[]byte(r.GetId()), raw, []byte(hex.EncodeToString(raw)), []byte(base64.StdEncoding.EncodeToString(raw)[:22])} {
-			if bytes.Contains(b, form) {
-				t.Fatalf("%s has the ride id", where)
-			}
-		}
-	}
-	look := func(when string) {
-		t.Helper()
-		got := e.mustShared(t, link.GetToken())
-		if when != "minted" && len(got.GetTrack()) == 0 {
-			t.Fatalf("%s: no track, the test does not exercise the rule", when)
-		}
-		wire, err := proto.Marshal(got)
-		if err != nil {
-			t.Fatal(err)
-		}
-		none(when+": the answer", append(wire, protojson.Format(got)...))
-	}
-	look("minted")
-	chunks := e.upload(t, token, r.GetId(), 0, ridden(0, 400, 150))
-	if err := e.publish(token, r.GetId(), fix(400)); err != nil {
-		t.Fatal(err)
-	}
-	look("live")
-	if _, err := e.client.EndLive(context.Background(), as(token, &apiv1.EndLiveRequest{RideId: r.GetId()})); err != nil {
-		t.Fatal(err)
-	}
-	if err := e.finish(t, token, r.GetId(), chunks+1, time.Now()); err == nil {
-		t.Fatal("a finish that names a chunk too many is refused")
-	}
-	if err := e.finish(t, token, r.GetId(), chunks, time.Now()); err != nil {
-		t.Fatal(err)
-	}
-	look("finished")
-	none("the log", []byte(e.log.String()))
 }
 
 // TestSharedTrackBreaksAtHiddenStart: a ride that comes back through its start reaches the viewer as two lines.

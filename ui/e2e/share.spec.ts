@@ -187,7 +187,7 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 }) => {
 	test.setTimeout(60_000);
 	await signIn(page, rider);
-	const { token, rideId } = await sharedRouteRide(page.request, true);
+	const { token } = await sharedRouteRide(page.request, true);
 	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
 
 	const viewer = await viewerContext(browser);
@@ -215,12 +215,8 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	for (const r of seen) {
 		expect(await r.headerValue('referer')).toBe(`${origin}/`);
 		expect(r.url()).not.toContain(token);
-		expect(r.url()).not.toContain(rideId);
 	}
 	expect(await attributes(watch)).not.toContain(token);
-	// The ride's id is a secret from the viewer: the shift of the hidden circles is computed from it (design § 9).
-	expect(await res!.text()).not.toContain(rideId);
-	expect(await watch.content()).not.toContain(rideId);
 	// The 5 s refresh redraws the track on the same map: it is not built again.
 	await map.evaluate((el) => ((el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept = 'yes'));
 	await watch.waitForResponse((r) => r.url().startsWith(`${origin}/share?t=`) && !r.request().isNavigationRequest(), { timeout: 10_000 });
@@ -243,7 +239,6 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	expect(data.status()).toBe(200);
 	expect(data.headers()['cache-control']).toBe('no-store');
 	expect(await data.text()).toContain(rider.username);
-	expect(await data.text()).not.toContain(rideId);
 	await viewer.close();
 });
 

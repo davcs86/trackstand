@@ -4,8 +4,6 @@ package track
 
 import (
 	"container/list"
-	"crypto/sha256"
-	"encoding/binary"
 	"math"
 	"slices"
 	"sync"
@@ -71,37 +69,72 @@ type circle struct {
 	r float64
 }
 
-// Shift is how far a ride's hidden circles lie off the places they hide, as a share of the hide distance: at most half.
-type Shift struct{ East, North float64 }
+// The side of a square is the largest of 75 m * 2^k that is at most 0.6 of the hide distance, and a place counts as in
+// a square up to squareMargin of the distance outside it. So it lies less than half the distance from the middle:
+// (0.6/2 + squareMargin) * sqrt(2) = 0.495, and a circle of circleRadius holds everything within the distance of it.
+const (
+	squareMargin = 0.05
+	circleRadius = 1.5
+	// largestSquareM is the side for the longest distance a profile may have, 5000 m.
+	largestSquareM = 2400
+)
 
-// ShiftOf draws the ride's one Shift evenly from the disc of radius 1/2. The secret is the ride id: 16 random bytes
-// that no viewer may be sent.
-func ShiftOf(rideID string) Shift {
-	h := sha256.Sum256([]byte("trackstand: shift of the hidden circles\x00" + rideID))
-	even := func(b []byte) float64 { return float64(binary.BigEndian.Uint64(b)>>11) / (1 << 53) }
-	r, a := math.Sqrt(even(h[:8]))/2, 2*math.Pi*even(h[8:16])
-	return Shift{East: r * math.Cos(a), North: r * math.Sin(a)}
+// square is one of the world's fixed squares, its middle and half its side in degrees. The squares of all distances
+// nest: a smaller one never lies across the edge of a larger one.
+type square struct {
+	mid              Point
+	halfLat, halfLon float64
 }
 
-// hide returns the circle that hides everything within d metres of at, without at in its middle.
-func (s Shift) hide(at Point, d float64) circle {
-	const rad = math.Pi / 180
-	c := Point{Lat: at.Lat + s.North*d/earthRadiusM/rad, Lon: at.Lon + s.East*d/earthRadiusM/rad/math.Cos(at.Lat*rad)}
-	return circle{c, d + math.Max(d/2, Distance(at, c))}
+// squareOf returns the square q lies in for the hide distance d, over 0 and at most 5000 m.
+func squareOf(q Point, d float64) square {
+	const degPerM = 180 / math.Pi / earthRadiusM
+	_, k := math.Frexp(d / 125) // 0.6 * d is 75 m * d/125
+	lat := math.Ldexp(75, k-1) * degPerM
+	// Columns are as wide as in the middle of the row of the largest square, for every size: or they would not nest.
+	const row = largestSquareM * degPerM
+	lon := lat / math.Cos((math.Floor(q.Lat/row)+0.5)*row*math.Pi/180)
+	return square{Point{Lat: (math.Floor(q.Lat/lat) + 0.5) * lat, Lon: (math.Floor(q.Lon/lon) + 0.5) * lon}, lat / 2, lon / 2}
+}
+
+// holds reports whether q lies in s or at most squareMargin of d outside it.
+func (s square) holds(q Point, d float64) bool {
+	m := squareMargin * d / earthRadiusM * 180 / math.Pi
+	return math.Abs(q.Lat-s.mid.Lat) <= s.halfLat+m && math.Abs(q.Lon-s.mid.Lon) <= s.halfLon+m*s.halfLon/s.halfLat
+}
+
+// hide returns the circle that hides everything within d metres of any place s holds. It tells the square, not the
+// place in it.
+func (s square) hide(d float64) circle { return circle{s.mid, circleRadius * d} }
+
+// walk returns the square of the last of fixes, for a ride whose first fix is first. The square of the start holds
+// a fix before any other does, so a ride that comes home has one circle there. Any other is kept until a fix lies
+// beyond its margin, so a rider who stands on a line has one.
+func walk(first Point, fixes []Point, d float64) square {
+	start := squareOf(first, d)
+	s := start
+	for _, q := range fixes {
+		if start.holds(q, d) {
+			s = start
+		} else if !s.holds(q, d) {
+			s = squareOf(q, d)
+		}
+	}
+	return s
 }
 
 // Visible returns the points a shared ride may show, in order, from p's fixes that are not Rough. Hidden: the circle
-// (Shift.hide) of startHideM round the first fix and round the first accurate one (a cold start's rough first fix may
-// be the true start), the last endHideM of path, and the circle of endHideM round the newest fix, live or finished
+// (square.hide) of startHideM over the first fix and over the first accurate one (a cold start's rough first fix may
+// be the true start), the last endHideM of path, and the circle of endHideM over the newest fix, live or finished
 // (finished no longer changes the result). A path shorter than startHideM+endHideM shows nothing; a distance of 0
 // turns its hiding off. BreakBefore is set on a kept point (not the first) that follows dropped ones or whose line from
 // the previous kept point would cross a hidden circle.
-func Visible(p []Point, startHideM, endHideM float64, away Shift, finished bool) []Point {
-	out, _ := visible(p, startHideM, endHideM, away, finished)
+func Visible(p []Point, startHideM, endHideM float64, finished bool) []Point {
+	out, _ := visible(p, startHideM, endHideM, finished)
 	return out
 }
 
-func visible(p []Point, startHideM, endHideM float64, away Shift, finished bool) ([]Point, []circle) {
+func visible(p []Point, startHideM, endHideM float64, finished bool) ([]Point, []circle) {
 	var good []Point
 	for _, q := range p {
 		if !q.Rough {
@@ -121,11 +154,11 @@ func visible(p []Point, startHideM, endHideM float64, away Shift, finished bool)
 	}
 	var hidden []circle
 	if startHideM > 0 {
-		hidden = append(hidden, away.hide(p[0], startHideM), away.hide(good[0], startHideM))
+		hidden = append(hidden, squareOf(p[0], startHideM).hide(startHideM), walk(p[0], good[:1], startHideM).hide(startHideM))
 	}
 	// Live too: a rider standing still adds path length by GPS wander, which alone would use up the end distance.
 	if endHideM > 0 {
-		hidden = append(hidden, away.hide(good[len(good)-1], endHideM))
+		hidden = append(hidden, walk(p[0], good, endHideM).hide(endHideM))
 	}
 	var out []Point
 	gap := false
@@ -143,8 +176,8 @@ func visible(p []Point, startHideM, endHideM float64, away Shift, finished bool)
 
 // Share returns Visible(p, ...) thinned to about limit points: every break and the point before it are kept, and
 // points are added back wherever a thinned line would cross a hidden circle.
-func Share(p []Point, startHideM, endHideM float64, away Shift, finished bool, limit int) []Point {
-	vis, hidden := visible(p, startHideM, endHideM, away, finished)
+func Share(p []Point, startHideM, endHideM float64, finished bool, limit int) []Point {
+	vis, hidden := visible(p, startHideM, endHideM, finished)
 	n := len(vis)
 	if n <= limit {
 		return vis

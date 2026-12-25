@@ -3,6 +3,7 @@ package track
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"slices"
 	"sync"
 	"testing"
@@ -15,8 +16,20 @@ import (
 // metresPerDegLat is the great-circle length of one degree of latitude at earthRadiusM.
 const metresPerDegLat = earthRadiusM * math.Pi / 180
 
-// north returns a point d metres north of the origin (0, 0).
-func north(d float64, t uint32) Point { return Point{Lat: d / metresPerDegLat, T: t} }
+// home is the middle of its square for 500 m, which goes from (0, 0) 300 m north and east.
+var home = Point{Lat: 150 / metresPerDegLat, Lon: 150 / metresPerDegLat}
+
+// north returns a point d metres north of home.
+func north(d float64, t uint32) Point {
+	return Point{Lat: home.Lat + d/metresPerDegLat, Lon: home.Lon, T: t}
+}
+
+// moved returns q moved by metres north and east.
+func moved(q Point, north, east float64) Point {
+	q.Lat += north / metresPerDegLat
+	q.Lon += east / metresPerDegLat / math.Cos(q.Lat*math.Pi/180)
+	return q
+}
 
 // line returns points every 10 m along metres, as a ride heading north at 10 m/s.
 func line(metres []float64) []Point {
@@ -52,7 +65,7 @@ func TestVisibleTrackHidesStartAllRide(t *testing.T) {
 	// Live, finished, and every prefix: no point within 500 m of the first fix, on the way out or home.
 	for n := 1; n <= len(p); n++ {
 		for _, finished := range []bool{false, true} {
-			for _, q := range Visible(p[:n], 500, 500, Shift{}, finished) {
+			for _, q := range Visible(p[:n], 500, 500, finished) {
 				if d := Distance(p[0], q); d <= 500 {
 					t.Fatalf("prefix %d finished=%v: point %.1f m from the start drawn", n, finished, d)
 				}
@@ -60,7 +73,7 @@ func TestVisibleTrackHidesStartAllRide(t *testing.T) {
 		}
 	}
 	// With the end distance off the way home shows, but still not within the start distance.
-	vis := Visible(p, 500, 0, Shift{}, false)
+	vis := Visible(p, 500, 0, false)
 	if len(vis) == 0 || Distance(p[0], vis[len(vis)-1]) <= 500 {
 		t.Fatalf("the way home is not drawn up to the start distance: %v", vis[len(vis)-1:])
 	}
@@ -106,7 +119,7 @@ func TestVisibleTrackBreaksThroughStartCircle(t *testing.T) {
 		d = append(d, m)
 	}
 	p := line(d)
-	vis := Visible(p, 500, 0, Shift{}, false)
+	vis := Visible(p, 500, 0, false)
 	if got := segments(vis); got != 2 {
 		t.Fatalf("%d segments, want 2", got)
 	}
@@ -119,14 +132,14 @@ func TestVisibleTrackBreaksThroughStartCircle(t *testing.T) {
 			reentry = q
 		}
 	}
-	if got := Distance(p[0], reentry); reentry.Lat >= 0 || got <= 750 || got > 760.01 {
+	if got := Distance(p[0], reentry); reentry.Lat >= p[0].Lat || got <= 750 || got > 760.01 {
 		t.Fatalf("break on the point %.1f m from the start (lat %v), want the first past the circle going south", got, reentry.Lat)
 	}
 	segmentsAvoid(t, vis, p[0], 500)
 	// Every prefix, live and finished, with both distances.
 	for n := 1; n <= len(p); n += 7 {
 		for _, finished := range []bool{false, true} {
-			v := Visible(p[:n], 500, 500, Shift{}, finished)
+			v := Visible(p[:n], 500, 500, finished)
 			if len(v) > 0 && v[0].BreakBefore {
 				t.Fatalf("prefix %d: the first point carries a break", n)
 			}
@@ -141,11 +154,10 @@ func TestVisibleTrackBreaksThroughStartCircle(t *testing.T) {
 // TestVisibleTrackColdStartHidesFirstRawFix: the first fix is rough (GPS still locking) at home; the first accurate
 // fix is 600 m on. Both circles are hidden, so the way home is hidden around the rough fix too.
 func TestVisibleTrackColdStartHidesFirstRawFix(t *testing.T) {
-	home := north(0, 0)
-	s := []*trackstandv1.Sample{{TMs: 0, Lat: proto.Float64(home.Lat), Lon: proto.Float64(0), Accuracy: proto.Float32(120)}}
+	s := []*trackstandv1.Sample{{TMs: 0, Lat: proto.Float64(home.Lat), Lon: proto.Float64(home.Lon), Accuracy: proto.Float32(120)}}
 	add := func(m float64) {
 		q := north(m, 0)
-		s = append(s, &trackstandv1.Sample{TMs: uint32(len(s) * 1000), Lat: proto.Float64(q.Lat), Lon: proto.Float64(0), Accuracy: proto.Float32(5)})
+		s = append(s, &trackstandv1.Sample{TMs: uint32(len(s) * 1000), Lat: proto.Float64(q.Lat), Lon: proto.Float64(q.Lon), Accuracy: proto.Float32(5)})
 	}
 	for m := 600.0; m <= 3000; m += 10 {
 		add(m)
@@ -157,7 +169,7 @@ func TestVisibleTrackColdStartHidesFirstRawFix(t *testing.T) {
 	if len(p) != len(s) || !p[0].Rough || p[1].Rough {
 		t.Fatalf("FromSamples: %d of %d fixes, rough flags %v %v; want every fix, the first rough", len(p), len(s), p[0].Rough, p[1].Rough)
 	}
-	vis := Visible(p, 500, 500, Shift{}, false)
+	vis := Visible(p, 500, 500, false)
 	if len(vis) == 0 {
 		t.Fatal("nothing drawn")
 	}
@@ -189,16 +201,16 @@ func TestShareThinnedKeepsBreaks(t *testing.T) {
 		d = append(d, m)
 	}
 	p := line(d)
-	vis := Share(p, 100.0/3, 0, Shift{}, false, 1000) // a circle of 50 m
+	vis := Share(p, 40, 0, false, 1000)
 	if len(vis) > 1100 {
 		t.Fatalf("%d points, want about 1000", len(vis))
 	}
 	if segments(vis) != 2 {
 		t.Fatalf("%d segments, want 2", segments(vis))
 	}
-	segmentsAvoid(t, vis, p[0], 50)
+	segmentsAvoid(t, vis, p[0], 40)
 	for _, q := range vis {
-		if Distance(p[0], q) <= 50 {
+		if Distance(p[0], q) <= 40 {
 			t.Fatal("a point within the start distance is drawn")
 		}
 	}
@@ -206,76 +218,106 @@ func TestShareThinnedKeepsBreaks(t *testing.T) {
 
 // TestShareThinnedChordsAvoidCircle: a ride orbiting just outside the start circle; thinned chords must not cut it.
 func TestShareThinnedChordsAvoidCircle(t *testing.T) {
-	var orbit []Point
+	hidden := squareOf(home, 40).hide(40) // 60 m
+	orbit := []Point{home}
 	for i := range 5000 {
 		a := float64(i) * 2 * math.Pi / 40
-		r := 52.0
-		orbit = append(orbit, Point{Lat: r * math.Cos(a) / metresPerDegLat, Lon: r * math.Sin(a) / metresPerDegLat, T: uint32(i)})
+		q := moved(hidden.c, 62*math.Cos(a), 62*math.Sin(a))
+		q.T = uint32(i)
+		orbit = append(orbit, q)
 	}
-	orbit = append([]Point{{}}, orbit...)                 // the first fix at the centre
-	vis := Share(orbit, 100.0/3, 0, Shift{}, false, 1000) // a circle of 50 m
+	vis := Share(orbit, 40, 0, false, 1000)
 	// Hugging the circle 2 m out needs about 2000 of the 5000 points; still thinned.
 	if len(vis) >= len(orbit)/2 {
 		t.Fatalf("%d of %d points kept", len(vis), len(orbit))
 	}
-	segmentsAvoid(t, vis, orbit[0], 50)
+	segmentsAvoid(t, vis, hidden.c, hidden.r)
 }
 
-// TestShiftIsDrawnEvenlyFromTheDisc: a ride keeps its shift, and the shifts of many rides fill the disc of radius 1/2.
-func TestShiftIsDrawnEvenlyFromTheDisc(t *testing.T) {
-	const n = 20000
-	var quarters [4]int
-	inner := 0
-	for i := range n {
-		id := fmt.Sprintf("ride-%d", i)
-		s := ShiftOf(id)
-		if s != ShiftOf(id) {
-			t.Fatal("a ride's shift changes")
-		}
-		r := math.Hypot(s.East, s.North)
-		if r > 0.5 {
-			t.Fatalf("%v is %.3f of the distance long, want at most 0.5", s, r)
-		}
-		if r <= 0.25 { // a quarter of the area
-			inner++
-		}
-		q := 0
-		if s.East > 0 {
-			q++
-		}
-		if s.North > 0 {
-			q += 2
-		}
-		quarters[q]++
-	}
-	for _, got := range append(quarters[:], inner) {
-		if math.Abs(float64(got)-n/4) > 300 { // five standard deviations
-			t.Fatalf("quarters %v, inner quarter %d of %d: not even", quarters, inner, n)
+// TestSquareIsHiddenWhole: a place that a square holds, its margin included, lies at most half the hide distance from the
+// middle, so the circle of 1.5 times the distance hides everything within the distance of it.
+func TestSquareIsHiddenWhole(t *testing.T) {
+	for lat := 0.0; lat <= 70; lat += 1.75 {
+		for _, d := range []float64{1, 7, 50, 124, 125, 333, 499, 500, 999, 1000, 2500, 3999, 4000, 5000} {
+			for _, at := range []Point{{Lat: lat, Lon: 0.001}, {Lat: -lat, Lon: -74.1}, {Lat: lat, Lon: 179.9}} {
+				s := squareOf(at, d)
+				if side := 2 * s.halfLat * metresPerDegLat; side > 0.6*d+1e-6 || side <= 0.3*d {
+					t.Fatalf("%v, %v m: a square of %.1f m, want over 0.3 and up to 0.6 of the distance", at, d, side)
+				}
+				if math.Abs(at.Lat-s.mid.Lat) > s.halfLat || math.Abs(at.Lon-s.mid.Lon) > s.halfLon {
+					t.Fatalf("%v, %v m: outside its square %v", at, d, s)
+				}
+				in, out := 0, 0
+				for a := 0.0; a < 2*math.Pi; a += math.Pi / 36 {
+					for m := 0.0; m <= 1; m += 0.05 {
+						q := moved(s.mid, m*d*math.Cos(a), m*d*math.Sin(a))
+						if !s.holds(q, d) {
+							out++
+							continue
+						}
+						in++
+						if c := s.hide(d); c.c != s.mid || Distance(q, c.c)+d > c.r {
+							t.Fatalf("%v, %v m: a place %.1f m from the middle is held, the circle has %.1f m", at, d, Distance(q, c.c), c.r)
+						}
+					}
+				}
+				if in == 0 || out == 0 {
+					t.Fatalf("%v, %v m: %d places held, %d not", at, d, in, out)
+				}
+				// The corners, a hair inside the margin.
+				m := squareMargin*d/metresPerDegLat*(1-1e-6) + s.halfLat
+				for _, y := range []float64{-m, m} {
+					for _, x := range []float64{-m, m} {
+						q := Point{Lat: s.mid.Lat + y, Lon: s.mid.Lon + x*s.halfLon/s.halfLat}
+						if !s.holds(q, d) || Distance(q, s.mid)+d > s.hide(d).r {
+							t.Fatalf("%v, %v m: the corner %v is held: %v, %.1f m from the middle", at, d, q, s.holds(q, d), Distance(q, s.mid))
+						}
+					}
+				}
+			}
 		}
 	}
 }
 
-// TestShiftedCirclesHideTheRealEnds: whatever the shift, nothing within the distance of the first or the newest fix is
-// drawn, nor a line through it, thinned or not.
-func TestShiftedCirclesHideTheRealEnds(t *testing.T) {
-	// A ride that crosses itself, near its start and its end too: at 60 degrees north, east and west are half as long.
-	var p []Point
-	for i := range 800 {
-		a := float64(i) / 30
-		p = append(p, Point{Lat: 60 + 2500*math.Sin(a)*math.Cos(a/7)/metresPerDegLat, Lon: 10 + 2500*math.Sin(1.7*a)/metresPerDegLat*2, T: uint32(i * 1000)})
+// TestSquaresNest: the square of one distance lies in that of a longer one, so circles of several distances tell no more
+// than the smallest.
+func TestSquaresNest(t *testing.T) {
+	rnd := rand.New(rand.NewPCG(1, 2))
+	for range 20000 {
+		q := Point{Lat: 140*rnd.Float64() - 70, Lon: 360*rnd.Float64() - 180}
+		small, large := squareOf(q, 1+4999*rnd.Float64()), squareOf(q, 1+4999*rnd.Float64())
+		if small.halfLat > large.halfLat {
+			small, large = large, small
+		}
+		const hair = 1e-9
+		if math.Abs(small.mid.Lat-large.mid.Lat)+small.halfLat > large.halfLat+hair || math.Abs(small.mid.Lon-large.mid.Lon)+small.halfLon > large.halfLon+hair {
+			t.Fatalf("%v: %v is not in %v", q, small, large)
+		}
 	}
+}
+
+// TestCirclesHideTheRealEnds: wherever a ride lies on the squares, nothing within the distance of the first or the newest
+// fix is drawn, nor a line through it, thinned or not.
+func TestCirclesHideTheRealEnds(t *testing.T) {
 	for i := range 40 {
-		away := ShiftOf(fmt.Sprintf("ride-%d", i))
+		// A ride that crosses itself, near its start and its end too, at 60 degrees north; 47 m further each time.
+		var p []Point
+		for k := range 800 {
+			a := float64(k) / 30
+			q := moved(Point{Lat: 60, Lon: 10}, 2500*math.Sin(a)*math.Cos(a/7)+47*float64(i), 2500*math.Sin(1.7*a)+31*float64(i))
+			q.T = uint32(k * 1000)
+			p = append(p, q)
+		}
 		for _, d := range []struct{ start, end float64 }{{500, 500}, {200, 900}, {0, 500}, {500, 0}} {
 			for _, n := range []int{len(p), 370 + 9*i} {
 				first, newest := p[0], p[n-1]
-				for _, vis := range [][]Point{Visible(p[:n], d.start, d.end, away, false), Share(p[:n], d.start, d.end, away, false, 100)} {
+				for _, vis := range [][]Point{Visible(p[:n], d.start, d.end, false), Share(p[:n], d.start, d.end, false, 100)} {
 					if len(vis) == 0 {
 						t.Fatal("nothing drawn: the test does not exercise the rule")
 					}
 					for _, q := range vis {
 						if d.start > 0 && Distance(first, q) < d.start || d.end > 0 && Distance(newest, q) < d.end {
-							t.Fatalf("shift %v, %v: a point %.0f m from the start and %.0f m from the end is drawn", away, d, Distance(first, q), Distance(newest, q))
+							t.Fatalf("ride %d, %v: a point %.0f m from the start and %.0f m from the end is drawn", i, d, Distance(first, q), Distance(newest, q))
 						}
 					}
 					if d.start > 0 {
@@ -290,22 +332,137 @@ func TestShiftedCirclesHideTheRealEnds(t *testing.T) {
 	}
 }
 
-// TestHomeHasOneHiddenCircle: a ride that begins and ends at one place hides the same circle for both.
+// TestHomeHasOneHiddenCircle: a ride that comes home hides one circle for its start and its end, also when it ends up to
+// 25 m outside the start's square.
 func TestHomeHasOneHiddenCircle(t *testing.T) {
-	p := outAndBack(3000)
-	for i := range 50 {
-		away := ShiftOf(fmt.Sprintf("ride-%d", i))
-		start, end, both := Visible(p, 500, 0, away, false), Visible(p, 0, 500, away, false), Visible(p, 500, 500, away, false)
-		if len(both) == 0 || !slices.Equal(start, both) || !slices.Equal(end, both) {
-			t.Fatalf("shift %v: %d points with the start hidden, %d with the end, %d with both; want the same", away, len(start), len(end), len(both))
+	for _, c := range []struct {
+		end  float64 // metres north of home; the square ends at 150
+		want int
+	}{{0, 1}, {170, 1}, {174, 1}, {176, 2}} {
+		var d []float64
+		for m := 0.0; m <= 3000; m += 10 {
+			d = append(d, m)
+		}
+		for m := 2990.0; m > c.end; m -= 10 {
+			d = append(d, m)
+		}
+		_, hidden := visible(line(append(d, c.end)), 500, 500, false)
+		seen := map[circle]bool{}
+		for _, h := range hidden {
+			seen[h] = true
+		}
+		if len(hidden) != 3 || len(seen) != c.want {
+			t.Fatalf("ending %.0f m from home: %d different circles, want %d", c.end, len(seen), c.want)
 		}
 	}
+}
+
+// TestManyRidesFromOnePlaceHaveOneCircle: 50 rides from a door in the middle of a square, with 10 m of GPS wander.
+func TestManyRidesFromOnePlaceHaveOneCircle(t *testing.T) {
+	rnd := rand.New(rand.NewPCG(1, 2))
+	seen := map[circle]bool{}
+	for range 50 {
+		p := straight(3000)
+		p[0] = moved(p[0], 10*rnd.NormFloat64(), 10*rnd.NormFloat64())
+		_, hidden := visible(p, 500, 0, false)
+		for _, h := range hidden {
+			seen[h] = true
+		}
+	}
+	if len(seen) != 1 {
+		t.Fatalf("%d circles, want 1", len(seen))
+	}
+}
+
+// TestStandingOnALineKeepsTheSquare: a rider who stands on the line between two squares, with 10 m of GPS wander, stays in
+// the one they came from. Riding on, they change once, 25 m past the line.
+func TestStandingOnALineKeepsTheSquare(t *testing.T) {
+	const line = 150 + 9*300.0 // metres north of home
+	p := straight(line - 10)
+	want := squareOf(p[len(p)-1], 500)
+	over := 0
+	for i := range 600 {
+		q := moved(home, line+10*math.Sin(float64(i)), 0)
+		if squareOf(q, 500) != want {
+			over++
+		}
+		p = append(p, q)
+		if got := walk(p[0], p, 500); got != want {
+			t.Fatalf("second %d: the square changes", i)
+		}
+	}
+	if over < 200 {
+		t.Fatalf("%d of 600 fixes lie over the line: the test does not exercise the rule", over)
+	}
+	for m := 2.0; m < 250; m += 6 {
+		p = append(p, moved(home, line+m, 0))
+		if changed := walk(p[0], p, 500) != want; changed != (m > 25) {
+			t.Fatalf("%.0f m past the line: changed %v", m, changed)
+		}
+	}
+}
+
+// TestRecordedRideDoesNotTellTheEnd: somebody keeps every answer of a live ride, reads from the finished line where the
+// rider was at each, and works out how far the hidden circle lies off the rider. That finds the end no better than the
+// middle of the circle does, which tells the square and not the place in it.
+func TestRecordedRideDoesNotTellTheEnd(t *testing.T) {
+	const d = 500.0
+	var byShift, byMiddle []float64 // metres from the end
+	for i := range 40 {
+		p := []Point{{Lat: 48 + float64(i)/50, Lon: 11}} // a winding ride of 4 to 5 km
+		for k := 1; k < 700+4*i; k++ {
+			h := 0.9*math.Sin(float64(k)/90) + 0.6*math.Sin(float64(k)/37+float64(i))
+			q := moved(p[k-1], 6*math.Sin(h), 6*math.Cos(h))
+			q.T = uint32(k * 1000)
+			p = append(p, q)
+		}
+		finished, hidden := visible(p, d, d, true)
+		drawn := map[uint32]bool{}
+		for _, q := range finished {
+			drawn[q.T] = true
+		}
+		var riders, ends []Point
+		for n := 200; n < len(p); n += 10 {
+			if vis := Visible(p[:n], d, d, false); len(vis) > 0 && drawn[p[n-1].T] {
+				riders, ends = append(riders, p[n-1]), append(ends, vis[len(vis)-1])
+			}
+		}
+		if len(riders) < 15 {
+			t.Fatalf("ride %d: %d answers, the test does not exercise the rule", i, len(riders))
+		}
+		var north, east float64
+		least := math.Inf(1)
+		for n := -250.0; n <= 250; n += 25 {
+			for e := -250.0; e <= 250; e += 25 {
+				var sum float64
+				for k, q := range riders {
+					off := Distance(moved(q, n, e), ends[k]) - 1.5*d
+					sum += off * off
+				}
+				if sum < least {
+					north, east, least = n, e, sum
+				}
+			}
+		}
+		end, middle := p[len(p)-1], hidden[len(hidden)-1].c
+		byShift = append(byShift, Distance(end, moved(middle, -north, -east)))
+		byMiddle = append(byMiddle, Distance(end, middle))
+	}
+	// Half of the places in a square 300 m wide lie 120 m and more from its middle.
+	if s, m := median(byShift), median(byMiddle); s < 100 || m < 100 {
+		t.Fatalf("half of the ends are found to %.0f m by the shift, to %.0f m by the middle", s, m)
+	}
+}
+
+func median(v []float64) float64 {
+	v = slices.Sorted(slices.Values(v))
+	return v[len(v)/2]
 }
 
 func TestVisibleTrackNoHiddenMiddleHasNoBreaks(t *testing.T) {
 	for _, tc := range []struct{ start, end float64 }{{0, 0}, {500, 500}, {500, 0}, {0, 500}} {
 		for _, finished := range []bool{false, true} {
-			vis := Visible(straight(3000), tc.start, tc.end, Shift{}, finished)
+			vis := Visible(straight(3000), tc.start, tc.end, finished)
 			if len(vis) == 0 {
 				t.Fatalf("%v finished=%v: nothing drawn", tc, finished)
 			}
@@ -319,29 +476,29 @@ func TestVisibleTrackNoHiddenMiddleHasNoBreaks(t *testing.T) {
 }
 
 func TestVisibleTrackTrailsByEndDistance(t *testing.T) {
-	p := straight(2000)
-	vis := Visible(p, 500, 500, Shift{}, false)
+	p := straight(2100)
+	vis := Visible(p, 500, 500, false)
 	if len(vis) == 0 {
 		t.Fatal("nothing drawn")
 	}
-	// With the rider in the middle of the circle the line stops 750 m short of the rider, and begins past 750 m.
-	if got := Distance(p[0], vis[len(vis)-1]); got > 1250.01 || got < 1239.99 {
-		t.Fatalf("last drawn point at %.2f m, want 1240 to 1250", got)
+	// With the rider in the middle of a square the line stops 750 m short of the rider, and begins past 750 m.
+	if got := Distance(p[0], vis[len(vis)-1]); got > 1350.01 || got < 1339.99 {
+		t.Fatalf("last drawn point at %.2f m, want 1340 to 1350", got)
 	}
 	if got := Distance(p[0], vis[0]); got <= 750 || got > 760.01 {
 		t.Fatalf("first drawn point at %.2f m, want past 750 and by 760", got)
 	}
-	// Off the middle it stops between 500 m, with the circle ahead of the rider, and 1000 m, with it behind.
-	for north, want := range map[float64]float64{0.5: 1500, -0.5: 1000} {
-		vis = Visible(p, 500, 500, Shift{North: north}, false)
-		if got := Distance(p[0], vis[len(vis)-1]); got > want+0.01 || got < want-10.01 {
-			t.Fatalf("circle %v off: last drawn point at %.2f m, want %.0f to %.0f", north, got, want-10, want)
+	// It stops there wherever in that square the rider is: 630 m short of one who came in, 920 m of one about to leave.
+	for _, at := range []float64{1980, 2050, 2200, 2270} {
+		vis = Visible(straight(at), 500, 500, false)
+		if got := Distance(p[0], vis[len(vis)-1]); got > 1350.01 || got < 1339.99 {
+			t.Fatalf("the rider at %.0f m: last drawn point at %.2f m, want 1340 to 1350", at, got)
 		}
 	}
 	// A ride that doubles back: the way back's 750 m and, live too, the way out within 750 m of the rider are hidden
 	// (0 to 750 m, 76 points each).
 	back := outAndBack(1500) // 3000 m of path, ending at the start
-	vis = Visible(back, 0, 500, Shift{}, false)
+	vis = Visible(back, 0, 500, false)
 	if want := len(back) - 2*76; len(vis) != want {
 		t.Fatalf("%d points drawn, want %d", len(vis), want)
 	}
@@ -360,7 +517,7 @@ func TestVisibleTrackFinishedHidesEnd(t *testing.T) {
 	last := p[len(p)-1]
 	// The way out passes within 500 m of the last fix beyond the last 500 m of path: hidden live and finished.
 	for _, finished := range []bool{false, true} {
-		vis := Visible(p, 500, 500, Shift{}, finished)
+		vis := Visible(p, 500, 500, finished)
 		if len(vis) == 0 {
 			t.Fatalf("finished=%v: nothing drawn", finished)
 		}
@@ -375,17 +532,17 @@ func TestVisibleTrackFinishedHidesEnd(t *testing.T) {
 }
 
 func TestVisibleTrackShortRideIsEmpty(t *testing.T) {
-	if vis := Visible(straight(990), 500, 500, Shift{}, false); vis != nil {
+	if vis := Visible(straight(990), 500, 500, false); vis != nil {
 		t.Fatalf("990 m ride with 500+500 hidden: %d points drawn, want none", len(vis))
 	}
-	if vis := Visible(straight(990), 500, 500, Shift{}, true); vis != nil {
+	if vis := Visible(straight(990), 500, 500, true); vis != nil {
 		t.Fatalf("finished 990 m ride: %d points drawn, want none", len(vis))
 	}
 	// A loop that never leaves the start distance draws nothing.
-	if vis := Visible(outAndBack(400), 500, 200, Shift{}, false); vis != nil {
+	if vis := Visible(outAndBack(400), 500, 200, false); vis != nil {
 		t.Fatalf("800 m loop within the start distance: %d points drawn", len(vis))
 	}
-	if Visible(nil, 0, 0, Shift{}, false) != nil {
+	if Visible(nil, 0, 0, false) != nil {
 		t.Fatal("no points: want nil")
 	}
 }
@@ -393,7 +550,7 @@ func TestVisibleTrackShortRideIsEmpty(t *testing.T) {
 func TestVisibleTrackZeroDistancesShowAll(t *testing.T) {
 	p := outAndBack(1000)
 	for _, finished := range []bool{false, true} {
-		vis := Visible(p, 0, 0, Shift{}, finished)
+		vis := Visible(p, 0, 0, finished)
 		if len(vis) != len(p) {
 			t.Fatalf("finished=%v: %d of %d points drawn", finished, len(vis), len(p))
 		}
@@ -505,7 +662,7 @@ func TestVisibleTrackStationaryJitterAtEnd(t *testing.T) {
 	}
 	newest := p[len(p)-1]
 	for _, finished := range []bool{false, true} {
-		vis := Visible(p, 500, 500, Shift{}, finished)
+		vis := Visible(p, 500, 500, finished)
 		if len(vis) == 0 {
 			t.Fatalf("finished=%v: nothing drawn of a 3 km ride", finished)
 		}
@@ -515,7 +672,7 @@ func TestVisibleTrackStationaryJitterAtEnd(t *testing.T) {
 			}
 		}
 		segmentsAvoid(t, vis, newest, 500)
-		shared := Share(p, 500, 500, Shift{}, finished, 20)
+		shared := Share(p, 500, 500, finished, 20)
 		for _, q := range shared {
 			if d := Distance(newest, q); d <= 500 {
 				t.Fatalf("finished=%v: thinned point %.1f m from the newest fix drawn", finished, d)

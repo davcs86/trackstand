@@ -651,9 +651,9 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 - **Seen:** Missed by the audit, found in a review. A ride that passes its start or its end twice has a gap in its line. The gap was a circle with the hidden place exactly in its middle.
 - **Why it matters:** Anybody with the link finds the front door in the middle of the gap, whatever distance the rider chose.
-- **Fix:** The circle is half as large again, and its middle lies up to half the distance away from the place, in a direction and at a distance of the ride’s own.
+- **Fix:** The world is divided into fixed squares. The circle is half as large again, and its middle is the middle of the square that the place lies in.
 - **Code:** api/internal/track/track.go
-- **Resolution:** Built as written (owner, 2026-12-25). Everything within the distance stays hidden. What somebody can still find out who records a whole live ride, or compares many rides, is in docs/design.md, section 9.
+- **Resolution:** Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. What somebody can still find out is in docs/design.md, section 9.
 - **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride, finished](screens/share-finished/README.md)
 
 ## Minor

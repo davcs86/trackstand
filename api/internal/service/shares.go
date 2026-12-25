@@ -172,7 +172,7 @@ func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.Shared
 	if key.Snapshot != (track.Point{}) {
 		points = append(points, key.Snapshot)
 	}
-	points = track.Share(points, key.StartHideM, key.EndHideM, track.ShiftOf(ride.RideID), key.Finished, maxTrackPoint)
+	points = track.Share(points, key.StartHideM, key.EndHideM, key.Finished, maxTrackPoint)
 	s.tracks.Put(ride.RideID, key, points)
 	return points, nil
 }

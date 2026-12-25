@@ -4215,7 +4215,7 @@
    "title": "The gap in a shared line points to the place that it hides",
    "evidence": "Missed by the audit, found in a review. A ride that passes its start or its end twice has a gap in its line. The gap was a circle with the hidden place exactly in its middle.",
    "why": "Anybody with the link finds the front door in the middle of the gap, whatever distance the rider chose.",
-   "fix": "The circle is half as large again, and its middle lies up to half the distance away from the place, in a direction and at a distance of the ride’s own.",
+   "fix": "The world is divided into fixed squares. The circle is half as large again, and its middle is the middle of the square that the place lies in.",
    "code": "api/internal/track/track.go",
    "where": {
     "share": "all",
@@ -4223,7 +4223,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as written (owner, 2026-12-25). Everything within the distance stays hidden. What somebody can still find out who records a whole live ride, or compares many rides, is in docs/design.md, section 9."
+   "resolution": "Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. What somebody can still find out is in docs/design.md, section 9."
   },
   {
    "id": "TS-120",
