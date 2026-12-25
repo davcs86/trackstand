@@ -288,8 +288,9 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
     the hole's middle must not be the place. So the world is divided into fixed squares, and the circle's middle is the
     middle of the square that the place lies in. For a distance r a square is as wide as the largest of 75 m × 2^k that
     is at most 0.6 r, 300 m at 500 m, and the circle has the radius 1.5 r. That hides everything within r of every place
-    in the square, and nothing farther than 2 r. The circle tells the square and not the place in it. It is the same on
-    every ride and every link, live, paused and finished; nothing is drawn by lot or stored.
+    in the square, and nothing farther than 2 r. The circle tells the square and not the place in it. It is nearly
+    always the same, on every ride and every link, live, paused and finished; a place near the line between two squares
+    can show both. Nothing is drawn by lot or stored.
     - Rows go by latitude and columns by longitude, as wide as in the middle of the row of the largest square (2400 m,
       for 5000 m), so the squares of all distances nest: a changed distance never cuts a square in two.
     - A ride's fixes are walked in order. The square of the fix before is kept until a fix lies more than 0.05 r outside
