@@ -291,8 +291,8 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
   - **A recorded live page tells much more than the line.** It takes a program that asks for the page all through the
     ride, and a road map: the current speed and the steps of the line's end are then fitted to the roads. Measured with
     this code at 500 m, in a synthetic town and in the attacker's favour, that finds where the ride starts, and where it
-    ends, to about 20 m after one recorded ride and about 10 m after three (medians). Without the current speed it would
-    be about 75 m and 35 m. The way out for a rider is a link with the figures only: it has no position in it.
+    ends, to between 10 and 20 m after one recorded ride, and to under 10 m after three (medians). The way out for a
+    rider is a link with the figures only: it has no position in it.
   - A ride shorter than the two distances together shows no track, and one a little longer may show none either. The page
     then says why (owner, 2026-12-25). While there may be a line later: "No part of the track can be shown yet: its start
     and its end are hidden." Once the ride is complete: "No part of the track can be shown: its start and its end are
