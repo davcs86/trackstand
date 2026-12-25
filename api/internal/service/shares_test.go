@@ -1336,6 +1336,65 @@ func TestFinishForgetsLivePosition(t *testing.T) {
 	}
 }
 
+// A link with location starts without the position an earlier one left: the phone may hold the ride since then, and the
+// end would be hidden round the last chunk. A link that follows the ride already keeps the position.
+func TestNewLinkForgetsThePositionOfADeadOne(t *testing.T) {
+	expire := func(e env, t *testing.T, _, shareID string) {
+		if _, err := e.db.Writer().Exec(`UPDATE shares SET expires_at = ? WHERE id = ?`, time.Now().Unix(), shareID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	revoke := func(e env, t *testing.T, token, shareID string) {
+		if _, err := e.revoke(token, newID(t), shareID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, c := range map[string]struct {
+		end  func(e env, t *testing.T, token, shareID string)
+		kept bool
+	}{
+		"revoked":    {end: revoke},
+		"expired":    {end: expire},
+		"still live": {end: func(env, *testing.T, string, string) {}, kept: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			_, token := e.signIn(t, "rider1", "rider")
+			r := newRide(t, time.Now().Add(-20*time.Minute))
+			ride := ridden(0, 300)
+			figures := e.mustMint(t, token, r, false)
+			first := e.mustMint(t, token, r, true)
+			e.upload(t, token, r.GetId(), 0, ride)
+			if err := e.publish(token, r.GetId(), fix(300)); err != nil {
+				t.Fatal(err)
+			}
+			c.end(e, t, token, first.GetShareId())
+
+			e.mustMint(t, token, r, false)
+			second := e.mustMint(t, token, r, true)
+			got := e.mustShared(t, second.GetToken())
+			if c.kept {
+				if len(got.GetTrack()) == 0 {
+					t.Fatalf("a second link beside a live one has no line: %v", got.GetNoTrackReason())
+				}
+				return
+			}
+			if len(got.GetTrack()) != 0 || got.GetNoTrackReason() != apiv1.NoTrackReason_NO_TRACK_REASON_NO_POSITION_YET {
+				t.Fatalf("before the phone sent where it is: %d points, %v", len(got.GetTrack()), got.GetNoTrackReason())
+			}
+			if hr := e.mustShared(t, figures.GetToken()).GetSnapshot().GetHr(); hr != 140 {
+				t.Fatalf("the other link lost its figures: heart rate %d", hr)
+			}
+			if err := e.publish(token, r.GetId(), fix(330)); err != nil {
+				t.Fatal(err)
+			}
+			if got := e.mustShared(t, second.GetToken()); len(got.GetTrack()) == 0 {
+				t.Fatalf("no line after the phone's first snapshot: %v", got.GetNoTrackReason())
+			}
+		})
+	}
+}
+
 func (e env) endLive(token, rideID string) error {
 	_, err := e.client.EndLive(context.Background(), as(token, &apiv1.EndLiveRequest{RideId: rideID}))
 	return err

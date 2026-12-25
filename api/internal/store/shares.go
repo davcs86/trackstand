@@ -38,7 +38,8 @@ type NewShare struct {
 }
 
 // MintShareTx creates the caller's ride as CreateRideTx does when absent, then stores s for it. A finished ride
-// (FinishRide or EndLive) is ErrRideFinished; a ride with MaxLiveShares live links is ErrTooManyShares.
+// (FinishRide or EndLive) is ErrRideFinished; a ride with MaxLiveShares live links is ErrTooManyShares. The first live
+// link with location forgets the position that an earlier one left.
 func MintShareTx(ctx context.Context, tx *sql.Tx, userID string, ride *trackstandv1.CreateRideRequest, s NewShare, now time.Time) error {
 	if err := CreateRideTx(ctx, tx, userID, ride); err != nil {
 		return err
@@ -52,13 +53,19 @@ func MintShareTx(ctx context.Context, tx *sql.Tx, userID string, ride *trackstan
 	if status == statusFinished || known.Valid {
 		return ErrRideFinished
 	}
-	var live int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM shares WHERE ride_id = ? AND revoked_at IS NULL AND expires_at > ?`,
-		rideID, now.Unix()).Scan(&live); err != nil {
+	var live, located int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*), COALESCE(sum(with_location), 0) FROM shares
+		WHERE ride_id = ? AND revoked_at IS NULL AND expires_at > ?`, rideID, now.Unix()).Scan(&live, &located); err != nil {
 		return fmt.Errorf("store: mint share: %w", err)
 	}
 	if live >= MaxLiveShares {
 		return ErrTooManyShares
+	}
+	if s.WithLocation && located == 0 {
+		// The phone may hold the ride since then: the end would be hidden round the last chunk, not round the rider.
+		if err := forgetLivePosition(ctx, tx, rideID); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO shares (id, ride_id, user_id, token_hash, with_location, created_at, expires_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?)`, s.ID, rideID, userID, s.TokenHash, s.WithLocation, now.Unix(), s.ExpiresAt.Unix()); err != nil {
