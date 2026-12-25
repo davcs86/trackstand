@@ -1,20 +1,18 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { Button, Card, Collapsible, EmptyState, Page, PageHeader, Table } from '@hom3lab/tenant-kit-ui';
+	import { Button, Card, Collapsible, EmptyState, Page, PageHeader, readerZone, Table, when } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../lib/app.js';
 	import { kindWord } from '../../../lib/ride/history.js';
 	import { formatDistance, formatDuration } from '../../../lib/ride/units.js';
 	import WaitingRides from '../../../lib/ride/WaitingRides.svelte';
-	import { deviceZone, whenDrawn } from '../../../lib/ride/when.js';
+	import { orUtc } from '../../../lib/ride/when.js';
 
 	let { data } = $props();
 
 	// The server does not know the rider's time zone: it draws UTC and says so, the page then the rider's own.
-	let zone = $state<string>();
-	onMount(() => (zone = deviceZone()));
+	const zone = readerZone();
 
 	function detail(ride: (typeof data.rides)[number]): string {
-		const parts = [whenDrawn(ride.startedAt, Date.now(), zone)];
+		const parts = [orUtc(when(ride.startedAt, Date.now(), zone.current ?? 'UTC'), zone.current)];
 		if (ride.recording || !ride.summary) parts.push('Not finished or not fully uploaded');
 		else {
 			if (ride.summary.hasDistance) parts.push(formatDistance(ride.summary.distanceM, data.units));

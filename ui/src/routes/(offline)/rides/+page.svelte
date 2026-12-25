@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { create, fromJson, toJson, type JsonValue } from '@bufbuild/protobuf';
 	import { timestampMs } from '@bufbuild/protobuf/wkt';
-	import { Alert, AlertDialog, Button, Card, EmptyState, FormActions, Page, PageHeader, Spinner } from '@hom3lab/tenant-kit-ui';
+	import { Alert, AlertDialog, Button, Card, EmptyState, FormActions, Page, PageHeader, Spinner, when } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../lib/app.js';
 	import { Units } from '../../../lib/gen/trackstand/v1/profile_pb.js';
 	import {
@@ -18,7 +18,7 @@
 	import { rideSession } from '../../../lib/ride/session.js';
 	import { deleteRide } from '../../../lib/ride/shares.js';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
-	import { deviceZone, when } from '../../../lib/ride/when.js';
+	import { deviceZone } from '../../../lib/ride/when.js';
 
 	// What this phone holds (design § 6): rides not uploaded yet, with "Send again" and "Delete from this phone" once
 	// the server refused or keeps failing one or nothing would send it, and the last 20 finished summaries, refreshed

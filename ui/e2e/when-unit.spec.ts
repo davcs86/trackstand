@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { periodLabel, periodsOf } from '../src/lib/ride/history';
-import { clockTime, deviceZone, updatedAgo, when, whenDrawn } from '../src/lib/ride/when';
+import { deviceZone, orUtc, updatedAgo } from '../src/lib/ride/when';
+import { clock, when } from './kit-dates';
 
 // How the app writes an instant and an age, without a browser page.
 
 test('an instant is written as near as it lies: today, yesterday, this year, before', () => {
 	const now = new Date(2026, 11, 24, 0, 30).getTime();
 	const at = (...of: [number, number, number, number, number]) => when(new Date(...of).getTime(), now, deviceZone());
-	expect(clockTime(new Date(2026, 11, 2, 8, 5).getTime())).toBe('08:05');
+	expect(clock(new Date(2026, 11, 2, 8, 5).getTime(), deviceZone())).toBe('08:05');
 	expect(at(2026, 11, 24, 0, 5)).toBe('00:05');
 	expect(at(2026, 11, 23, 23, 50)).toBe('Yesterday 23:50');
 	expect(at(2026, 11, 23, 0, 0)).toBe('Yesterday 00:00');
@@ -40,7 +41,7 @@ test('the day and the clock are those of the zone it is asked for', () => {
 });
 
 test('without the device’s zone a time says that it is UTC, and a day without a time does not', () => {
-	const at = (iso: string, zone?: string) => whenDrawn(Date.parse(iso), Date.parse('2026-12-24T12:00:00Z'), zone);
+	const at = (iso: string, zone?: string) => orUtc(when(Date.parse(iso), Date.parse('2026-12-24T12:00:00Z'), zone ?? 'UTC'), zone);
 	expect(at('2026-12-24T07:05:00Z')).toBe('07:05 UTC');
 	expect(at('2026-12-23T07:05:00Z')).toBe('Yesterday 07:05 UTC');
 	expect(at('2026-12-02T07:05:00Z')).toBe('2 Dec, 07:05 UTC');

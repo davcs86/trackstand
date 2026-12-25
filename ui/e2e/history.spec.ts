@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { periodLabel, periodsOf } from '../src/lib/ride/history';
-import { deviceZone, when, whenDrawn } from '../src/lib/ride/when';
+import { deviceZone, orUtc } from '../src/lib/ride/when';
 import { origin, ownAddress, signIn } from './env';
+import { when } from './kit-dates';
 import { fakeSensors, finishedRides, holdAnswer, makeRider, newRider, onDevice, openForm, seedRide, seconds, signOut, status, workerActive, type SeedSample, finishRide } from './ride';
 import { viewport, WIDTHS } from './views';
 
@@ -149,7 +150,7 @@ test('a ride has the rider\'s own time zone, and UTC only without JavaScript; th
 	await signIn(plain, rider);
 	await plain.goto('/history');
 	// The server's clock is the real one.
-	const started = whenDrawn(Date.parse('2026-11-30T09:00:00Z'), Date.now(), undefined);
+	const started = orUtc(when(Date.parse('2026-11-30T09:00:00Z'), Date.now(), 'UTC'), undefined);
 	await expect(main(plain).getByRole('link', { name: new RegExp(`^November spin ${started} · `) })).toBeVisible();
 	await plain.goto(`/history/${oldId}`);
 	await expect(main(plain).getByText(`Static ride, ${started}`, { exact: true })).toBeVisible();

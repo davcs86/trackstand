@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
-	import { Alert, AlertDialog, Button, Card, FormActions, once, Page, PageHeader, saveFailure, stillAt, toast } from '@hom3lab/tenant-kit-ui';
+	import { Alert, AlertDialog, Button, Card, FormActions, once, Page, PageHeader, readerZone, saveFailure, stillAt, toast, when } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../../lib/app.js';
 	import Chart from '../../../../lib/components/Chart.svelte';
 	import TrackMap from '../../../../lib/components/TrackMap.svelte';
@@ -11,7 +10,7 @@
 	import RideFigures from '../../../../lib/ride/RideFigures.svelte';
 	import SaveProblem from '../../../../lib/ride/SaveProblem.svelte';
 	import type { Told } from '../../../../lib/ride/told.js';
-	import { deviceZone, whenDrawn } from '../../../../lib/ride/when.js';
+	import { orUtc } from '../../../../lib/ride/when.js';
 
 	let { data, form } = $props();
 
@@ -21,9 +20,8 @@
 	let asking = $state(false);
 	let failure = $state.raw<Told>();
 	// The server does not know the rider's time zone: it draws UTC and says so, the page then the rider's own.
-	let zone = $state<string>();
-	onMount(() => (zone = deviceZone()));
-	const started = $derived(`${kindWord(data.kind)}, ${whenDrawn(data.startedAt, Date.now(), zone)}`);
+	const zone = readerZone();
+	const started = $derived(`${kindWord(data.kind)}, ${orUtc(when(data.startedAt, Date.now(), zone.current ?? 'UTC'), zone.current)}`);
 	const name = $derived(data.name || started);
 
 	const submitDelete = once(() => {

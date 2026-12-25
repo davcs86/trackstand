@@ -4,6 +4,7 @@
 		AlertDialog,
 		Button,
 		Card,
+		clock,
 		EmptyState,
 		FormActions,
 		Page,
@@ -14,6 +15,7 @@
 		SyncStatus,
 		toast,
 		Toggle,
+		when,
 		type ButtonSize
 	} from '@hom3lab/tenant-kit-ui';
 	import { tick } from 'svelte';
@@ -40,7 +42,7 @@
 	import ShareSheet from '../../../lib/ride/ShareSheet.svelte';
 	import { formatDistance, formatDuration, type Units as UnitName } from '../../../lib/ride/units.js';
 	import WheelQuestion from '../../../lib/ride/WheelQuestion.svelte';
-	import { clockTime, deviceZone, when } from '../../../lib/ride/when.js';
+	import { deviceZone } from '../../../lib/ride/when.js';
 
 	// The ride screen (design § 3). Everything it shows comes from this phone: the profile kept by profile-sync.ts and
 	// the recorder's store. On a phone an open ride has the whole window, and Pause and Finish never leave it.
@@ -96,6 +98,7 @@
 	const open = $derived($rec === 'recording' || $rec === 'paused');
 	const units: UnitName = $derived(profile?.units === Units.IMPERIAL ? 'imperial' : 'metric');
 	const hasWorker = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
+	const time = (ms: number) => clock(ms, deviceZone());
 	const expiresAt = $derived(o?.identity.sessionExpiresAt ? Date.parse(o.identity.sessionExpiresAt) : undefined);
 	const sessionShort = $derived(expiresAt !== undefined && expiresAt - wallClock < SESSION_WARN_MS);
 	// Without a sensor a static ride records nothing but its time.
@@ -391,13 +394,13 @@
 				<p>{MOVING_ON}</p>
 				<Button disabled={busy} onclick={resume}>Resume</Button>
 			{:else}
-				<p>Paused since {clockTime($paused.since)}. Nothing is recorded.</p>
+				<p>Paused since {time($paused.since)}. Nothing is recorded.</p>
 			{/if}
 		</Alert.Root>
 	{/if}
-	{#if $missed && $missed.from < $missed.to && clockTime($missed.from) !== clockTime($missed.to)}
+	{#if $missed && $missed.from < $missed.to && time($missed.from) !== time($missed.to)}
 		<p class="text-(length:--font-size-secondary)">
-			Not recorded from {clockTime($missed.from)} to {clockTime($missed.to)}. The time counts, the distance does not.
+			Not recorded from {time($missed.from)} to {time($missed.to)}. The time counts, the distance does not.
 		</p>
 	{/if}
 {/snippet}
@@ -519,7 +522,7 @@
 			<Page.Main>
 				{#if $rec === 'store_lost'}
 					<Alert.Root variant="destructive">
-						<Alert.Title>Recording stopped{$lost ? ` at ${clockTime($lost.at)}` : ''}.</Alert.Title>
+						<Alert.Title>Recording stopped{$lost ? ` at ${time($lost.at)}` : ''}.</Alert.Title>
 						<Alert.Description>
 							What was recorded is kept on this phone.
 							{#if $lost?.full}Free some space, then reload to go on with this ride.{/if}

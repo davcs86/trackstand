@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { Alert, Button, Card, FormActions, RadioGroup, Sheet } from '@hom3lab/tenant-kit-ui';
+	import { Alert, Button, Card, clock, FormActions, RadioGroup, Sheet } from '@hom3lab/tenant-kit-ui';
 	import { tick, untrack } from 'svelte';
 	import type { Offline } from '../offline/client.js';
 	import { RideKind } from '../gen/trackstand/v1/rides_pb.js';
 	import type { RideRow } from './chunks.js';
 	import type { RideSession } from './session.js';
 	import { learnShares, liveLinks, MAX_LIVE_LINKS, mintShare, revokeShare, type MintFailure, type ShareRow } from './shares.js';
-	import { clockTime } from './when.js';
+	import { deviceZone } from './when.js';
 
 	// Sharing a ride in progress (design § 9). The token lives only in this component's state, until Done or another
 	// ride, so a closed sheet does not lose the link; it is never stored, logged or put in an attribute.
@@ -69,8 +69,8 @@
 	const what = (row: ShareRow) => (row.withLocation ? 'With location' : 'Figures only');
 	const words = (row: ShareRow) =>
 		row.madeAt === undefined
-			? `${what(row)}, ends ${clockTime(row.expiresAt)}`
-			: `Made ${clockTime(row.madeAt)}, ${what(row).toLowerCase()}`;
+			? `${what(row)}, ends ${clock(row.expiresAt, deviceZone())}`
+			: `Made ${clock(row.madeAt, deviceZone())}, ${what(row).toLowerCase()}`;
 
 	function sentenceFor(refusal: MintFailure): string {
 		if (refusal === 'finished') return 'A link can’t be made for this ride: it has finished.';
