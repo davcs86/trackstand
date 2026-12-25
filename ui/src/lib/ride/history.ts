@@ -41,7 +41,7 @@ export function summaryFigures(s: Omit<RideSummary, '$typeName' | '$unknown' | '
 		s.hasCadence && { label: 'Cadence', value: `${s.avgCadence} rpm`, more: `${s.maxCadence} max` },
 		s.hasPower && { label: 'Power', value: `${s.avgPower} W`, more: `${s.maxPower} max` },
 		s.hasPower && { label: 'Energy', value: `${Math.round(s.energyKj)} kJ` },
-		s.hasAscent && { label: 'Ascent', value: formatAscent(s.ascentM, units) }
+		s.hasAscent && { label: 'Approx. ascent', value: formatAscent(s.ascentM, units) }
 	];
 	return all.filter((f) => f !== false);
 }

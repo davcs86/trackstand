@@ -140,7 +140,7 @@ A `Sensor` interface per kind with one Web Bluetooth implementation and one scri
   wheel source records time, cadence, heart rate and power, and shows no speed or distance.
 - Distance from wheel revolutions × the profile's circumference; from GPS by great-circle steps between fixes of
   30 m accuracy or better, ignoring jumps a bike cannot make. GPS speed is taken from the fix when supplied (Chrome)
-  and computed from positions when not (Bluefy). Ascent from GPS altitude, smoothed, labelled approximate.
+  and computed from positions when not (Bluefy). Ascent from GPS altitude, smoothed, labelled "Approx. ascent".
 
 ## 5. Audio cues
 

@@ -71,7 +71,7 @@ test('a new rider sees the default dashboard of each ride kind', async ({ page }
 	await page.getByRole('link', { name: 'Route rides' }).click();
 	await expect(kinds.getByRole('link', { name: 'Route rides' })).toHaveAttribute('aria-current', 'page');
 	expect(await look('Route rides')).toEqual({ height: 44, filled: true, bordered: true });
-	await expect.poll(() => editorTiles(page, 1)).toEqual(['Speed', 'Distance', 'Ride time', 'Heart rate', 'Ascent', 'Track']);
+	await expect.poll(() => editorTiles(page, 1)).toEqual(['Speed', 'Distance', 'Ride time', 'Heart rate', 'Approx. ascent', 'Track']);
 });
 
 test('text at 200 %: every button of the editor has its words, inside its card and the window', async ({ page }) => {

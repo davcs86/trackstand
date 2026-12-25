@@ -4489,8 +4489,8 @@
     "ride-detail": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: comes in a later update."
+   "status": "fixed",
+   "resolution": "Built: \"Approx. ascent\" among the figures of a ride, on a tile of the dashboard and in its editor."
   },
   {
    "id": "TS-135",

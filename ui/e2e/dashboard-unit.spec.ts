@@ -24,7 +24,8 @@ import {
 	removeTile,
 	resizeTile
 } from '../src/lib/ride/dashboard/layout';
-import { power3s, tileShown, tileUnit, TRACK_TILE_POINTS, trackPoints, type TileContext } from '../src/lib/ride/dashboard/tiles';
+import { power3s, tileName, tileShown, tileUnit, TRACK_TILE_POINTS, trackPoints, type TileContext } from '../src/lib/ride/dashboard/tiles';
+import { summaryFigures } from '../src/lib/ride/history';
 import {
 	keptProfile,
 	profileApplied,
@@ -414,4 +415,10 @@ test.describe('profile sync', () => {
 		expect(await replaceStaleProfile(store)).toBeUndefined();
 		expect(await store.entries()).toHaveLength(1);
 	});
+});
+
+test('the ascent says that it is approximate, on a tile and in the summary of a ride', () => {
+	expect(tileName(TileKind.ASCENT)).toBe('Approx. ascent');
+	const summary = create(RideSummarySchema, { ascentM: 240, hasAscent: true });
+	expect(summaryFigures(summary, 'metric').at(-1)).toEqual({ label: 'Approx. ascent', value: '240 m' });
 });

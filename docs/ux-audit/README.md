@@ -38,7 +38,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 41 | 0 | 0 | 0 | 42 |
 | minor | 2 | 69 | 0 | 0 | 0 | 71 |
-| polish | 1 | 14 | 0 | 0 | 0 | 15 |
+| polish | 0 | 15 | 0 | 0 | 0 | 15 |
 
 ## Consolidated: one cause, several screens
 
@@ -1692,13 +1692,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-134
 
-**The ascent does not say that it is approximate** · content · this repository · **open**
+**The ascent does not say that it is approximate** · content · this repository · **fixed**
 
 - **Seen:** Found when docs/design.md was compared with the code. The ascent comes from the altitude of the GPS, smoothed. The design labels it “approximate”; History and the dashboard show the bare figure.
 - **Why it matters:** The rider takes it to be as exact as the distance.
 - **Fix:** The label says that the figure is approximate.
 - **Code:** ui/src/lib/ride/history.ts; ui/src/lib/ride/dashboard/tiles.ts
-- **Resolution:** Open: comes in a later update.
+- **Resolution:** Built: "Approx. ascent" among the figures of a ride, on a tile of the dashboard and in its editor.
 - **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md)
 
 ## Screens

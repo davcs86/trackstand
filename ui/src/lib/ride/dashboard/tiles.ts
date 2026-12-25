@@ -29,7 +29,7 @@ export const TILE_KINDS: { kind: TileKind; name: string }[] = [
 	{ kind: TileKind.CADENCE, name: 'Cadence' },
 	{ kind: TileKind.POWER, name: 'Power' },
 	{ kind: TileKind.POWER_3S, name: '3 s power' },
-	{ kind: TileKind.ASCENT, name: 'Ascent' },
+	{ kind: TileKind.ASCENT, name: 'Approx. ascent' },
 	{ kind: TileKind.TRACK, name: 'Track' },
 	{ kind: TileKind.SENSORS, name: 'Sensors' }
 ];

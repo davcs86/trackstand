@@ -24,7 +24,7 @@
 | minor | [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere | open |
 | polish | [TS-39](../../README.md#ts-39) Figures stand out of line when one of them wraps | fixed |
 | polish | [TS-125](../../README.md#ts-125) Without JavaScript a date without a clock has UTC after it | fixed |
-| polish | [TS-134](../../README.md#ts-134) The ascent does not say that it is approximate | open |
+| polish | [TS-134](../../README.md#ts-134) The ascent does not say that it is approximate | fixed |
 
 ## Screenshots
 
