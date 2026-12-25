@@ -145,7 +145,11 @@ test('a track tile shows north and the scale where they fit, and is never cut of
 				await page.setViewportSize({ width, height: 844 });
 				const marks = await expectMarks(track, `${size} at ${width} px, text at ${percent} %`);
 				if (size === 'Small' && width < 768) expect.soft(marks, `${size} at ${width} px`).toEqual([]);
-				if (size !== 'Small') expect.soft(marks, `${size} at ${width} px, text at ${percent} %`).toHaveLength(2);
+				// The picture's own limit (TrackLine.svelte): 6rem, and never less than 180 px.
+				const room = await track.evaluate(
+					(el) => el.getBoundingClientRect().width >= Math.max(6 * parseFloat(getComputedStyle(document.documentElement).fontSize), 180)
+				);
+				expect.soft(marks, `${size} at ${width} px, text at ${percent} %`).toHaveLength(room ? 2 : 0);
 			}
 		}
 		await textSize(page, 100);
