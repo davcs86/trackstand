@@ -4,7 +4,7 @@ import { OfflineError, type Store } from '@hom3lab/tenant-kit-ui/offline';
 import { isStranded, openRide, parseRide, type RideRow } from './chunks';
 import type { RideLock } from './lock';
 
-const ANSWER_MS = 3_000;
+export const ANSWER_MS = 3_000;
 
 /**
  * left: Resume and Finish it now can end it; elsewhere: another tab records it; unreadable: nothing can; unsent: it is

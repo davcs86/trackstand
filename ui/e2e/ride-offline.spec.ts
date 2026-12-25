@@ -268,6 +268,10 @@ test('a refused FinishRide shows "Not uploaded", and "Send again" uploads the ri
 	});
 	await context.setOffline(false);
 	await expect(status(page, '1 not accepted')).toBeVisible({ timeout: 15_000 });
+	await status(page, '1 not accepted').click();
+	await expect(page.getByRole('dialog', { name: 'Sync' })).toContainText(
+		'This couldn’t be saved to your account: A part of this ride has not arrived. It’s kept here until you discard it.'
+	);
 
 	await page.goto('/rides');
 	await expect(page.getByText(/^Not uploaded ·/)).toBeVisible();

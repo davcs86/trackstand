@@ -169,6 +169,21 @@ export async function isStranded(store: Store, row: RideRow): Promise<boolean> {
 	return (await store.list('samples', { range: sampleRange(row.id), limit: 1 })).length > 0;
 }
 
+/**
+ * How many rides are stranded. Asked after every write, and a recorder writes each second: it reads only the rides
+ * that have samples, which an uploaded one has not.
+ */
+export async function countStranded(store: Store): Promise<number> {
+	let n = 0;
+	for (let range: IDBKeyRange | undefined; ; ) {
+		const [first] = await store.list<SampleRow>('samples', { range, limit: 1 });
+		if (!first) return n;
+		const row = await store.read<RideRow>('rides', first.rideId);
+		if (row && (await isStranded(store, row))) n++;
+		range = IDBKeyRange.lowerBound([first.rideId, Infinity]);
+	}
+}
+
 /** Keeps the `keep` newest uploaded rides' summaries; a ride not uploaded is never pruned. */
 export async function pruneFinished(store: Store, keep = 20): Promise<void> {
 	const uploaded: RideRow[] = [];

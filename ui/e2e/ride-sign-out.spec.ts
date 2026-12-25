@@ -178,7 +178,12 @@ test('a finished ride that nothing would send: On this phone sends it again, and
 	await dropEntries(page);
 	await context.setOffline(false);
 	await page.goto('/account');
-	await expect(status(page, 'Synced')).toBeVisible();
+	await expect(status(page, '1 not sent')).toBeVisible();
+	await status(page, '1 not sent').click();
+	const sync = page.getByRole('dialog', { name: 'Sync' });
+	await expect(sync.getByText('A ride on this phone was not uploaded. Send it again or delete it.', { exact: true })).toBeVisible();
+	await sync.getByRole('link', { name: 'Go to the ride', exact: true }).click();
+	await expect(heading(page, 'On this phone')).toBeVisible();
 	await signOutButton(page).click();
 	await expect(ask(page).getByRole('heading', { name: 'Send your ride first' })).toBeVisible();
 	await expect(ask(page).getByText('A ride on this phone was not uploaded. Send it again or delete it, then sign out.')).toBeVisible();
@@ -188,6 +193,7 @@ test('a finished ride that nothing would send: On this phone sends it again, and
 	await expect(button(page, 'Delete from this phone')).toBeVisible();
 	await button(page, 'Send again').click();
 	await expect(page.getByText('Every ride on this phone is uploaded.')).toBeVisible({ timeout: 15_000 });
+	await expect(status(page, 'Synced')).toBeVisible();
 	const recent = (await (await page.request.get('/api/rides/recent')).json()) as { rides: { id: string }[] };
 	expect(recent.rides.map((r) => r.id)).toEqual((await onDevice(page)).rides.map((r) => r.id));
 	await signOutButton(page).click();
