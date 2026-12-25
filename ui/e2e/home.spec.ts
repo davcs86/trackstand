@@ -42,7 +42,7 @@ test('a person who only administers starts on Users, one without a role on Accou
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await signIn(page, person);
 	await expect(page).toHaveURL('/admin/users');
-	await expect.poll(() => entries(page)).toEqual(['Account', 'Users', 'Roles']);
+	await expect.poll(() => entries(page)).toEqual(['Users', 'Account', 'Roles']);
 	await page.context().clearCookies();
 	await signIn(page, member);
 	await expect(page).toHaveURL('/account');

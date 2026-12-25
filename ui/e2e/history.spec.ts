@@ -369,7 +369,7 @@ test('a Delete that fails keeps the page and says why beside the button; after a
 
 	await context.setOffline(true);
 	await press();
-	await expect(ask.getByRole('alert')).toContainText("No connection, so this wasn't saved. Try again when you're back online.");
+	await expect(ask.getByRole('alert')).toContainText('No connection, so this wasn’t saved. Try again when you’re back online.');
 	await context.setOffline(false);
 	await page.route(action, (route) => route.fulfill({ status: 503, body: 'down' }));
 	await press();
@@ -384,7 +384,7 @@ test('a Delete that fails keeps the page and says why beside the button; after a
 	await press();
 	await ask.getByRole('button', { name: 'Cancel' }).click();
 	await expect(ask).toHaveCount(0);
-	await expect(page.getByText("Couldn't save. Something went wrong on our side and this wasn't saved. Try again in a moment.")).toBeVisible();
+	await expect(page.getByText('Couldn’t save. Something went wrong on our side and this wasn’t saved. Try again in a moment.')).toBeVisible();
 	await expect(heading(page, 'Delete twice')).toBeVisible();
 	await page.unroute(action);
 
@@ -416,7 +416,7 @@ test('a Delete after the session has ended deletes nothing, and says so', async 
 	const ask = page.getByRole('alertdialog', { name: 'Delete this ride?' });
 	await signOut(page.request);
 	await ask.getByRole('button', { name: 'Delete' }).click();
-	await expect(ask.getByRole('alert')).toContainText("You've been signed out, so this wasn't saved.");
+	await expect(ask.getByRole('alert')).toContainText('You’ve been signed out, so this wasn’t saved.');
 	await expect(ask.getByRole('link', { name: 'Sign in' })).toHaveAttribute('target', '_blank');
 	await expect(page.getByText(/^Ride deleted/)).toHaveCount(0);
 	await signIn(page, rider);
@@ -456,7 +456,7 @@ test('a rename or a delete answered once its page is left moves nobody, and a to
 	await link('Ride').click();
 	await expect(heading(page, 'Ride')).toBeVisible();
 	answer();
-	await expect(page.getByText("Couldn't save. What you entered was not accepted. Open the form and try again.")).toBeVisible();
+	await expect(page.getByText('Couldn’t save. What you entered was not accepted. Open the form and try again.')).toBeVisible();
 	await expect(page).toHaveURL('/ride');
 
 	await openForm(page, `/history/${seeded}`);

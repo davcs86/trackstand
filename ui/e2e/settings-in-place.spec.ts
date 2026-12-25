@@ -193,12 +193,12 @@ for (const [section, field, name] of [
 
 		await context.setOffline(true);
 		await saveIn(page, section);
-		await expect(alert).toHaveText("Couldn't save. No connection, so this wasn't saved. Try again when you're back online.");
+		await expect(alert).toHaveText('Couldn’t save. No connection, so this wasn’t saved. Try again when you’re back online.');
 		await context.setOffline(false);
 
 		await page.route(post, (route) => route.fulfill({ status: 503, body: '' }));
 		await saveIn(page, section);
-		await expect(alert).toHaveText("Couldn't save. Something went wrong on our side and this wasn't saved. Try again in a moment.");
+		await expect(alert).toHaveText('Couldn’t save. Something went wrong on our side and this wasn’t saved. Try again in a moment.');
 		await page.unroute(post);
 
 		// The save is made, and its answer is lost: the next Save starts from the version that is stored now.
@@ -224,7 +224,7 @@ test('a save after the session has ended keeps the page and offers to sign in', 
 	await signOut(page.request);
 	await saveIn(page, 'wheel');
 	const alert = card(page, 'wheel').getByRole('alert');
-	await expect(alert).toContainText("Couldn't save. You've been signed out, so this wasn't saved. Sign in, then save again.");
+	await expect(alert).toContainText('Couldn’t save. You’ve been signed out, so this wasn’t saved. Sign in, then save again.');
 	await expect(alert.getByRole('link', { name: 'Sign in' })).toHaveAttribute('target', '_blank');
 	await expect(page.getByLabel('Wheel size (mm)')).toHaveValue('2310');
 	expect(await same(page)).toBe(true);
@@ -298,7 +298,7 @@ test('an answer that comes once the rider is back at the ride leaves the ride th
 	await link('Ride').click();
 	await recordingHere();
 	answer();
-	await expect(toast(page, "Couldn't save. You've been signed out, so this wasn't saved. Sign in, then save again.")).toBeVisible();
+	await expect(toast(page, 'Couldn’t save. You’ve been signed out, so this wasn’t saved. Sign in, then save again.')).toBeVisible();
 	await recordingHere();
 	expect(errors).toEqual([]);
 });

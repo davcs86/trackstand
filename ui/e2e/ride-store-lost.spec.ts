@@ -218,7 +218,7 @@ test('on a phone the alert that its storage failed stands on the ride, with Relo
 	await page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true }).getByRole('link', { name: 'Ride', exact: true }).click();
 	// The ride has the whole window again, over the shell's own alert; it takes no tap at first, and one would fall through.
 	await page.getByRole('button', { name: 'Menu', exact: true }).click({ trial: true });
-	const why = page.getByText("This device's storage is not available to this app.", { exact: true }).filter({ visible: true });
+	const why = page.getByText('This device’s storage is not available to this app.', { exact: true }).filter({ visible: true });
 	const reload = page.getByRole('button', { name: 'Reload', exact: true });
 	const onTop = (l: typeof why) =>
 		l.evaluateAll((all) =>
