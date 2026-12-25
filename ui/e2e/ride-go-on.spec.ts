@@ -196,6 +196,8 @@ test('a ride whose first tap after a page load is Finish does not say that it wa
 	await button(page, 'Finish').click();
 	expect(await said(page)).toEqual([]);
 	await ask.getByRole('button', { name: 'Keep riding', exact: true }).click();
+	// Until it is gone there are two buttons "Finish".
+	await expect(ask).toHaveCount(0);
 	await expect.poll(() => said(page)).toEqual(['Ride resumed']);
 	await finishRide(page);
 });
