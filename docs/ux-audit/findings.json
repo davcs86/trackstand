@@ -4224,6 +4224,24 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written (owner, 2026-12-25). Everything within the distance stays hidden. What somebody can still find out who records a whole live ride, or compares many rides, is in docs/design.md, section 9."
+  },
+  {
+   "id": "TS-120",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "A clock that was set back takes a ride up without asking, with a negative ride time",
+   "evidence": "Missed by the audit, found in a review. When the clock of the phone goes back by a few minutes, a page load goes on with the ride although its last second is still to come. The ride time was then up to five minutes less than nothing.",
+   "why": "The rider reads a time that cannot be, and nobody asked whether the ride goes on.",
+   "fix": "A ride goes on by itself only if its last second lies between five minutes ago and now. The ride time never falls below that of the last second recorded.",
+   "code": "ui/src/lib/ride/go-on.ts; ui/src/lib/ride/recorder.ts",
+   "where": {
+    "ride-recovered": "all",
+    "ride-went-on": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. The ride screen asks, as it does for an older ride."
   }
  ]
 }

@@ -140,6 +140,8 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	let busy: 'starting' | 'resuming' | 'finishing' | undefined;
 
 	const current = () => get(state);
+	/** The ride's time so far: a clock that was set back neither shortens it nor makes it negative. */
+	const elapsed = (now: number) => Math.max(samples.at(-1)?.tMs ?? 0, now - ride!.startedAt);
 
 	function listen(): void {
 		// The circumference is the one the ride was started under (a recovered ride keeps its own).
@@ -210,7 +212,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			if (sealed) writeSealed(tx, sealed, r.id);
 			else tx.put('samples', row);
 		});
-		figures.set({ elapsedMs: now - r.startedAt, sample, summary: computeSummary(samples, settings), samples });
+		figures.set({ elapsedMs: elapsed(now), sample, summary: computeSummary(samples, settings), samples });
 	}
 
 	function setRide(next: RideRow): RideRow {
@@ -265,7 +267,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			const m: Measured = sources.measure(now);
 			const p = get(paused);
 			if (s === 'paused' && p) {
-				figures.update((f) => ({ ...f, elapsedMs: now - ride!.startedAt }));
+				figures.update((f) => ({ ...f, elapsedMs: elapsed(now) }));
 				if (!p.auto) return watchPause(p, m.speed, now);
 				if (m.speed === undefined || m.speed < MOVING_MS) return;
 				void resumeNow().catch(() => undefined);
@@ -432,7 +434,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			gapNext = true;
 			const { startedAt } = ride!;
 			missed.set({ from: startedAt + (samples.at(-1)?.tMs ?? 0), to: now });
-			figures.set({ elapsedMs: now - startedAt, sample: samples.at(-1), summary: computeSummary(samples, settings), samples });
+			figures.set({ elapsedMs: elapsed(now), sample: samples.at(-1), summary: computeSummary(samples, settings), samples });
 			state.set('recording');
 			if (ride!.state !== 'recording') void resumeNow().catch(() => undefined);
 			run(now);

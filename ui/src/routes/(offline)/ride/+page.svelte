@@ -395,7 +395,7 @@
 			{/if}
 		</Alert.Root>
 	{/if}
-	{#if $missed && clockTime($missed.from) !== clockTime($missed.to)}
+	{#if $missed && $missed.from < $missed.to && clockTime($missed.from) !== clockTime($missed.to)}
 		<p class="text-(length:--font-size-secondary)">
 			Not recorded from {clockTime($missed.from)} to {clockTime($missed.to)}. The time counts, the distance does not.
 		</p>

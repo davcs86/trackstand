@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { fakeSensors, finishRide, hearSpeech, leftLongAgo, makeRider, newRider, onDevice, said, seconds, status, workerActive, yesterdayAt } from './ride';
+import { fakeSensors, finishRide, hearSpeech, leftLongAgo, makeRider, moveRide, newRider, onDevice, said, seconds, status, workerActive, yesterdayAt } from './ride';
 
 // A page load ends the page that records a ride (design § 3 "Crash, reload, dead battery"): the ride goes on by itself
 // while its last second is under five minutes old, in one tab only, and says so. Otherwise the ride screen asks.
@@ -127,6 +127,28 @@ test('a last second of five minutes or more, or a pause by hand: the ride screen
 	expect((await samplesOf(page)).length).toBe(kept);
 	await button(page, 'Finish it now').click();
 	await expect(button(page, 'Start a new ride')).toBeVisible();
+});
+
+test('a last second ahead of the clock, which was set back: the ride screen asks, and the ride time is not negative', async ({ page, context }) => {
+	await page.clock.install({ time: yesterdayAt(10, 0, 30) });
+	await ride(page, context);
+	await seconds(page, 20);
+	await moveRide(page, 180_000);
+	await page.reload();
+	await expect(page.getByText(ASKS)).toBeVisible();
+	await expect(told(page)).toHaveCount(0);
+	await button(page, 'Resume').click();
+	await expect(heading(page, 'Recording')).toBeVisible();
+	await expect(page.getByText(/^Not recorded from/)).toHaveCount(0);
+	const live = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/live');
+	await button(page, 'Share this ride').click();
+	await button(page, 'Create link').click();
+	await button(page, 'Done').click();
+	await seconds(page, 6);
+	const { snapshot } = (await live).postDataJSON() as { snapshot: { ride_time_s: number; t_ms: number } };
+	expect(snapshot.ride_time_s).toBeGreaterThanOrEqual(20);
+	expect(snapshot.ride_time_s).toBe(Math.floor(snapshot.t_ms / 1000));
+	await finishRide(page);
 });
 
 test('a browser that cannot keep a second tab off the ride asks', async ({ page, context }) => {

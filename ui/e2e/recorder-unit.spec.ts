@@ -777,6 +777,27 @@ test('a ride taken up again shows what it has at once, before its first new seco
 	expect(after.samples).toHaveLength(30);
 });
 
+test('a clock that was set back neither shortens the ride time nor makes it negative', async () => {
+	const { store, clock, rec } = setup();
+	const id = await rec.start(RideKind.STATIC, '');
+	await clock.advance(30_000);
+	const loaded = setup({ store });
+	const time = () => get(loaded.rec.figures)!.elapsedMs;
+	loaded.clock.now = T0 - 150_000;
+	await loaded.rec.resumeFrom(id);
+	expect(time()).toBe(30_000);
+	await loaded.clock.advance(3000);
+	expect(time()).toBe(30_000);
+	await loaded.rec.pause();
+	await loaded.clock.advance(3000);
+	expect(time()).toBe(30_000);
+	// Past the last second kept, the time counts again.
+	await loaded.rec.resume();
+	await loaded.clock.advance(180_000);
+	expect(time()).toBe(36_000);
+	expect((await store.list<SampleRow>('samples')).every((s) => (s.sample as { tMs?: number }).tMs! >= 0)).toBe(true);
+});
+
 test('the phone keeps whether a pause is the recorder’s own: a tap makes it the rider’s, and Resume ends both', async () => {
 	const gps = new FakeGps(
 		gpsScript([
