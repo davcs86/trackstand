@@ -4260,6 +4260,24 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written (owner, 2026-12-25), live, paused and finished. Without a line there is no distance. A link with the figures only still has the whole distance."
+  },
+  {
+   "id": "TS-122",
+   "severity": "minor",
+   "category": "accessibility",
+   "owner": "tenant",
+   "title": "Edit dashboard: with text at 200 % the labels run over the next tile",
+   "evidence": "At 320, 360 and 390 px “Distance, km” and “Cadence, rpm” run into the tile beside them. At 320 px the ride time is 9.9 px high, and the zone 5.4 px.",
+   "why": "A rider who needs large text cannot read what a tile is, or its figure.",
+   "fix": "The label wraps inside its tile and the row grows with it. No figure is smaller than 12 px. The number of columns stays.",
+   "code": "ui/src/lib/ride/dashboard/Tiles.svelte",
+   "where": {
+    "dashboard-edit": "all",
+    "dashboard-edit-route": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. A word that is wider than its tile breaks, as on the ride screen."
   }
  ]
 }

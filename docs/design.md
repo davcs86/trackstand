@@ -214,7 +214,8 @@ fields since the screen read them, the save is refused in the same words.
 
 Digits are as large as their tile lets them be on one line (owner, 2026-12-24), up to 48 px in a 1×1 tile, 64 px in a
 2×1 and 96 px in a 2×2, with 15 px labels, and high-contrast inside the kit's palette and tokens; the design system's
-rules apply, and the ride screens fall under its `(offline)` exception (kit § 7).
+rules apply, and the ride screens fall under its `(offline)` exception (kit § 7). In the editor a label wraps inside its
+tile, which grows with it, and no figure is smaller than 12 px, also with text at 200 %.
 
 ## 9. Sharing a ride in progress
 
