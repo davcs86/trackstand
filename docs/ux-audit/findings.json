@@ -4098,6 +4098,23 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. The zoom buttons are 44 px at every text size, and the map is never lower than the buttons and three lines of attribution. At 100 % all of it looks as before."
+  },
+  {
+   "id": "TS-113",
+   "severity": "polish",
+   "category": "accessibility",
+   "owner": "tenant",
+   "title": "The tyre in the wheel size sheet is cut with 200 % text",
+   "evidence": "Missed by the audit. With 200 % text \"700×25C, 2105 mm\" is up to 131 px longer than its field, which keeps it on one line and cuts it.",
+   "why": "The millimetres, which the rider is asked to check, are not to be read there.",
+   "fix": "The words of the chosen tyre wrap, and the field grows when it needs more lines.",
+   "code": "ui/src/lib/ride/WheelQuestion.svelte",
+   "where": {
+    "ride-wheel-change": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written, and tried in Chromium. At 100 % the field looks as before."
   }
  ]
 }

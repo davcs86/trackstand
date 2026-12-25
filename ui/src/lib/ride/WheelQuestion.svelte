@@ -81,7 +81,7 @@
 		<form class="grid gap-4" novalidate onsubmit={submit}>
 			<Field label="Tyre">
 				{#snippet children(control)}
-					<NativeSelect {...control} bind:value={() => (tyre(typed) ? typed : ''), (v) => (typed = v ?? '')}>
+					<NativeSelect {...control} class="h-auto min-h-(--control-height) whitespace-normal" bind:value={() => (tyre(typed) ? typed : ''), (v) => (typed = v ?? '')}>
 						{#each TYRES as [name, mm] (name)}
 							<option value={String(mm)}>{name}, {mm} mm</option>
 						{/each}

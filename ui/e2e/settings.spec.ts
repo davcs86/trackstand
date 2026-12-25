@@ -142,6 +142,29 @@ test('text at 200 %: Account is no wider than the phone', async ({ page }) => {
 	}
 });
 
+test('text at 200 %: the tyre of the wheel size has all its words', async ({ page }) => {
+	await signIn(page, newcomer);
+	await page.goto('/ride');
+	await page.getByRole('radio', { name: /^Static/ }).check();
+	await page.getByRole('button', { name: 'Change', exact: true }).click();
+	const tyre = page.getByRole('dialog', { name: 'Wheel size' }).getByLabel('Tyre');
+	await expect(tyre).toHaveCSS('height', '48px');
+	for (const width of [320, 360, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		expect.soft(await bigTextMisfits(page, '[role=dialog]'), `${width} px`).toEqual([]);
+		// A select hides its lines from the page: its label may wrap, and each word has room on a line.
+		await expect.soft(tyre).toHaveCSS('white-space', 'normal');
+		const short = await tyre.evaluate((el: HTMLSelectElement) => {
+			const { fontWeight, fontSize, fontFamily, paddingLeft, paddingRight } = getComputedStyle(el);
+			const pen = document.createElement('canvas').getContext('2d')!;
+			pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+			const room = el.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+			return el.selectedOptions[0].text.split(' ').filter((word) => pen.measureText(word).width > room);
+		});
+		expect.soft(short, `${width} px`).toEqual([]);
+	}
+});
+
 test('saving the wheel size in Settings lets a static ride start', async ({ page }) => {
 	await signIn(page, newcomer);
 	const start = page.getByRole('button', { name: 'Start', exact: true });

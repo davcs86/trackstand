@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 108 of the 112 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 109 of the 113 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -38,7 +38,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 32 | 0 | 0 | 0 | 33 |
 | minor | 0 | 60 | 0 | 1 | 0 | 61 |
-| polish | 1 | 8 | 0 | 1 | 0 | 10 |
+| polish | 1 | 9 | 0 | 1 | 0 | 11 |
 
 ## Consolidated: one cause, several screens
 
@@ -1434,6 +1434,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Resolution:** Built: "A change of the two distances also counts for links you already sent. A change of the hours counts only for new links." Both were checked in the API.
 - **Screens:** [Account](screens/account/README.md)
 
+### TS-113
+
+**The tyre in the wheel size sheet is cut with 200 % text** · accessibility · this repository · **fixed**
+
+- **Seen:** Missed by the audit. With 200 % text "700×25C, 2105 mm" is up to 131 px longer than its field, which keeps it on one line and cuts it.
+- **Why it matters:** The millimetres, which the rider is asked to check, are not to be read there.
+- **Fix:** The words of the chosen tyre wrap, and the field grows when it needs more lines.
+- **Code:** ui/src/lib/ride/WheelQuestion.svelte
+- **Resolution:** Built as written, and tried in Chromium. At 100 % the field looks as before.
+- **Screens:** [Ride: another wheel size](screens/ride-wheel-change/README.md)
+
 ## Screens
 
 | Screen | Route | Screenshots | critical | major | minor | polish |
@@ -1462,7 +1473,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, before the start, sensors connected](screens/ride-ready-sensors/README.md) | `/ride` | 8 | 0 | 0 | 1 | 0 |
 | [Ride, a new rider (no wheel size)](screens/ride-ready-new/README.md) | `/ride` | 8 | 0 | 1 | 2 | 0 |
 | [Ride: the wheel size, asked for once](screens/ride-wheel/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
-| [Ride: another wheel size](screens/ride-wheel-change/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
+| [Ride: another wheel size](screens/ride-wheel-change/README.md) | `/ride` | 4 | 0 | 0 | 0 | 1 |
 | [Ride: a route ride begun with no confirmed wheel size](screens/ride-gps-only-on/README.md) | `/ride` | 4 | 0 | 0 | 0 | 0 |
 | [Ride, no JavaScript](screens/ride-nojs/README.md) | `/ride` | 7 | 0 | 0 | 1 | 0 |
 | [Ride, recording on a trainer: first screen](screens/ride-static/README.md) | `/ride` | 9 | 0 | 5 | 2 | 0 |
