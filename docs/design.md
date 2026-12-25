@@ -317,12 +317,14 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
     page with no live figure at all, drawn anew once a minute, would tell clearly less. The sheet says it instead, in a
     paragraph of its own under the choice "Figures and the track on a map": "Someone who records this page during the
     whole ride can work out where you start and end. For a ride from or to home, choose Figures only."
-  - A ride shorter than the two distances together shows no track, and one a little longer may show none either. The page
-    then says why (owner, 2026-12-25). While there may be a line later: "No part of the track can be shown yet: its start
-    and its end are hidden." Once the ride is complete: "No part of the track can be shown: its start and its end are
-    hidden.", or, if it has no accurate fix, "This ride has no track." The answer tells which of the three it is and no
-    more. Only `FinishRide` makes a ride complete: before it, a live ride may still get its first fix, and the phone may
-    hold the end of a finished one, so both have the first sentence.
+  - A ride shorter than the two distances together shows no track, and one a little longer may show none either. The
+    page then says why (owner, 2026-12-25). While there may be a line later: "No part of the track can be shown yet: its
+    start and its end are hidden.", or, while the server has nothing to draw from (no part of the ride uploaded, no
+    accurate fix, or none sent that is the rider's newest), "No position yet. The track appears once the phone has one."
+    Once the ride is complete: "No part of the track can be shown: its start and its end are hidden.", or, if it has no
+    accurate fix, "This ride has no track." The answer tells which of the four it is and no more. Only `FinishRide`
+    makes a ride complete: before it, a live ride may still get its first fix, and the phone may hold the end of a
+    finished one, so both have one of the first two sentences.
   The sheet that mints the link says what a viewer will see. The page sends `noindex` and § 7's `Referrer-Policy`.
 - **Privacy settings** (in the rider's profile, under Settings; owner, 2026-12-24: before, they were under Account,
   where a card still leads to them): the start distance and the end distance, each 0 to 5000 m (default 500; 0 turns

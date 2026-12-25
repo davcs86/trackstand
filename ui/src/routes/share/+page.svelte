@@ -158,6 +158,8 @@
 			<h2 id="track" class="text-(length:--font-size-section) font-(--heading-weight)">Track</h2>
 			{#if view.track.length > 0}
 				<TrackMap points={view.track} tileUrl={view.tileUrl} of={view.finished ? 'finished' : 'rider'} />
+			{:else if view.noTrack === 'no position yet'}
+				<p>No position yet. The track appears once the phone has one.</p>
 			{:else if view.noTrack === 'no fix'}
 				<p>This ride has no track.</p>
 			{:else if view.noTrack === 'hidden'}

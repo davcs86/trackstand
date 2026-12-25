@@ -7,8 +7,9 @@ import { TrackstandService } from '../gen/trackstand/v1/trackstand_pb.js';
 import { server } from './api.js';
 import { mapTileUrl } from './map.js';
 
-/** Why there is no track to show, for good; unset while there may be one later. */
-const NO_TRACK: Partial<Record<NoTrackReason, 'hidden' | 'no fix'>> = {
+/** Why there is no track to show; unset while its hidden start and end may be all there is so far. */
+const NO_TRACK: Partial<Record<NoTrackReason, 'no position yet' | 'hidden' | 'no fix'>> = {
+	[NoTrackReason.NO_POSITION_YET]: 'no position yet',
 	[NoTrackReason.HIDDEN]: 'hidden',
 	[NoTrackReason.NO_FIX]: 'no fix'
 };

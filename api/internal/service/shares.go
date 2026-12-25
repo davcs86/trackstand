@@ -148,12 +148,14 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 	}
 	if len(res.Track) == 0 {
 		switch {
-		case !ride.Complete:
-			res.NoTrackReason = apiv1.NoTrackReason_NO_TRACK_REASON_NOT_YET
-		case shared.NoFix:
+		case shared.NoFix && ride.Complete:
 			res.NoTrackReason = apiv1.NoTrackReason_NO_TRACK_REASON_NO_FIX
-		default:
+		case shared.NoFix:
+			res.NoTrackReason = apiv1.NoTrackReason_NO_TRACK_REASON_NO_POSITION_YET
+		case ride.Complete:
 			res.NoTrackReason = apiv1.NoTrackReason_NO_TRACK_REASON_HIDDEN
+		default:
+			res.NoTrackReason = apiv1.NoTrackReason_NO_TRACK_REASON_NOT_YET
 		}
 	}
 	if res.Snapshot != nil {
@@ -179,7 +181,7 @@ func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.Shared
 	if !ride.Complete {
 		p, ok := track.FromSnapshot(ride.Snapshot)
 		if !ok {
-			return track.Shared{}, nil
+			return track.Shared{NoFix: true}, nil
 		}
 		// Not older by its time: a phone's ride time never falls, but stands while a clock that was set back catches up.
 		if p.T >= lastT {

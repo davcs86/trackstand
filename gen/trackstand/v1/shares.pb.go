@@ -78,12 +78,15 @@ type NoTrackReason int32
 
 const (
 	NoTrackReason_NO_TRACK_REASON_UNSPECIFIED NoTrackReason = 0
-	// There may be one later: the ride goes on, or its end is still on the phone.
+	// There may be one later: the ride goes on, or its end is still on the phone. All that is known lies within the hidden
+	// start and end.
 	NoTrackReason_NO_TRACK_REASON_NOT_YET NoTrackReason = 1
 	// The ride is complete, and all of it lies within the hidden start and end.
 	NoTrackReason_NO_TRACK_REASON_HIDDEN NoTrackReason = 2
 	// The ride is complete, and no accurate position was recorded.
 	NoTrackReason_NO_TRACK_REASON_NO_FIX NoTrackReason = 3
+	// There may be one later: the server has no accurate position yet, or not the rider's.
+	NoTrackReason_NO_TRACK_REASON_NO_POSITION_YET NoTrackReason = 4
 )
 
 // Enum value maps for NoTrackReason.
@@ -93,12 +96,14 @@ var (
 		1: "NO_TRACK_REASON_NOT_YET",
 		2: "NO_TRACK_REASON_HIDDEN",
 		3: "NO_TRACK_REASON_NO_FIX",
+		4: "NO_TRACK_REASON_NO_POSITION_YET",
 	}
 	NoTrackReason_value = map[string]int32{
-		"NO_TRACK_REASON_UNSPECIFIED": 0,
-		"NO_TRACK_REASON_NOT_YET":     1,
-		"NO_TRACK_REASON_HIDDEN":      2,
-		"NO_TRACK_REASON_NO_FIX":      3,
+		"NO_TRACK_REASON_UNSPECIFIED":     0,
+		"NO_TRACK_REASON_NOT_YET":         1,
+		"NO_TRACK_REASON_HIDDEN":          2,
+		"NO_TRACK_REASON_NO_FIX":          3,
+		"NO_TRACK_REASON_NO_POSITION_YET": 4,
 	}
 )
 
@@ -1041,12 +1046,13 @@ const file_trackstand_v1_shares_proto_rawDesc = "" +
 	"\rSnapshotState\x12\x1e\n" +
 	"\x1aSNAPSHOT_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18SNAPSHOT_STATE_RECORDING\x10\x01\x12\x19\n" +
-	"\x15SNAPSHOT_STATE_PAUSED\x10\x02*\x85\x01\n" +
+	"\x15SNAPSHOT_STATE_PAUSED\x10\x02*\xaa\x01\n" +
 	"\rNoTrackReason\x12\x1f\n" +
 	"\x1bNO_TRACK_REASON_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17NO_TRACK_REASON_NOT_YET\x10\x01\x12\x1a\n" +
 	"\x16NO_TRACK_REASON_HIDDEN\x10\x02\x12\x1a\n" +
-	"\x16NO_TRACK_REASON_NO_FIX\x10\x03B>Z<github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1b\x06proto3"
+	"\x16NO_TRACK_REASON_NO_FIX\x10\x03\x12#\n" +
+	"\x1fNO_TRACK_REASON_NO_POSITION_YET\x10\x04B>Z<github.com/davcs86/trackstand/gen/trackstand/v1;trackstandv1b\x06proto3"
 
 var (
 	file_trackstand_v1_shares_proto_rawDescOnce sync.Once

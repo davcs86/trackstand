@@ -1486,7 +1486,7 @@ func TestStandingClockKeepsTheRiderHidden(t *testing.T) {
 }
 
 // TestNoTrackSaysWhy: without a line to show, a link with location learns whether there may be one later, whether the ride
-// is hidden whole, or whether it has no position. Only a complete ride is sure to get none.
+// is hidden whole, or whether it has no position, so far or for good. Only a complete ride is sure to get none.
 func TestNoTrackSaysWhy(t *testing.T) {
 	bare := func(n int, accuracy *float32) []*apiv1.Sample {
 		var out []*apiv1.Sample
@@ -1501,13 +1501,14 @@ func TestNoTrackSaysWhy(t *testing.T) {
 	}
 	const notYet, hidden, noFix, none = apiv1.NoTrackReason_NO_TRACK_REASON_NOT_YET, apiv1.NoTrackReason_NO_TRACK_REASON_HIDDEN,
 		apiv1.NoTrackReason_NO_TRACK_REASON_NO_FIX, apiv1.NoTrackReason_NO_TRACK_REASON_UNSPECIFIED
+	const noPosition = apiv1.NoTrackReason_NO_TRACK_REASON_NO_POSITION_YET
 	for name, c := range map[string]struct {
 		ride           []*apiv1.Sample
 		live, complete apiv1.NoTrackReason
 	}{
 		"shorter than the two distances": {ridden(0, 60), notYet, hidden},
-		"no fix at all":                  {bare(300, nil), notYet, noFix},
-		"no accurate fix":                {bare(300, proto.Float32(80)), notYet, noFix},
+		"no fix at all":                  {bare(300, nil), noPosition, noFix},
+		"no accurate fix":                {bare(300, proto.Float32(80)), noPosition, noFix},
 		"long enough for a line":         {ridden(0, 300), none, none},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -1525,9 +1526,9 @@ func TestNoTrackSaysWhy(t *testing.T) {
 					t.Fatalf("%s: the link with the figures only says %v", when, got)
 				}
 			}
-			look("before the first chunk", notYet)
+			look("before the first chunk", noPosition)
 			chunks := e.upload(t, token, r.GetId(), 0, c.ride)
-			look("before the first snapshot", notYet)
+			look("before the first snapshot", noPosition)
 			e.publishAt(t, token, r.GetId(), c.ride[len(c.ride)-1])
 			look("live", c.live)
 			if err := e.endLive(token, r.GetId()); err != nil {

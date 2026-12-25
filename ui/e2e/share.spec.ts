@@ -332,14 +332,15 @@ test('without a line to show, a page with location says why, and only for good o
 	test.setTimeout(90_000);
 	await signIn(page, rider);
 	const YET = 'No part of the track can be shown yet: its start and its end are hidden.';
+	const NO_POSITION = 'No position yet. The track appears once the phone has one.';
 	const HIDDEN = 'No part of the track can be shown: its start and its end are hidden.';
 	const NONE = 'This ride has no track.';
 	const viewer = await viewerContext(browser);
 	const noScript = await viewerContext(browser, { javaScriptEnabled: false });
-	for (const { name, ride, complete } of [
-		{ name: 'shorter than the two distances', ride: { seconds: 10 }, complete: HIDDEN },
-		{ name: 'no position sent yet', ride: { fix: 'chunk' as const }, complete: undefined },
-		{ name: 'no fix at all', ride: { fix: 'none' as const }, complete: NONE }
+	for (const { name, ride, live, complete } of [
+		{ name: 'shorter than the two distances', ride: { seconds: 10 }, live: YET, complete: HIDDEN },
+		{ name: 'no position sent yet', ride: { fix: 'chunk' as const }, live: NO_POSITION, complete: undefined },
+		{ name: 'no fix at all', ride: { fix: 'none' as const }, live: NO_POSITION, complete: NONE }
 	]) {
 		const { token, rideId } = await sharedRouteRide(page.request, true, ride);
 		const says = async (when: string, sentence: string | undefined) => {
@@ -355,9 +356,9 @@ test('without a line to show, a page with location says why, and only for good o
 				await watch.close();
 			}
 		};
-		await says('live', YET);
+		await says('live', live);
 		expect((await page.request.post('/api/live/end', { headers: { origin }, data: { ride_id: rideId } })).status()).toBe(204);
-		await says('finished, the last chunk not known to be there', YET);
+		await says('finished, the last chunk not known to be there', live);
 		await upload(page.request, [{ method: 'FinishRide', body: { ride_id: rideId, chunk_count: 1, ended_at: new Date().toISOString() } }]);
 		await says('complete', complete);
 	}
