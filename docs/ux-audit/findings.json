@@ -4132,6 +4132,26 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. With JavaScript the times are in the follower’s own zone, as before."
+  },
+  {
+   "id": "TS-115",
+   "severity": "polish",
+   "category": "state",
+   "owner": "tenant",
+   "title": "Two accessibility tests of the ride screens need two thirds of their time",
+   "evidence": "Missed by the audit; no person sees it. Each of the two tests of Ride and On this phone, light and dark, went through three widths in 20 to 22 of its 30 seconds. The test of the wheel question took 16 seconds.",
+   "why": "On a slower machine they fail although nothing is wrong.",
+   "fix": "One test for each width and theme, with the same screens, and one for each part of the wheel question.",
+   "code": "ui/e2e/ride-offline.spec.ts",
+   "where": {
+    "ride-ready": "all",
+    "ride-static": "all",
+    "ride-finished": "all",
+    "rides": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written. Each takes between 1 and 8 of its 30 seconds, and the time limit is unchanged."
   }
  ]
 }

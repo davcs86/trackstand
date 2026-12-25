@@ -14,12 +14,14 @@
 |---|---|---|
 | minor | [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished | fixed |
 | minor | [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording | fixed |
+| polish | [TS-115](../../README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time | fixed |
 
 ## Screenshots
 
 ### phone-390-light
 
 - **minor:** [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **polish:** [TS-115](../../README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time
 
 | Before | After |
 |---|---|
@@ -28,6 +30,7 @@
 ### phone-390-dark
 
 - **minor:** [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **polish:** [TS-115](../../README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time
 
 | Before | After |
 |---|---|
@@ -36,6 +39,7 @@
 ### phone-360-light
 
 - **minor:** [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **polish:** [TS-115](../../README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time
 
 | Before | After |
 |---|---|
@@ -44,12 +48,14 @@
 ### landscape-844-light
 
 - **minor:** [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **polish:** [TS-115](../../README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time
 
 <img src="before/landscape-844-light.webp" width="720" alt="Ride, just finished, landscape-844-light">
 
 ### tablet-768-light
 
 - **minor:** [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **polish:** [TS-115](../../README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time
 
 | Before | After |
 |---|---|
@@ -58,6 +64,7 @@
 ### desktop-1280-light
 
 - **minor:** [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **polish:** [TS-115](../../README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time
 
 | Before | After |
 |---|---|
@@ -66,6 +73,7 @@
 ### desktop-1280-dark
 
 - **minor:** [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **polish:** [TS-115](../../README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time
 
 | Before | After |
 |---|---|
@@ -74,5 +82,6 @@
 ### desktop-1920-light
 
 - **minor:** [TS-16](../../README.md#ts-16) The ride disappears from the screen the moment it is finished; [TS-36](../../README.md#ts-36) It says "Recording as riley" when nothing is recording
+- **polish:** [TS-115](../../README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time
 
 <img src="before/desktop-1920-light.webp" width="720" alt="Ride, just finished, desktop-1920-light">
