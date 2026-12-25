@@ -3,6 +3,7 @@ import { toHttpError } from '@hom3lab/tenant-kit-server';
 import { error, redirect } from '@sveltejs/kit';
 import { Units } from '../../../../lib/gen/trackstand/v1/profile_pb.js';
 import { RideStatus } from '../../../../lib/gen/trackstand/v1/rides_pb.js';
+import { zoneTimes } from '../../../../lib/ride/history.js';
 import { rideId, rides } from '../../../../lib/server/json.js';
 import { mapTileUrl } from '../../../../lib/server/map.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -52,9 +53,13 @@ export const load: PageServerLoad = async (event) => {
 						hasAscent: s.hasAscent
 					}
 				: undefined,
+		zones:
+			ride.status === RideStatus.FINISHED && s?.hasHr
+				? zoneTimes(got.settings?.zoneFloors ?? [], s.zoneS)
+				: [],
 		chart: got.chart.map((p) => ({ t: p.tS, speed: p.speed, hr: p.hr, cadence: p.cadence, power: p.power })),
 		tileUrl: mapTileUrl(),
-		track: got.track.map((p) => ({ lat: p.lat, lon: p.lon, breakBefore: p.breakBefore }))
+		track: got.track.map((p) => ({ lat: p.lat, lon: p.lon, unrecordedBefore: p.unrecordedBefore }))
 	};
 };
 

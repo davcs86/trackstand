@@ -14,7 +14,7 @@
 |---|---|---|
 | minor | [TS-18](../../README.md#ts-18) The same ride has three date formats and two names | fixed |
 | minor | [TS-22](../../README.md#ts-22) Renaming a ride is a form that is always open, in the middle of the page | fixed |
-| minor | [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere | open |
+| minor | [TS-135](../../README.md#ts-135) The time in each heart-rate zone is worked out and shown nowhere | fixed |
 
 ## Screenshots
 

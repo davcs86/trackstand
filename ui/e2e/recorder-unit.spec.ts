@@ -777,7 +777,7 @@ test('a ride taken up again shows what it has at once, before its first new seco
 	expect(after.samples).toHaveLength(30);
 });
 
-test('a clock that was set back neither shortens the ride time nor makes it negative', async () => {
+test('while the clock is behind, a ride taken up again goes on from its last second', async () => {
 	const { store, clock, rec } = setup();
 	const id = await rec.start(RideKind.STATIC, '');
 	await clock.advance(30_000);
@@ -787,18 +787,24 @@ test('a clock that was set back neither shortens the ride time nor makes it nega
 	await loaded.rec.resumeFrom(id);
 	expect(time()).toBe(30_000);
 	await loaded.clock.advance(3000);
-	expect(time()).toBe(30_000);
+	expect(time()).toBe(33_000);
 	await loaded.rec.pause();
 	await loaded.clock.advance(3000);
-	expect(time()).toBe(30_000);
-	// Past the last second kept, the time counts again.
+	expect(time()).toBe(36_000);
 	await loaded.rec.resume();
 	await loaded.clock.advance(180_000);
-	expect(time()).toBe(36_000);
+	expect(time()).toBe(216_000);
 	// The server takes a position whose time is lower than a chunk's for the older one.
 	const times = (await store.list<SampleRow>('samples')).map((s) => (s.sample as { tMs: number }).tMs);
 	expect(times).toEqual(times.toSorted((a, b) => a - b));
-	expect(times[0]).toBeGreaterThanOrEqual(0);
+	expect(new Set(times).size).toBe(times.length);
+	expect(times.at(-1)).toBe(216_000);
+	await loaded.rec.finish();
+	expect((await store.read<RideRow>('rides', id))!.endedAt).toBe(T0 + 216_000);
+	// The next ride has the clock's own time again.
+	await loaded.rec.start(RideKind.STATIC, '');
+	await loaded.clock.advance(2000);
+	expect(time()).toBe(2000);
 });
 
 test('the phone keeps whether a pause is the recorder’s own: a tap makes it the rider’s, and Resume ends both', async () => {

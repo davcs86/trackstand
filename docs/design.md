@@ -79,8 +79,8 @@ The ride screen (`(offline)/ride`) is a state machine persisted on every change:
   never a row-by-row clean-up: on "On this phone" (`/rides`) it says "Not uploaded" with two actions, "Send again" and
   "Delete from this phone". "Send again" enqueues `CreateRide`, every sealed chunk and, for a finished ride,
   `FinishRide` afresh, and only then discards the ride's earlier entries: a page closed in between leaves a ride that is
-  queued twice, never one that nothing sends. The sync sheet says each refusal in the app's own sentence; for one the
-  validation rules give, it still shows the server's.
+  queued twice, never one that nothing sends. The sync sheet says each refusal in the app's own sentence, also one
+  that the validation rules give: "Something in it is not allowed" (owner, 2026-12-25).
 - **Settings.** A ride needs the rider's profile (wheel size, zones). The app fetches it at every online start;
   "Start" is refused on a browser that has never fetched it: "Connect once to load your settings." A wrong default
   would make a ride's distance wrong for good, so the rider confirms the wheel size once (owner, 2026-12-24). A static
@@ -98,10 +98,11 @@ The ride screen (`(offline)/ride`) is a state machine persisted on every change:
   again. Your ride goes on." (owner, 2026-12-24). That happens once for each page load, and only with the ride's lock,
   which one tab at a time can hold: a second tab, a tab that was open all along and a browser without Web Locks take no
   ride by themselves. An older ride, one that its rider had paused, and one whose last second is five minutes or more
-  ahead because the phone's clock was set back, are offered on the ride screen: "Resume" or "Finish it now". At most the
-  current second is lost. The cues (§ 5) begin with the first tap after the load that is not on Finish, because browsers
-  let no page sound before one. Each sensor needs one tap after the load, in every browser (Chrome has no `getDevices`,
-  and the app does not ask Bluefy's). The break is recorded as a gap.
+  ahead because the phone's clock was set back, are offered on the ride screen: "Resume" or "Finish it now". While the
+  clock is behind the ride's last second, the ride time goes on from that second. At most the current second is lost.
+  The cues (§ 5) begin with the first tap after the load that is not on Finish, because browsers let no page sound
+  before one. Each sensor needs one tap after the load, in every browser (Chrome has no `getDevices`, and the app does
+  not ask Bluefy's). The break is recorded as a gap.
 - **Screen.** The wake lock is held while a ride is open, paused too, and re-taken whenever the page becomes visible. If
   the page was hidden anyway, the time away is a gap: no interpolation. Distance across the gap is still right on a
   wheel sensor, whose counter is cumulative; on GPS-only rides it is the straight line between the fixes either side,
@@ -140,7 +141,8 @@ A `Sensor` interface per kind with one Web Bluetooth implementation and one scri
   wheel source records time, cadence, heart rate and power, and shows no speed or distance.
 - Distance from wheel revolutions × the profile's circumference; from GPS by great-circle steps between fixes of
   30 m accuracy or better, ignoring jumps a bike cannot make. GPS speed is taken from the fix when supplied (Chrome)
-  and computed from positions when not (Bluefy). Ascent from GPS altitude, smoothed, labelled approximate.
+  and computed from positions when not (Bluefy). Ascent from GPS altitude, smoothed, labelled "Approx. ascent"
+  (owner, 2026-12-25).
 
 ## 5. Audio cues
 
@@ -164,9 +166,12 @@ apps' music; that is the browser's.
 ## 6. History
 
 Server-rendered, under `(app)`: a list of the rider's rides, newest first, with totals per week and month (the newest 8
-weeks and 12 months that have a ride); a ride page with the summary, the track (§ 7) and charts of speed, heart rate,
-cadence and power over time, drawn on the server as SVG from downsampled chunks; rename and delete (delete removes the
-ride, its chunks and its shares, after the design system's confirmation pattern).
+weeks and 12 months that have a ride); a ride page with the summary, the time in each heart-rate zone, the track (§ 7) and
+charts of speed, heart rate, cadence and power over time, drawn on the server as SVG from downsampled chunks; rename and
+delete (delete removes the ride, its chunks and its shares, after the design system's confirmation pattern). The zones
+(owner, 2026-12-25) are those that the ride was recorded under, with their bounds: "Zone 2 114 to 132 bpm". The sentence
+over them says so, with a link to Settings: "From the zones in your settings when you rode. Seconds below zone 1 or
+without a heart rate are left out."
 
 Every page writes a moment the same way (owner, 2026-12-24): "09:37" today, "Yesterday 09:37", "22 Dec, 09:37" this
 year. One of an earlier year keeps its clock while its day lies at most 30 days back, "31 Dec 2026, 09:37", and is
@@ -191,6 +196,14 @@ phone (ride screen): fitted to the box, start and current or end marks, a scale 
 for them, north up. That line is the whole picture on the ride screen, offline, without JavaScript, and whenever tiles
 do not load.
 
+On a shared ride the circle stands where the visible line begins, and the sentence under the track calls it "the first
+point shown" (owner, 2026-12-25): neither says that the ride began there (§ 9). It is drawn from the points that the
+page receives for the line, and from nothing else.
+
+On the ride page in history a stretch that was not recorded is a dashed straight line between the fixes either side of
+it, drawn and on the map, and the sentence under the track ends with "Dashed line: not recorded." (owner, 2026-12-25).
+Fixes at most 30 m apart, a pause on the spot, are joined. The track tile of the dashboard leaves such a stretch out.
+
 On the ride page in history and on the share page, when the browser is online and runs JavaScript, the line is
 replaced by the same track on a map: OpenStreetMap's standard tiles through Leaflet (vendored from npm and pinned,
 never a CDN). The OpenStreetMap Foundation's tile usage policy, read 2026-12-16, sets the rules:
@@ -209,6 +222,11 @@ never a CDN). The OpenStreetMap Foundation's tile usage policy, read 2026-12-16,
 What a map costs in privacy: the viewer's browser asks the Foundation's servers for the tiles of the area shown, so
 they learn the viewer's address and roughly where the ride is. The map is fitted to the visible part of the track
 only (§ 9's hidden ends are outside it). The sheet that mints a link says this.
+
+No part of the line, nor one of its marks, lies under the map's zoom buttons (owner, 2026-12-25). The line is fitted
+with 16 px at every side. Only when a part of it would lie under the buttons is their strip left free as well: the map
+zooms in whole steps, so a line that no longer fits is drawn at half its size. On a shared ride the strip then stays
+free while the page is open, so that a line that grows does not jump between the two (call, 2026-12-25).
 
 Tests never call the real tile server (the policy blocks automated clients): tile requests are routed to a stub.
 
@@ -282,8 +300,8 @@ tile, which grows with it, and no figure is smaller than 12 px, also with text a
     newest position it was sent, and hides the end round it, until `FinishRide` says that every chunk is there. Before
     that, and without an accurate position (a new link, only rough fixes so far), nothing is drawn at all. A new link
     with location does not start from the position that an earlier one left, unless one is still live. A position
-    older than the last chunk counts for nothing. One with the same time may be older or newer, as a ride's time stands
-    still while a clock that was set back catches up: the end is hidden round both.
+    older than the last chunk counts for nothing. One with the same time may be older or newer, as the ride time of
+    an earlier version of the app stood still while a clock that was set back caught up: the end is hidden round both.
   - **The hidden circle** (owner, 2026-12-25). A ride that passes a hidden place again leaves a hole in its line, and
     the hole's middle must not be the place. So the world is divided into fixed squares, and the circle's middle is the
     middle of the square that the place lies in. For a distance r a square is as wide as the largest of 75 m × 2^k that

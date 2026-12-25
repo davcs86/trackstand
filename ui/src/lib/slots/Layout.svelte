@@ -73,8 +73,8 @@
 	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
 	const sheets = $derived(drawer && { match: (path: string) => drawer.match(path) ?? own.match(path) });
 
-	// SvelteKit would show the answer a sheet was opened with at its next opening too: it is dropped once the sheet is
-	// open. Nothing is loaded by it. The kit does this from 1.10.0 on.
+	// The kit drops the answer that a sheet was opened with since 1.10.0, but not while a load of the page is owed:
+	// this effect covers that. Nothing is loaded by it.
 	$effect(() => {
 		if ((page.state as { drawer?: unknown }).drawer) void invalidate(() => false, true);
 	});
@@ -141,12 +141,11 @@
 		if ('reason' in o) return postSignOut();
 		const found = await unfinishedRide(o.store, rideLock(o.identity.userId));
 		if (found) return ask(found === 'silent' ? { why: found } : found);
-		await kitSignOut();
+		kitSignOut();
 	}
 
-	/** Asks about what waits to be sent. The page has it only once SyncHost's own look at the store is over. */
-	async function kitSignOut() {
-		for (const end = Date.now() + ANSWER_MS; !sync && Date.now() < end; ) await new Promise((r) => setTimeout(r, 50));
+	/** Asks about what waits to be sent. There is none for a store that does not open. */
+	function kitSignOut() {
 		if (sync) sync.signOut();
 		else ask({ why: 'silent' });
 	}

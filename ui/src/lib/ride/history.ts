@@ -41,7 +41,18 @@ export function summaryFigures(s: Omit<RideSummary, '$typeName' | '$unknown' | '
 		s.hasCadence && { label: 'Cadence', value: `${s.avgCadence} rpm`, more: `${s.maxCadence} max` },
 		s.hasPower && { label: 'Power', value: `${s.avgPower} W`, more: `${s.maxPower} max` },
 		s.hasPower && { label: 'Energy', value: `${Math.round(s.energyKj)} kJ` },
-		s.hasAscent && { label: 'Ascent', value: formatAscent(s.ascentM, units) }
+		s.hasAscent && { label: 'Approx. ascent', value: formatAscent(s.ascentM, units) }
 	];
 	return all.filter((f) => f !== false);
 }
+
+/** One heart-rate zone of a ride: "95 to 113 bpm", the last one "171 bpm or more", and the seconds in it. */
+export type ZoneTime = { zone: number; bpm: string; seconds: number };
+
+/** The time in each zone, by the floors that the ride was recorded under. */
+export const zoneTimes = (floors: readonly number[], zoneS: readonly number[]): ZoneTime[] =>
+	floors.map((floor, i) => ({
+		zone: i + 1,
+		bpm: i + 1 < floors.length ? `${floor} to ${floors[i + 1] - 1} bpm` : `${floor} bpm or more`,
+		seconds: zoneS[i] ?? 0
+	}));

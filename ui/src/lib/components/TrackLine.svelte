@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { fitTrack, LEGENDS, type TrackInput, type TrackOf } from '../ride/track.js';
+	import { fitTrack, legendOf, type TrackInput, type TrackOf } from '../ride/track.js';
 
-	// A ride's track as an SVG line (design § 7), fitted to the box, north up: a filled circle at the start, a square
-	// at the end (shape, not colour, tells them apart), a scale bar. It is the whole picture whenever there is no map.
-	// of: a shared ride's visible stretch does not begin at the start, so it has only the square.
+	// A ride's track as an SVG line (design § 7), fitted to the box, north up: a filled circle where the line begins, a
+	// square where it ends (shape, not colour, tells them apart), a scale bar. It is the whole picture whenever there is
+	// no map.
+	// of: a shared ride's line may begin after the ride's start, so its circle is only the first point shown.
 	let {
 		points,
 		units = 'metric',
@@ -30,7 +31,8 @@
 			stroke-linecap="round"
 			class="stroke-primary"
 		/>
-		{#if of === 'ride'}<circle cx={fit.start[0]} cy={fit.start[1]} r="6" class="fill-primary stroke-card" stroke-width="2" />{/if}
+		{#if fit.gaps}<path d={fit.gaps} fill="none" stroke-width="2" stroke-dasharray="7 6" class="stroke-primary" />{/if}
+		<circle cx={fit.start[0]} cy={fit.start[1]} r="6" class="fill-primary stroke-card" stroke-width="2" />
 		<rect x={fit.end[0] - 6} y={fit.end[1] - 6} width="12" height="12" class="fill-card stroke-primary" stroke-width="3" />
 		{#if fit.scaleBar.px > 0}
 			<line x1="12" x2={12 + fit.scaleBar.px} y1={barY} y2={barY} class="stroke-foreground {MARKS}" stroke-width="2" />
@@ -42,4 +44,4 @@
 		{#if fit.scaleBar.px > 0}<span class="absolute bottom-[6%] left-[3.3333%]">{fit.scaleBar.label}</span>{/if}
 	</div>
 </div>
-<p class="mt-1 text-muted-foreground text-sm wrap-anywhere">{LEGENDS[of]}</p>
+<p class="mt-1 text-muted-foreground text-sm wrap-anywhere">{legendOf(of, points)}</p>

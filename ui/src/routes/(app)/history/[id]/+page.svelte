@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
-	import { Alert, AlertDialog, Button, Card, FormActions, once, Page, PageHeader, readerZone, saveFailure, stillAt, toast, when, zoneLine } from '@hom3lab/tenant-kit-ui';
+	import { Alert, AlertDialog, Button, Card, FormActions, once, Page, PageHeader, readerZone, saveFailure, stillAt, Table, toast, when, zoneLine } from '@hom3lab/tenant-kit-ui';
 	import { appName } from '../../../../lib/app.js';
 	import Chart from '../../../../lib/components/Chart.svelte';
 	import TrackMap from '../../../../lib/components/TrackMap.svelte';
@@ -9,6 +9,7 @@
 	import { kindWord } from '../../../../lib/ride/history.js';
 	import RideFigures from '../../../../lib/ride/RideFigures.svelte';
 	import SaveProblem from '../../../../lib/ride/SaveProblem.svelte';
+	import { formatDuration } from '../../../../lib/ride/units.js';
 	import type { Told } from '../../../../lib/ride/told.js';
 
 	let { data, form } = $props();
@@ -112,6 +113,39 @@
 				<Card.Header><Card.Title level={2}>Summary</Card.Title></Card.Header>
 				<Card.Content>
 					<RideFigures summary={data.summary} {units} />
+				</Card.Content>
+			</Card.Root>
+		{/if}
+
+		{#if data.zones.length > 0}
+			<Card.Root tier="summary">
+				<Card.Header>
+					<Card.Title level={2}>Time in heart-rate zones</Card.Title>
+					<Card.Description>
+						From the zones in your <a href="/settings" class="font-semibold underline">settings</a> when you rode. Seconds below zone 1 or
+						without a heart rate are left out.
+					</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					<Table.Root label="Time in heart-rate zones">
+						<Table.Header>
+							<Table.Row>
+								<Table.Head class="px-1.5 first:pl-0">Zone</Table.Head>
+								<Table.Head class="px-1.5 last:pr-0">Time</Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each data.zones as z (z.zone)}
+								<Table.Row>
+									<Table.Head scope="row" class="px-1.5 py-2.5 whitespace-normal first:pl-0">
+										<!-- One under the other where text at 200 % leaves no room beside the time. -->
+										<span class="flex flex-wrap gap-x-4 tabular-nums"><span>Zone {z.zone}</span> <span class="font-normal">{z.bpm}</span></span>
+									</Table.Head>
+									<Table.Cell class="px-1.5 tabular-nums last:pr-0">{formatDuration(z.seconds)}</Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
 				</Card.Content>
 			</Card.Root>
 		{/if}

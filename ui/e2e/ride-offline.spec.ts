@@ -298,6 +298,8 @@ test('"Delete from this phone" asks first, then removes the ride, its entries an
 	await refuseCreateRide(page);
 	await context.setOffline(false);
 	await expect(status(page, /not accepted$/)).toBeVisible({ timeout: 15_000 });
+	await status(page, /not accepted$/).click();
+	await expect(page.getByRole('dialog', { name: 'Sync' })).toContainText('This couldn’t be saved to your account: Something in it is not allowed.');
 	await page.goto('/rides');
 	await page.getByRole('button', { name: 'Delete from this phone' }).click();
 	const ask = page.getByRole('alertdialog', { name: 'Delete this ride from this phone?' });

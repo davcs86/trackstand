@@ -1,6 +1,6 @@
 // Helpers for the ride screens' end-to-end tests (ride-offline.spec.ts, ride-store-lost.spec.ts).
 import { randomBytes } from 'node:crypto';
-import { expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { FakeConfig } from '../src/lib/ride/sensors/e2e-fakes';
 import { origin, person, signIn } from './env';
 
@@ -127,12 +127,29 @@ export const newerWorkerWaits = (page: Page) =>
 /** The header's sync status, by the words it shows. */
 export const status = (page: Page, words: string | RegExp) => page.getByRole('link', { name: words });
 
+/** What of a map's line, its circle and its square lies under the zoom buttons. */
+export const underZoom = (map: Locator) =>
+	map.evaluate((el) => {
+		const zoom = el.querySelector('.leaflet-control-zoom')!.getBoundingClientRect();
+		const over = (r: { left: number; right: number; top: number; bottom: number }) =>
+			r.right > zoom.left && r.left < zoom.right && r.bottom > zoom.top && r.top < zoom.bottom;
+		const line = (path: SVGPathElement) =>
+			[...Array(500).keys()].some((i) => {
+				const { x, y } = path.getPointAtLength((i / 499) * path.getTotalLength()).matrixTransform(path.getScreenCTM()!);
+				return over({ left: x - 2, right: x + 2, top: y - 2, bottom: y + 2 });
+			});
+		return [
+			...([...el.querySelectorAll<SVGPathElement>('.track-line')].some(line) ? ['line'] : []),
+			...['.track-start', '.track-end'].filter((mark) => over(el.querySelector(mark)!.getBoundingClientRect()))
+		];
+	});
+
 /** With text at 200 %: how far the page or sheet scrolls sideways, and the words that run out of a control or over one. */
 export const bigTextMisfits = (page: Page, scope = 'main') =>
 	page.evaluate((scope) => {
 		document.documentElement.style.fontSize = '200%';
 		const main = document.querySelector(scope)!;
-		const shown = (el: Element) => el.checkVisibility() && el.getBoundingClientRect().width > 1;
+		const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1;
 		const controls = [...main.querySelectorAll('a, button, input:not([type=hidden]), select')].filter(shown);
 		const found: string[] = [];
 		const wide = document.documentElement.scrollWidth - innerWidth;

@@ -66,6 +66,47 @@ func Downsample[T any](p []T, limit int) []T {
 	return out
 }
 
+// OfRide returns the track of a rider's own ride: the samples' fixes that are not Rough, thinned to about limit. A
+// stretch that was not recorded is marked on the fix after it, and it is kept with the fix before it. Two fixes that
+// lie as close together as a drawn fix may be wrong have no stretch between them: a pause on the spot.
+func OfRide(samples []*trackstandv1.Sample, limit int) []*trackstandv1.TrackPoint {
+	var out []*trackstandv1.TrackPoint
+	gap := false
+	for _, s := range samples {
+		gap = gap || s.GetGap()
+		if s.Lat == nil || s.Lon == nil || (s.Accuracy != nil && s.GetAccuracy() > MaxAccuracyM) {
+			continue
+		}
+		p := &trackstandv1.TrackPoint{Lat: s.GetLat(), Lon: s.GetLon()}
+		if n := len(out); gap && n > 0 {
+			before := Point{Lat: out[n-1].GetLat(), Lon: out[n-1].GetLon()}
+			p.UnrecordedBefore = Distance(before, Point{Lat: p.GetLat(), Lon: p.GetLon()}) > MaxAccuracyM
+		}
+		gap = false
+		out = append(out, p)
+	}
+	n := len(out)
+	if n <= limit {
+		return out
+	}
+	keep := make([]bool, n)
+	for i := range limit {
+		keep[i*(n-1)/(limit-1)] = true
+	}
+	for i, p := range out {
+		if p.GetUnrecordedBefore() {
+			keep[i-1], keep[i] = true, true
+		}
+	}
+	var thin []*trackstandv1.TrackPoint
+	for i, p := range out {
+		if keep[i] {
+			thin = append(thin, p)
+		}
+	}
+	return thin
+}
+
 // circle is a hidden region: nothing within r metres of c is drawn, and no drawn line passes through it.
 type circle struct {
 	c Point

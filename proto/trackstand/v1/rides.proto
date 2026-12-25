@@ -145,6 +145,8 @@ message TrackPoint {
   double lon = 2;
   // Points were hidden before this one: start a new line here, never join it to the previous point.
   bool break_before = 3;
+  // GetRide only: nothing was recorded between the previous point and this one, so no line from it is the way ridden.
+  bool unrecorded_before = 4;
 }
 
 message CreateRideRequest {
@@ -222,7 +224,7 @@ message GetRideResponse {
   RideSettings settings = 2;
   // At most 600.
   repeated ChartPoint chart = 3;
-  // At most 1000; empty on a ride without fixes.
+  // At most 1000, and both ends of each stretch that was not recorded; empty on a ride without fixes.
   repeated TrackPoint track = 4;
 }
 

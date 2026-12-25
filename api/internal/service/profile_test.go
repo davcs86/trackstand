@@ -2,7 +2,6 @@ package service_test
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -157,12 +156,9 @@ func TestProfileBoundsRefused(t *testing.T) {
 			p := store.DefaultProfile()
 			c.edit(p)
 			_, err := e.saveProfile(token, newID(t), p, nil)
-			if connect.CodeOf(err) != connect.CodeInvalidArgument {
-				t.Fatalf("err %v, want invalid_argument", err)
-			}
-			// The kit's validation names the field in the message.
-			if want := "validation error: " + c.field + ":"; !strings.Contains(err.Error(), want) {
-				t.Fatalf("err %v, want it to name %s", err, c.field)
+			wantRefusal(t, err, connect.CodeInvalidArgument, "invalid_argument")
+			if got := fieldOf(t, err); got != c.field {
+				t.Fatalf("the refusal names %q, want %s", got, c.field)
 			}
 		})
 	}

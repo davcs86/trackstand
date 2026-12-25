@@ -3079,7 +3079,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built. The question also covers a finished ride that nothing would send. If the phone’s storage does not open, or does not say within 3 s whether a ride is open, Sign out asks: \"What is saved on this device can’t be read, so there may be changes that have not been sent to your account yet. They stay on this device.\", with Sign out and Stay. Sign out then ends the session, deletes nothing, and what stays opens only after the rider has signed in again. It asks from the first moment that the page runs: a review found that until the sync status was there, up to 3 s after a load, Sign out asked nothing. The kit asks the same question, but waits without a limit for a storage that never answers, and leaves the offline pages open after it. It gets the limit in a later version. The app goes on removing the identity itself, and keeps its own dialog for that. For a ride that cannot be read, the sentence is split into title and description."
+   "resolution": "Built. The question also covers a finished ride that nothing would send. If the phone’s storage does not open, or does not say within 3 s whether a ride is open, Sign out asks: \"What is saved on this device can’t be read, so there may be changes that have not been sent to your account yet. They stay on this device.\", with Sign out and Stay. Sign out then ends the session, deletes nothing, and what stays opens only after the rider has signed in again. It asks from the first moment that the page runs. Since tenant kit 1.10.0 the kit asks the same question after the same 3 s, but leaves the offline pages open after it: the app goes on removing the identity itself, and keeps its own dialog for that. For a ride that cannot be read, the sentence is split into title and description."
   },
   {
    "id": "TS-69",
@@ -3790,7 +3790,7 @@
     "KIT-47"
    ],
    "status": "fixed",
-   "resolution": "Built with tenant kit 1.9.0: the app has a sentence for each refusal its server names. A value that the server’s validation rules refuse still shows the server’s own English text, until kit 1.10.0 names that refusal."
+   "resolution": "Built with tenant kit 1.9.0: the app has a sentence for each refusal its server names. That includes a value that the server’s validation rules refuse, which kit 1.10.0 names: \"Something in it is not allowed\"."
   },
   {
    "id": "TS-98",
@@ -4419,8 +4419,8 @@
     "ride-recovered": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: written down only, not part of this update."
+   "status": "fixed",
+   "resolution": "Built: a ride taken up again while the phone’s clock is behind its last second goes on from that second, and so does everything worked out from the time. Its end is counted the same way."
   },
   {
    "id": "TS-131",
@@ -4454,8 +4454,8 @@
     "ride-detail": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: comes in a later update."
+   "status": "fixed",
+   "resolution": "Built: the stretch is a dashed line, drawn and on the map, and the sentence under the track ends with \"Dashed line: not recorded.\" The server marks the fix after such a stretch, however thin the track. A pause on the spot, with fixes at most 30 m apart, is no such stretch."
   },
   {
    "id": "TS-133",
@@ -4472,8 +4472,8 @@
     "share-finished": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: comes in a later update."
+   "status": "fixed",
+   "resolution": "Built: a circle where the visible line begins, drawn and on the map. The sentence calls it \"the first point shown\", which does not say that the ride began there. It stands on the first point of the line that the page has anyway, so it tells nothing new about the hidden start: tried with 1000 made-up rides from 40 places, whoever looks for the hidden place from the marks alone gets as far as from the line without them, to the middle of the hidden square."
   },
   {
    "id": "TS-134",
@@ -4489,8 +4489,8 @@
     "ride-detail": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: comes in a later update."
+   "status": "fixed",
+   "resolution": "Built: \"Approx. ascent\" among the figures of a ride, on a tile of the dashboard and in its editor."
   },
   {
    "id": "TS-135",
@@ -4507,8 +4507,8 @@
     "ride-detail-static": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: comes in a later update."
+   "status": "fixed",
+   "resolution": "Built: the page of a ride with a heart rate has the card \"Time in heart-rate zones\", a table of the five zones, their bounds when the ride was recorded, and the time in each. A line says that the zones come from the settings at the time of the ride, with a link to them, and that seconds below zone 1 or without a heart rate are left out."
   },
   {
    "id": "TS-136",
@@ -4526,6 +4526,25 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written (owner, 2026-12-25). A new link gets the figures of the moment at once, without waiting for the next turn of 5 s."
+  },
+  {
+   "id": "TS-137",
+   "severity": "minor",
+   "category": "layout",
+   "owner": "tenant",
+   "title": "The zoom buttons of the map cover a part of the line",
+   "evidence": "Missed by the audit, found in a review. The map leaves 16 px at every side of the line, and its zoom buttons take 58 by 103 px of the top left corner. At 390 px they covered a part of about one line in eight, by an estimate with made-up rides.",
+   "why": "The rider, or a viewer of a shared ride, cannot see where that part of the ride went, and the start or the end may be hidden too.",
+   "fix": "The line and its marks keep clear of the buttons.",
+   "code": "ui/src/lib/components/TrackMap.svelte",
+   "where": {
+    "ride-detail": "all",
+    "share": "all",
+    "share-finished": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built. The line keeps clear of the buttons (owner, 2026-12-25). The room is taken only by a line that would run under them, which can cost one zoom step and so half its size; every other line is drawn as before. On a shared ride the room then stays while the page is open (call, 2026-12-25)."
   }
  ]
 }

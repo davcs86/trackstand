@@ -128,6 +128,8 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	let nextSeq = 0;
 	let distance = 0;
 	let gapNext = false;
+	/** How far the clock was behind the ride's last second when the ride was taken up again: it goes on from there. */
+	let behind = 0;
 	let lastTickMs = 0;
 	let slow = 0;
 	/** Samples in a row at riding speed, in a pause by hand. */
@@ -140,8 +142,8 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	let busy: 'starting' | 'resuming' | 'finishing' | undefined;
 
 	const current = () => get(state);
-	/** The ride's time so far: a clock that was set back neither shortens it nor makes it negative. */
-	const elapsed = (now: number) => Math.max(samples.at(-1)?.tMs ?? 0, now - ride!.startedAt);
+	/** The ride's time so far: a clock that was set back neither shortens it nor stops it. */
+	const elapsed = (now: number) => Math.max(samples.at(-1)?.tMs ?? 0, now - ride!.startedAt + behind);
 
 	function listen(): void {
 		// The circumference is the one the ride was started under (a recovered ride keeps its own).
@@ -196,7 +198,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 	function record(m: Measured, now: number): void {
 		const r = ride!;
 		const { inc, ...fields } = m;
-		const tMs = Math.max(samples.at(-1)?.tMs ?? 0, Math.round(now - r.startedAt)); // a clock stepped back
+		const tMs = Math.round(elapsed(now));
 		const sample = create(SampleSchema, { ...fields, tMs, gap: gapNext });
 		if (inc !== undefined) {
 			distance += inc;
@@ -292,7 +294,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		unsealed = [];
 		nextI = nextSeq = 0;
 		distance = 0;
-		slow = 0;
+		slow = behind = 0;
 		gapNext = false;
 		missed.set(undefined);
 		paused.set(undefined);
@@ -411,7 +413,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 		async finish() {
 			const s = current();
 			if (busy || (s !== 'recording' && s !== 'paused')) return;
-			await finishAt(deps.now());
+			await finishAt(deps.now() + behind);
 		},
 
 		recoverable: () => openRide(store),
@@ -433,6 +435,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
 			const now = deps.now();
 			gapNext = true;
 			const { startedAt } = ride!;
+			behind = Math.max(0, startedAt + (samples.at(-1)?.tMs ?? 0) - now);
 			missed.set({ from: startedAt + (samples.at(-1)?.tMs ?? 0), to: now });
 			figures.set({ elapsedMs: elapsed(now), sample: samples.at(-1), summary: computeSummary(samples, settings), samples });
 			state.set('recording');

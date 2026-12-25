@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { bigTextMisfits, fakeSensors, makeRider, newRider, finishRide, upload } from './ride';
+import { bigTextMisfits, fakeSensors, makeRider, newRider, finishRide, underZoom, upload } from './ride';
 import { sharedRouteRide } from './share';
 
 // Sharing a ride in progress (design § 9): the sheet on the ride screen mints a link shown once and revokes it through
@@ -206,10 +206,13 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	const map = watch.getByRole('region', { name: 'Map of the ride' });
 	await expect(map).toBeVisible();
 	await expect(watch.getByRole('img', { name: 'Track of the ride, north up' })).toHaveCount(0);
-	// One run of the track and one mark, the rider, on its last point: the start is hidden, so it has no mark.
-	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(1);
+	// One run of the track and two marks: the rider on its last point, and a circle on the first point of the line shown.
+	await expect(map.locator('.track-line')).toHaveCount(1);
 	await expect(map.locator('.leaflet-marker-pane .track-end')).toHaveCount(1);
-	await expect(watch.getByText('Square: the rider, shown behind where they are.')).toBeVisible();
+	const [line, circle] = await Promise.all(['.track-line', '.track-start'].map((of) => map.locator(of).getAttribute('d')));
+	const [x, y] = /^M(-?\d+) (-?\d+)/.exec(line!)!.slice(1).map(Number);
+	expect(circle).toMatch(new RegExp(`^M${x - 7},${y}a7,7 `));
+	await expect(watch.getByText('Circle: the first point shown. Square: the rider, shown behind where they are.', { exact: true })).toBeVisible();
 	await expect(map.getByRole('link', { name: 'OpenStreetMap contributors' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
 	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
 	await expect.poll(() => seen.length).toBeGreaterThan(0);
@@ -221,7 +224,8 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	// The 5 s refresh redraws the track on the same map: it is not built again.
 	await map.evaluate((el) => ((el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept = 'yes'));
 	await watch.waitForResponse((r) => r.url().startsWith(`${origin}/share?t=`) && !r.request().isNavigationRequest(), { timeout: 10_000 });
-	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(1);
+	await expect(map.locator('.track-line')).toHaveCount(1);
+	await expect(map.locator('.track-start')).toHaveCount(1);
 	await expect(map.locator('.leaflet-marker-pane .track-end')).toHaveCount(1);
 	expect(await map.evaluate((el) => (el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept)).toBe('yes');
 
@@ -243,6 +247,48 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	await viewer.close();
 });
 
+test('while a shared line grows it keeps clear of the zoom buttons, and the room for them stays once it is taken', async ({ browser, page }) => {
+	test.setTimeout(90_000);
+	await signIn(page, rider);
+	const { token } = await sharedRouteRide(page.request, true);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	// Points in px at zoom 14, east and south of (51.5, -0.12).
+	const PX = 360 / (256 * 2 ** 14);
+	let shown: [number, number][] | undefined;
+	const viewer = await viewerContext(browser);
+	const watch = await viewer.newPage();
+	await watch.setViewportSize({ width: 390, height: 844 });
+	await stubTiles(watch);
+	await watch.route('**/share?t=*', async (route) => {
+		if (route.request().isNavigationRequest() || !shown) return route.continue();
+		const response = await route.fetch();
+		const track = shown.map(([x, y]) => ({ lat: 51.5 - y * PX * Math.cos((51.5 * Math.PI) / 180), lon: -0.12 + x * PX, breakBefore: false }));
+		await route.fulfill({ response, json: { ...((await response.json()) as object), track } });
+	});
+	await watch.goto(`/share?t=${token}`);
+	const map = watch.getByRole('region', { name: 'Map of the ride' });
+	await expect(map).toBeVisible();
+	// Both boxes at once: each refresh draws the line anew, and a line that is gone has no box.
+	const look = () =>
+		map.evaluate((el) => {
+			const [line, around] = [el.querySelector('.track-line')!, el].map((e) => e.getBoundingClientRect());
+			return { width: line.width, middle: line.x + line.width / 2 - around.x - around.width / 2 };
+		});
+	const grows = async (track: [number, number][], width: number, middle: number) => {
+		shown = track;
+		await expect.poll(async () => Math.abs((await look()).width - width), { timeout: 15_000 }).toBeLessThan(8);
+		expect(await underZoom(map)).toEqual([]);
+		expect(Math.abs((await look()).middle - middle)).toBeLessThan(4);
+	};
+	// Free of the buttons in the middle of the map; then under them, so beside them at half the size.
+	await grows([[100, 0], [300, 200]], 200, 0);
+	await grows([[100, 0], [0, 0], [300, 200]], 150, 29);
+	// In view: nothing moves. Out of view: free of them in the middle too, but the room stays.
+	await grows([[100, 0], [0, 0], [300, 200], [340, 190]], 170, 39);
+	await grows([[100, 0], [0, 0], [300, 200], [800, 150]], 200, 29);
+	await viewer.close();
+});
+
 test('without JavaScript the page renders the figures and the drawn track, and reloads itself by a meta refresh', async ({ browser, page }) => {
 	test.setTimeout(60_000);
 	await signIn(page, rider);
@@ -259,7 +305,11 @@ test('without JavaScript the page renders the figures and the drawn track, and r
 	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}’s ride` })).toBeVisible();
 	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
 	await expect(watch.getByText(UPDATED)).toBeVisible();
-	await expect(watch.getByRole('img', { name: 'Track of the ride, north up' })).toBeVisible();
+	const track = watch.getByRole('img', { name: 'Track of the ride, north up' });
+	const [, x, y] = /^M([\d.]+) ([\d.]+) L/.exec((await track.locator('path[data-track]').getAttribute('d'))!)!;
+	await expect(track.locator('circle')).toHaveCount(1);
+	await expect(track.locator(`circle[cx="${x}"][cy="${y}"]`)).toBeVisible();
+	await expect(watch.getByText('Circle: the first point shown. Square: the rider, shown behind where they are.', { exact: true })).toBeVisible();
 	// The meta refresh loads the page again after 15 s, with no script.
 	const again = await watch.waitForResponse((r) => r.url().startsWith(`${origin}/share?t=`) && r.request().isNavigationRequest(), { timeout: 20_000 });
 	expect(again.status()).toBe(200);

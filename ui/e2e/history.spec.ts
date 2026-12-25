@@ -4,7 +4,7 @@ import { periodLabel, periodsOf } from '../src/lib/ride/history';
 import { deviceZone } from '../src/lib/ride/when';
 import { origin, ownAddress, signIn } from './env';
 import { when } from './kit-dates';
-import { fakeSensors, finishedRides, holdAnswer, makeRider, newRider, onDevice, openForm, seedRide, seconds, signOut, status, workerActive, type SeedSample, finishRide } from './ride';
+import { bigTextMisfits, fakeSensors, finishedRides, holdAnswer, makeRider, newRider, onDevice, openForm, seedRide, seconds, signOut, status, workerActive, type SeedSample, finishRide } from './ride';
 import { viewport, WIDTHS } from './views';
 
 // Ride history (design § 6, § 7): server-rendered under (app), at /history because (offline)/rides holds /rides.
@@ -209,6 +209,32 @@ test('the ride page: summary, the drawn track and four charts, broken across the
 	await expect(main(page).getByText(new RegExp(`^Speed: lowest 28\\.8 km/h, average, moving, ${average}, highest ${top}\\.$`))).toBeVisible();
 	const [hr, most] = (await figure('Heart rate').innerText()).split(/\n/);
 	await expect(main(page).getByText(`average ${hr}, highest ${most.replace(' max', ' bpm')}.`)).toBeVisible();
+});
+
+test('the ride page has the time in each heart-rate zone, by the floors that the ride was recorded under', async ({ page }) => {
+	await signIn(page, rider);
+	await page.goto(`/history/${routeId}`);
+	const zones = main(page).getByRole('region', { name: 'Time in heart-rate zones' });
+	// 120 to 159 bpm, three times over.
+	await expect(zones.getByRole('row')).toHaveText([
+		/^\s*Zone\s+Time\s*$/,
+		/^\s*Zone 1\s+95 to 113 bpm\s+0:00:00\s*$/,
+		/^\s*Zone 2\s+114 to 132 bpm\s+0:00:39\s*$/,
+		/^\s*Zone 3\s+133 to 151 bpm\s+0:00:57\s*$/,
+		/^\s*Zone 4\s+152 to 170 bpm\s+0:00:24\s*$/,
+		/^\s*Zone 5\s+171 bpm or more\s+0:00:00\s*$/
+	]);
+	const from = 'From the zones in your settings when you rode. Seconds below zone 1 or without a heart rate are left out.';
+	await expect(main(page).getByText(from, { exact: true })).toBeVisible();
+	await expect(main(page).getByRole('link', { name: 'settings', exact: true })).toHaveAttribute('href', '/settings');
+	// Text at 200 % on a phone: the times stay in view.
+	await page.setViewportSize({ width: 360, height: 844 });
+	expect(await bigTextMisfits(page)).toEqual([]);
+	expect(await zones.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+	// No heart rate, no zones.
+	await page.goto(`/history/${staticId}`);
+	await expect(heading(page, 'Trainer session')).toBeVisible();
+	await expect(page.getByText('Time in heart-rate zones')).toHaveCount(0);
 });
 
 test('a ride without fixes has no track, and a chart of a metric it lacks is left out', async ({ page }) => {
