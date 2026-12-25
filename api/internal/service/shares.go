@@ -108,7 +108,7 @@ func (s *Service) EndLive(ctx context.Context, req *connect.Request[apiv1.EndLiv
 
 // GetSharedRide answers one not_found, the same for every token that is unknown, revoked, expired or ended. The
 // snapshot never carries a position: with location, the rider's position is the track's last point, which trails
-// them by the end distance (design § 9).
+// them by the end distance or more (design § 9).
 func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.GetSharedRideRequest]) (*connect.Response[apiv1.GetSharedRideResponse], error) {
 	tx, err := s.db.Reader().BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
@@ -172,7 +172,7 @@ func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.Shared
 	if key.Snapshot != (track.Point{}) {
 		points = append(points, key.Snapshot)
 	}
-	points = track.Share(points, key.StartHideM, key.EndHideM, key.Finished, maxTrackPoint)
+	points = track.Share(points, key.StartHideM, key.EndHideM, track.ShiftOf(ride.RideID), key.Finished, maxTrackPoint)
 	s.tracks.Put(ride.RideID, key, points)
 	return points, nil
 }

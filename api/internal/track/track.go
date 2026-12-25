@@ -4,6 +4,8 @@ package track
 
 import (
 	"container/list"
+	"crypto/sha256"
+	"encoding/binary"
 	"math"
 	"slices"
 	"sync"
@@ -69,18 +71,37 @@ type circle struct {
 	r float64
 }
 
-// Visible returns the points a shared ride may show, in order, from p's fixes that are not Rough. Hidden: within
-// startHideM of the first fix and of the first accurate one (a cold start's rough first fix may be the true start),
-// the last endHideM of path, and within endHideM of the newest fix, live or finished (finished no longer changes the
-// result). A path shorter than startHideM+endHideM shows nothing; a distance of 0 turns its hiding off. BreakBefore is
-// set on a kept point (not the first) that follows dropped ones or whose line from the previous kept point would cross
-// a hidden circle.
-func Visible(p []Point, startHideM, endHideM float64, finished bool) []Point {
-	out, _ := visible(p, startHideM, endHideM, finished)
+// Shift is how far a ride's hidden circles lie off the places they hide, as a share of the hide distance: at most half.
+type Shift struct{ East, North float64 }
+
+// ShiftOf draws the ride's one Shift evenly from the disc of radius 1/2. The secret is the ride id: 16 random bytes
+// that no viewer may be sent.
+func ShiftOf(rideID string) Shift {
+	h := sha256.Sum256([]byte("trackstand: shift of the hidden circles\x00" + rideID))
+	even := func(b []byte) float64 { return float64(binary.BigEndian.Uint64(b)>>11) / (1 << 53) }
+	r, a := math.Sqrt(even(h[:8]))/2, 2*math.Pi*even(h[8:16])
+	return Shift{East: r * math.Cos(a), North: r * math.Sin(a)}
+}
+
+// hide returns the circle that hides everything within d metres of at, without at in its middle.
+func (s Shift) hide(at Point, d float64) circle {
+	const rad = math.Pi / 180
+	c := Point{Lat: at.Lat + s.North*d/earthRadiusM/rad, Lon: at.Lon + s.East*d/earthRadiusM/rad/math.Cos(at.Lat*rad)}
+	return circle{c, d + math.Max(d/2, Distance(at, c))}
+}
+
+// Visible returns the points a shared ride may show, in order, from p's fixes that are not Rough. Hidden: the circle
+// (Shift.hide) of startHideM round the first fix and round the first accurate one (a cold start's rough first fix may
+// be the true start), the last endHideM of path, and the circle of endHideM round the newest fix, live or finished
+// (finished no longer changes the result). A path shorter than startHideM+endHideM shows nothing; a distance of 0
+// turns its hiding off. BreakBefore is set on a kept point (not the first) that follows dropped ones or whose line from
+// the previous kept point would cross a hidden circle.
+func Visible(p []Point, startHideM, endHideM float64, away Shift, finished bool) []Point {
+	out, _ := visible(p, startHideM, endHideM, away, finished)
 	return out
 }
 
-func visible(p []Point, startHideM, endHideM float64, finished bool) ([]Point, []circle) {
+func visible(p []Point, startHideM, endHideM float64, away Shift, finished bool) ([]Point, []circle) {
 	var good []Point
 	for _, q := range p {
 		if !q.Rough {
@@ -100,11 +121,11 @@ func visible(p []Point, startHideM, endHideM float64, finished bool) ([]Point, [
 	}
 	var hidden []circle
 	if startHideM > 0 {
-		hidden = append(hidden, circle{p[0], startHideM}, circle{good[0], startHideM})
+		hidden = append(hidden, away.hide(p[0], startHideM), away.hide(good[0], startHideM))
 	}
 	// Live too: a rider standing still adds path length by GPS wander, which alone would use up the end distance.
 	if endHideM > 0 {
-		hidden = append(hidden, circle{good[len(good)-1], endHideM})
+		hidden = append(hidden, away.hide(good[len(good)-1], endHideM))
 	}
 	var out []Point
 	gap := false
@@ -122,8 +143,8 @@ func visible(p []Point, startHideM, endHideM float64, finished bool) ([]Point, [
 
 // Share returns Visible(p, ...) thinned to about limit points: every break and the point before it are kept, and
 // points are added back wherever a thinned line would cross a hidden circle.
-func Share(p []Point, startHideM, endHideM float64, finished bool, limit int) []Point {
-	vis, hidden := visible(p, startHideM, endHideM, finished)
+func Share(p []Point, startHideM, endHideM float64, away Shift, finished bool, limit int) []Point {
+	vis, hidden := visible(p, startHideM, endHideM, away, finished)
 	n := len(vis)
 	if n <= limit {
 		return vis

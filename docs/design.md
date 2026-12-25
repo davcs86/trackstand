@@ -251,12 +251,24 @@ rules apply, and the ride screens fall under its `(offline)` exception (kit § 7
   - **Start.** Nothing within the start distance of the ride's first fix is drawn, at any time in the ride, so a
     loop that comes home is hidden on the way back too.
   - **End.** The line always stops the end distance of path short of the rider, so where the ride ends is never
-    shown. The consequence while the ride is live: **the position a viewer sees trails the rider by that distance**
-    (500 m is about 90 s at 20 km/h). The figures (speed, heart rate, distance) stay current. The same holds while
-    the rider stands still: nothing within the end distance of that place is drawn, and the page is not sent where it
-    is (owner, 2026-12-24). Once the ride has finished, nothing within the end distance of
-    its last fix is drawn either.
-  - A ride shorter than the two distances together shows no track.
+    shown. The consequence while the ride is live: **the position a viewer sees trails the rider by that distance, or
+    by up to twice as much** (500 m is about 90 s at 20 km/h). The figures (speed, heart rate, distance) stay current.
+    The same holds while the rider stands still: nothing within the end distance of that place is drawn, and the page is
+    not sent where it is (owner, 2026-12-24). Once the ride has finished, nothing within the end distance of its last
+    fix is drawn either.
+  - **The hidden circle** (owner, 2026-12-25). A ride that passes a hidden place again leaves a hole in its line, and
+    the hole's middle must not be the place. For a distance r the circle has the radius 1.5 r, and its middle lies away
+    from the place by a shift drawn evenly from the disc of radius r/2. Everything within r of the place stays hidden,
+    on one side up to 2 r, and the middle of a hole tells the place only to within r/2. A ride has one shift, scaled by
+    each distance: the same for the start and the end, live, paused and finished, and on every link. It is computed from
+    the ride's id, so nothing more is stored; the id is a secret from the viewer and stands in no answer, page, tile
+    address or log line of the app.
+  - **What remains.** Every ride has a shift of its own, so somebody who compares the holes of many rides at one place
+    can narrow it down. Somebody who records the page all through one live ride can work out its shift from how the
+    line's end follows the rider round the bends, and with it the middle of the ride's holes. Two different distances at
+    one place, or a distance changed during the ride, can give the shift away as well, and so does a rider who sends
+    somebody the address of the ride's page in History, which has the id in it.
+  - A ride shorter than the two distances together shows no track, and one a little longer may show none either.
   The sheet that mints the link says what a viewer will see. The page sends `noindex` and § 7's `Referrer-Policy`.
 - **Privacy settings** (in the rider's profile, under Settings; owner, 2026-12-24: before, they were under Account,
   where a card still leads to them): the start distance and the end distance, each 0 to 5000 m (default 500; 0 turns

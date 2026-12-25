@@ -4206,6 +4206,24 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. On such a page Account opens and shows the old card. Saving there is refused and changes nothing, until the page is loaded again."
+  },
+  {
+   "id": "TS-119",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "The gap in a shared line points to the place that it hides",
+   "evidence": "Missed by the audit, found in a review. A ride that passes its start or its end twice has a gap in its line. The gap was a circle with the hidden place exactly in its middle.",
+   "why": "Anybody with the link finds the front door in the middle of the gap, whatever distance the rider chose.",
+   "fix": "The circle is half as large again, and its middle lies up to half the distance away from the place, in a direction and at a distance of the ride’s own.",
+   "code": "api/internal/track/track.go",
+   "where": {
+    "share": "all",
+    "share-finished": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written (owner, 2026-12-25). Everything within the distance stays hidden. What somebody can still find out who records a whole live ride, or compares many rides, is in docs/design.md, section 9."
   }
  ]
 }

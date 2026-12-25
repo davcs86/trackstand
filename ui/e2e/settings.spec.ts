@@ -211,7 +211,8 @@ test('a privacy change shows on a live share at its next refresh', async ({ brow
 	})();
 	expect(nothingHidden).toBeGreaterThan(50);
 
-	await page.getByLabel('Hide from the start (m)').fill('1000');
+	// A distance hides up to twice as much: of the 1950 m, 500 m and more stay drawn.
+	await page.getByLabel('Hide from the start (m)').fill('600');
 	await page.getByLabel('Hide before the end (m)').fill('500');
 	await savePrivacy();
 	const tightened = await points();

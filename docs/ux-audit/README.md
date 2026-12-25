@@ -15,7 +15,7 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 114 of the 118 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 115 of the 119 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Two are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the kit's own sentences keep straight apostrophes (TS-42). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
 The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
 
@@ -36,7 +36,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | Severity | open | fixed | kit | deferred | rejected | total |
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
-| major | 1 | 35 | 0 | 0 | 0 | 36 |
+| major | 1 | 36 | 0 | 0 | 0 | 37 |
 | minor | 0 | 61 | 0 | 1 | 0 | 62 |
 | polish | 1 | 10 | 0 | 1 | 0 | 12 |
 
@@ -644,6 +644,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Code:** ui/src/lib/slots/account.ts
 - **Resolution:** Built as written. On such a page Account opens and shows the old card. Saving there is refused and changes nothing, until the page is loaded again.
 - **Screens:** [Account](screens/account/README.md)
+
+### TS-119
+
+**The gap in a shared line points to the place that it hides** · state · this repository · **fixed**
+
+- **Seen:** Missed by the audit, found in a review. A ride that passes its start or its end twice has a gap in its line. The gap was a circle with the hidden place exactly in its middle.
+- **Why it matters:** Anybody with the link finds the front door in the middle of the gap, whatever distance the rider chose.
+- **Fix:** The circle is half as large again, and its middle lies up to half the distance away from the place, in a direction and at a distance of the ride’s own.
+- **Code:** api/internal/track/track.go
+- **Resolution:** Built as written (owner, 2026-12-25). Everything within the distance stays hidden. What somebody can still find out who records a whole live ride, or compares many rides, is in docs/design.md, section 9.
+- **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride, finished](screens/share-finished/README.md)
 
 ## Minor
 
@@ -1575,11 +1586,11 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Settings, a section saved](screens/settings-saved/README.md) | `/settings` | 7 | 0 | 1 | 0 | 0 |
 | [Settings, values refused](screens/settings-refused/README.md) | `/settings` | 7 | 0 | 2 | 3 | 0 |
 | [Account, sharing privacy refused](screens/account-privacy-refused/README.md) | `/settings, before: /account` | 7 | 0 | 1 | 3 | 0 |
-| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 1 | 1 | 2 |
+| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 2 | 1 | 2 |
 | [A shared ride, figures only](screens/share-figures/README.md) | `/share` | 7 | 0 | 0 | 0 | 1 |
 | [A shared ride, before its first figures](screens/share-waiting/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
 | [A shared ride, no signal from the rider](screens/share-silent/README.md) | `/share` | 7 | 1 | 1 | 1 | 1 |
-| [A shared ride, finished](screens/share-finished/README.md) | `/share` | 7 | 1 | 0 | 1 | 1 |
+| [A shared ride, finished](screens/share-finished/README.md) | `/share` | 7 | 1 | 1 | 1 | 1 |
 | [A shared ride whose link has ended](screens/share-ended/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
 | [Sign in, the app cannot be reached](screens/login-err-unreachable/README.md) | `/login` | 6 | 0 | 0 | 3 | 0 |
 | [Sign in, single sign-on needs linking first](screens/login-err-sso/README.md) | `/login` | 6 | 0 | 0 | 1 | 0 |

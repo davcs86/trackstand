@@ -13,6 +13,7 @@
 | Severity | Finding | Status |
 |---|---|---|
 | critical | [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box | fixed |
+| major | [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides | fixed |
 | minor | [TS-34](../../README.md#ts-34) A finished shared ride still reads as live | fixed |
 | polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
 
@@ -21,6 +22,7 @@
 ### phone-390-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
@@ -31,6 +33,7 @@
 ### phone-390-dark
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
@@ -41,6 +44,7 @@
 ### phone-360-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
@@ -51,6 +55,7 @@
 ### tablet-768-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
@@ -61,6 +66,7 @@
 ### desktop-1280-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
@@ -71,6 +77,7 @@
 ### desktop-1280-dark
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
@@ -81,6 +88,7 @@
 ### desktop-1920-light
 
 - **critical:** [TS-01](../../README.md#ts-01) The map never shows: every route ride is a line on an empty box
+- **major:** [TS-119](../../README.md#ts-119) The gap in a shared line points to the place that it hides
 - **minor:** [TS-34](../../README.md#ts-34) A finished shared ride still reads as live
 - **polish:** [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case
 
