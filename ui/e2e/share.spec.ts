@@ -268,10 +268,12 @@ test('while a shared line grows it keeps clear of the zoom buttons, and the room
 	await watch.goto(`/share?t=${token}`);
 	const map = watch.getByRole('region', { name: 'Map of the ride' });
 	await expect(map).toBeVisible();
-	const look = async () => {
-		const [line, around] = [(await map.locator('.track-line').boundingBox())!, (await map.boundingBox())!];
-		return { width: line.width, middle: line.x + line.width / 2 - around.x - around.width / 2 };
-	};
+	// Both boxes at once: each refresh draws the line anew, and a line that is gone has no box.
+	const look = () =>
+		map.evaluate((el) => {
+			const [line, around] = [el.querySelector('.track-line')!, el].map((e) => e.getBoundingClientRect());
+			return { width: line.width, middle: line.x + line.width / 2 - around.x - around.width / 2 };
+		});
 	const grows = async (track: [number, number][], width: number, middle: number) => {
 		shown = track;
 		await expect.poll(async () => Math.abs((await look()).width - width), { timeout: 15_000 }).toBeLessThan(8);

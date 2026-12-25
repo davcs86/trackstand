@@ -149,7 +149,7 @@ export const bigTextMisfits = (page: Page, scope = 'main') =>
 	page.evaluate((scope) => {
 		document.documentElement.style.fontSize = '200%';
 		const main = document.querySelector(scope)!;
-		const shown = (el: Element) => el.checkVisibility() && el.getBoundingClientRect().width > 1;
+		const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().width > 1;
 		const controls = [...main.querySelectorAll('a, button, input:not([type=hidden]), select')].filter(shown);
 		const found: string[] = [];
 		const wide = document.documentElement.scrollWidth - innerWidth;
