@@ -204,6 +204,7 @@ test('a privacy change shows on a live share at its next refresh', async ({ brow
 	};
 	const nothingHidden = await (async () => {
 		await openForm(page, '/settings');
+		await expect(page.getByText('Up to twice the distance is hidden, so that a gap in the line doesn’t point to the place.')).toBeVisible();
 		await page.getByLabel('Hide from the start (m)').fill('0');
 		await page.getByLabel('Hide before the end (m)').fill('0');
 		await savePrivacy();

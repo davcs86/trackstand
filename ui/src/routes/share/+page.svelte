@@ -137,7 +137,7 @@
 			{/if}
 		</Card.Header>
 		{#if figures.length > 0}
-			<Card.Content>
+			<Card.Content class="grid gap-3">
 				<dl class="grid grid-cols-2 gap-3">
 					{#each figures as [label, value] (label)}
 						<div class="grid gap-1">
@@ -146,6 +146,9 @@
 						</div>
 					{/each}
 				</dl>
+				{#if view.withLocation && s?.distanceM !== undefined}
+					<p class="text-(length:--font-size-secondary) text-muted-foreground">The distance is that of the line shown.</p>
+				{/if}
 			</Card.Content>
 		{/if}
 	</Card.Root>

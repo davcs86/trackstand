@@ -108,7 +108,8 @@ func (s *Service) EndLive(ctx context.Context, req *connect.Request[apiv1.EndLiv
 
 // GetSharedRide answers one not_found, the same for every token that is unknown, revoked, expired or ended. The
 // snapshot never carries a position: with location, the rider's position is the track's last point, which trails
-// them by the end distance or more (design § 9).
+// them by the end distance or more. Nor does it carry the whole distance then, which tells how long the hidden part is:
+// it has the length of the line drawn, and none without a line (design § 9).
 func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.GetSharedRideRequest]) (*connect.Response[apiv1.GetSharedRideResponse], error) {
 	tx, err := s.db.Reader().BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
@@ -138,12 +139,18 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 	if err != nil {
 		return nil, s.internal(ctx, "get shared ride", err)
 	}
-	points, err := s.sharedTrack(ctx, tx, ride, profile.GetPrivacy())
+	shared, err := s.sharedTrack(ctx, tx, ride, profile.GetPrivacy())
 	if err != nil {
 		return nil, s.internal(ctx, "get shared ride", err)
 	}
-	for _, p := range points {
+	for _, p := range shared.Points {
 		res.Track = append(res.Track, &apiv1.TrackPoint{Lat: p.Lat, Lon: p.Lon, BreakBefore: p.BreakBefore})
+	}
+	if res.Snapshot != nil {
+		res.Snapshot.DistanceM = nil
+		if shared.LengthM > 0 {
+			res.Snapshot.DistanceM = proto.Float64(shared.LengthM)
+		}
 	}
 	return connect.NewResponse(res), nil
 }
@@ -151,28 +158,28 @@ func (s *Service) GetSharedRide(ctx context.Context, req *connect.Request[apiv1.
 // sharedTrack returns the visible track of the ride's chunks from seq 0 up to the first one missing (a later chunk
 // could move the start or the end), followed while it is live by the latest snapshot's position when that is newer
 // than those chunks and accurate. It is cached until any of those, or the privacy distances, change.
-func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.SharedRide, privacy *apiv1.Privacy) ([]track.Point, error) {
+func (s *Service) sharedTrack(ctx context.Context, tx *sql.Tx, ride store.SharedRide, privacy *apiv1.Privacy) (track.Shared, error) {
 	n, lastT, err := store.ContiguousChunks(ctx, tx, ride.RideID, ride.ChunkLimit)
 	if err != nil || n == 0 {
-		return nil, err
+		return track.Shared{}, err
 	}
 	key := track.Key{Chunks: n, StartHideM: float64(privacy.GetStartHideM()), EndHideM: float64(privacy.GetEndHideM()),
 		Finished: ride.Finished}
 	if p, ok := track.FromSnapshot(ride.Snapshot); ok && !ride.Finished && p.T > lastT {
 		key.Snapshot = p
 	}
-	if points, ok := s.tracks.Get(ride.RideID, key); ok {
-		return points, nil
+	if shared, ok := s.tracks.Get(ride.RideID, key); ok {
+		return shared, nil
 	}
 	samples, err := store.RideSamples(ctx, tx, ride.RideID, n)
 	if err != nil {
-		return nil, err
+		return track.Shared{}, err
 	}
 	points := track.FromSamples(samples)
 	if key.Snapshot != (track.Point{}) {
 		points = append(points, key.Snapshot)
 	}
-	points = track.Share(points, key.StartHideM, key.EndHideM, key.Finished, maxTrackPoint)
-	s.tracks.Put(ride.RideID, key, points)
-	return points, nil
+	shared := track.Share(points, key.StartHideM, key.EndHideM, key.Finished, maxTrackPoint)
+	s.tracks.Put(ride.RideID, key, shared)
+	return shared, nil
 }

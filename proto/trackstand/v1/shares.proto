@@ -18,7 +18,7 @@ enum SnapshotState {
 // Snapshot is a ride in progress as the phone last published it. Each figure is set only when its source gave one.
 message Snapshot {
   uint32 ride_time_s = 1;
-  // Metres.
+  // Metres. GetSharedRide with location returns the length of the visible stretch instead, and none when there is none.
   optional double distance_m = 2 [(buf.validate.field).double.finite = true];
   // Metres per second.
   optional float speed = 3 [(buf.validate.field).float.finite = true];

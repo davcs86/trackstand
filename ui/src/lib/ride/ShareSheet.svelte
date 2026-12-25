@@ -187,8 +187,8 @@
 				{#if withLocation}
 					Anyone with the link sees this ride and nothing else of yours: your name, {o.identity.username}, the figures,
 					and the track on a map with its start and its end hidden by your privacy distances, so the position they see
-					trails you by the end distance. They also see when the ride is paused. The map’s tile provider learns the
-					viewer’s address and roughly where the ride is.
+					trails you by the end distance or more, up to twice as much. They also see when the ride is paused. The map’s
+					tile provider learns the viewer’s address and roughly where the ride is.
 				{:else}
 					Anyone with the link sees this ride and nothing else of yours: your name, {o.identity.username}, and the
 					figures. No track and no position. They also see when the ride is paused.

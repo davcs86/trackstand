@@ -92,7 +92,7 @@ test('a link minted on the ride screen shows the ride to a signed-out viewer, an
 	await expect(page.getByText(`your name, ${rider.username}, and the figures. No track and no position.`)).toBeVisible();
 	await page.getByRole('radio', { name: 'Figures and the track on a map' }).check();
 	const privacy = page.locator('[data-share-privacy]');
-	await expect(privacy).toContainText('trails you by the end distance');
+	await expect(privacy).toContainText('the position they see trails you by the end distance or more, up to twice as much.');
 	await expect(privacy).toContainText("The map’s tile provider learns the viewer’s address and roughly where the ride is.");
 	await createLink(page).click();
 
@@ -265,6 +265,56 @@ test('without JavaScript the page renders the figures and the drawn track, and r
 	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
 	expect(seen).toHaveLength(0);
 	await viewer.close();
+});
+
+test('a link with location has the distance of its line, and nowhere the whole one', async ({ browser, page }) => {
+	test.setTimeout(60_000);
+	await signIn(page, rider);
+	const SENTENCE = 'The distance is that of the line shown.';
+	const { token, rideId } = await sharedRouteRide(page.request, true); // 1950 m, a line due north
+	const { token: figuresOnly } = await sharedRouteRide(page.request, false);
+	const viewer = await viewerContext(browser);
+	const noScript = await viewerContext(browser, { javaScriptEnabled: false });
+	const path = `/share?t=${token}`;
+
+	const shows = async (state: string) => {
+		const answer = await viewer.request.get(path, { headers: { accept: 'application/json' } });
+		const { track } = (await answer.json()) as { track: { lat: number }[] };
+		const metres = ((track.at(-1)!.lat - track[0].lat) * Math.PI * 6371008.8) / 180;
+		expect(metres, state).toBeGreaterThan(100);
+		const bodies = [await answer.text(), await (await viewer.request.get(`/share/__data.json?t=${token}`)).text()];
+		for (const context of [viewer, noScript]) {
+			const watch = await context.newPage();
+			await stubTiles(watch);
+			bodies.push(await (await watch.goto(path))!.text());
+			await expect(watch.getByText(`${(metres / 1000).toFixed(2)} km`, { exact: true }), state).toBeVisible();
+			await expect(watch.getByText(SENTENCE, { exact: true }), state).toBeVisible();
+			await expect(watch.getByText(/^150 bpm$/), state).toBeVisible();
+			if (context === viewer) expect((await new AxeBuilder({ page: watch }).analyze()).violations).toEqual([]);
+			await watch.close();
+		}
+		for (const body of bodies) expect(body, state).not.toMatch(/\b1950\b|\b1\.95\b/);
+	};
+	await shows('live');
+	const end = await page.request.post('/api/live/end', { headers: { origin }, data: { ride_id: rideId } });
+	expect(end.status()).toBe(204);
+	await shows('finished');
+
+	const watch = await viewer.newPage();
+	await stubTiles(watch);
+	// No line, no distance.
+	await watch.goto(path);
+	await answers(watch, (view) => ({ ...view, track: [], snapshot: { ...(view.snapshot as object), distanceM: undefined } }));
+	await expect(watch.getByText(SENTENCE)).toHaveCount(0, { timeout: 10_000 });
+	await expect(watch.getByText('Distance', { exact: true })).toHaveCount(0);
+	// The figures only: the whole distance, as before.
+	await watch.goto(`/share?t=${figuresOnly}`);
+	await expect(watch.getByText('1.95 km', { exact: true })).toBeVisible();
+	await expect(watch.getByText(SENTENCE)).toHaveCount(0);
+
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	await viewer.close();
+	await noScript.close();
 });
 
 /** Rewrites what the page's own refresh is answered. */

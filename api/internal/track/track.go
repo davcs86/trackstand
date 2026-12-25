@@ -174,13 +174,26 @@ func visible(p []Point, startHideM, endHideM float64, finished bool) ([]Point, [
 	return out, hidden
 }
 
+// Shared is what a shared ride shows of its track.
+type Shared struct {
+	Points []Point
+	// LengthM is the length of the lines drawn, before they were thinned; the hidden parts at a break do not count.
+	LengthM float64
+}
+
 // Share returns Visible(p, ...) thinned to about limit points: every break and the point before it are kept, and
 // points are added back wherever a thinned line would cross a hidden circle.
-func Share(p []Point, startHideM, endHideM float64, finished bool, limit int) []Point {
+func Share(p []Point, startHideM, endHideM float64, finished bool, limit int) Shared {
 	vis, hidden := visible(p, startHideM, endHideM, finished)
 	n := len(vis)
+	out := Shared{Points: vis}
+	for i := 1; i < n; i++ {
+		if !vis[i].BreakBefore {
+			out.LengthM += Distance(vis[i-1], vis[i])
+		}
+	}
 	if n <= limit {
-		return vis
+		return out
 	}
 	keep := make([]bool, n)
 	for i := range limit {
@@ -205,10 +218,10 @@ func Share(p []Point, startHideM, endHideM float64, finished bool, limit int) []
 			prev = i
 		}
 	}
-	var out []Point
+	out.Points = nil
 	for i, k := range keep {
 		if k {
-			out = append(out, vis[i])
+			out.Points = append(out.Points, vis[i])
 		}
 	}
 	return out
@@ -275,7 +288,7 @@ type Cache struct {
 type entry struct {
 	rideID string
 	key    Key
-	points []Point
+	shared Shared
 }
 
 // NewCache returns a cache of at most size rides.
@@ -283,30 +296,30 @@ func NewCache(size int) *Cache {
 	return &Cache{size: size, order: list.New(), rides: map[string]*list.Element{}}
 }
 
-// Get returns the ride's points when they were stored under key. The slice is shared: append to it, never write
+// Get returns the ride's track when it was stored under key. Its slice is everybody's: append to it, never write
 // into it.
-func (c *Cache) Get(rideID string, k Key) ([]Point, bool) {
+func (c *Cache) Get(rideID string, k Key) (Shared, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	el, ok := c.rides[rideID]
 	if !ok || el.Value.(*entry).key != k {
-		return nil, false
+		return Shared{}, false
 	}
 	c.order.MoveToFront(el)
-	return el.Value.(*entry).points, true
+	return el.Value.(*entry).shared, true
 }
 
-// Put stores the ride's points under key, replacing any other key and evicting the least recently used ride.
-func (c *Cache) Put(rideID string, k Key, points []Point) {
-	points = slices.Clip(points)
+// Put stores the ride's track under key, replacing any other key and evicting the least recently used ride.
+func (c *Cache) Put(rideID string, k Key, s Shared) {
+	s.Points = slices.Clip(s.Points)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if el, ok := c.rides[rideID]; ok {
-		el.Value = &entry{rideID: rideID, key: k, points: points}
+		el.Value = &entry{rideID: rideID, key: k, shared: s}
 		c.order.MoveToFront(el)
 		return
 	}
-	c.rides[rideID] = c.order.PushFront(&entry{rideID: rideID, key: k, points: points})
+	c.rides[rideID] = c.order.PushFront(&entry{rideID: rideID, key: k, shared: s})
 	for c.order.Len() > c.size {
 		oldest := c.order.Back()
 		c.order.Remove(oldest)

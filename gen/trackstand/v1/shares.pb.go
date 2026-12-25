@@ -77,7 +77,7 @@ func (SnapshotState) EnumDescriptor() ([]byte, []int) {
 type Snapshot struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	RideTimeS uint32                 `protobuf:"varint,1,opt,name=ride_time_s,json=rideTimeS,proto3" json:"ride_time_s,omitempty"`
-	// Metres.
+	// Metres. GetSharedRide with location returns the length of the visible stretch instead, and none when there is none.
 	DistanceM *float64 `protobuf:"fixed64,2,opt,name=distance_m,json=distanceM,proto3,oneof" json:"distance_m,omitempty"`
 	// Metres per second.
 	Speed   *float32 `protobuf:"fixed32,3,opt,name=speed,proto3,oneof" json:"speed,omitempty"`

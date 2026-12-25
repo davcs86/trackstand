@@ -253,17 +253,16 @@ rules apply, and the ride screens fall under its `(offline)` exception (kit § 7
     loop that comes home is hidden on the way back too.
   - **End.** The line always stops the end distance of path short of the rider, so where the ride ends is never
     shown. The consequence while the ride is live: **the position a viewer sees trails the rider by that distance, or
-    by up to twice as much** (500 m is about 90 s at 20 km/h). The figures (speed, heart rate, distance) stay current.
-    The same holds while the rider stands still: nothing within the end distance of that place is drawn, and the page is
-    not sent where it is (owner, 2026-12-24). Once the ride has finished, nothing within the end distance of its last
-    fix is drawn either.
+    by up to twice as much** (500 m is about 90 s at 20 km/h). The speed, heart rate, cadence, power and ride time stay
+    current. The same holds while the rider stands still: nothing within the end distance of that place is drawn, and
+    the page is not sent where it is (owner, 2026-12-24). Once the ride has finished, nothing within the end distance of
+    its last fix is drawn either.
   - **The hidden circle** (owner, 2026-12-25). A ride that passes a hidden place again leaves a hole in its line, and
     the hole's middle must not be the place. So the world is divided into fixed squares, and the circle's middle is the
     middle of the square that the place lies in. For a distance r a square is as wide as the largest of 75 m × 2^k that
     is at most 0.6 r, 300 m at 500 m, and the circle has the radius 1.5 r. That hides everything within r of every place
-    in the square, and nothing farther than 2 r. **The hidden circle tells the square, 300 m wide at 500 m, not the
-    place in it.** It is the same on every ride and every link, live, paused and finished; nothing is drawn by lot or
-    stored.
+    in the square, and nothing farther than 2 r. The circle tells the square and not the place in it. It is the same on
+    every ride and every link, live, paused and finished; nothing is drawn by lot or stored.
     - Rows go by latitude and columns by longitude, as wide as in the middle of the row of the largest square (2400 m,
       for 5000 m), so the squares of all distances nest: a changed distance never cuts a square in two.
     - A ride's fixes are walked in order. A fix up to 0.05 r outside the start's square belongs to the start's square,
@@ -271,10 +270,19 @@ rules apply, and the ride screens fall under its `(offline)` exception (kit § 7
       more than 0.05 r outside it, so that a rider who stands on a line has one circle too.
     - Live, the end of the line steps by some hundred metres when the rider changes squares. The page does not smooth
       it.
-  - **What remains.** A place near the line between two squares can show both on different rides, which tells that it
-    lies near that line. If a place was hidden with several distances, the square of the smallest one counts. And
-    somebody who records the page of a live ride with a program can follow the rider into the square by time and speed,
-    and come within some tens of metres of where the ride ends.
+  - **The distance** (owner, 2026-12-25). The whole distance less the length of the line is the length of the hidden
+    road, and with a map that finds the door. So a link with location gets the length of the lines it draws, live,
+    paused and finished: measured on the map from the visible fixes, without the way between one line and the next. The
+    page says "The distance is that of the line shown." Without a line there is no distance, and the whole one stands in
+    no field of the answer. With both distances at 0 the line is the whole ride; the figure may still differ a little
+    from the rider's own, which comes from the wheel sensor. A link with the figures only has the whole distance.
+  - **What remains.** What a link with location tells of a hidden place is the square, about 300 m wide at 500 m, and
+    less for somebody who compares many rides in different directions, as each line shows the road by which the rider
+    left. A shorter distance gives a smaller square, 150 m at 400 m, and if a place was hidden with several distances,
+    the square of the smallest one counts. A place near the line between two squares can show both on different rides,
+    which tells that it lies near that line. A second link of the same ride with the figures only shows the whole
+    distance to whoever has both. And somebody who records the page of a live ride with a program can follow the rider
+    into the square by time and speed, and come within some tens of metres of where the ride ends.
   - A ride shorter than the two distances together shows no track, and one a little longer may show none either.
   The sheet that mints the link says what a viewer will see. The page sends `noindex` and § 7's `Referrer-Policy`.
 - **Privacy settings** (in the rider's profile, under Settings; owner, 2026-12-24: before, they were under Account,

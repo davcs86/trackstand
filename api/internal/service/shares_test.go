@@ -1,9 +1,11 @@
 package service_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -389,6 +391,136 @@ func TestSharedRideWithoutLocationHasNoTrackNoPosition(t *testing.T) {
 		got.GetStatus() != apiv1.RideStatus_RIDE_STATUS_RECORDING || snap.GetHr() != 140 || snap.GetPower() != 210 ||
 		snap.GetDistanceM() != 1234 || got.GetSnapshotAt() == nil || !got.GetStartedAt().AsTime().Equal(r.GetStartedAt().AsTime().Truncate(time.Second)) {
 		t.Fatalf("figures: %v", got)
+	}
+}
+
+// lineM is the length of the lines the track draws.
+func lineM(trk []*apiv1.TrackPoint) float64 {
+	var m float64
+	for i := 1; i < len(trk); i++ {
+		if !trk[i].GetBreakBefore() {
+			m += track.Distance(pt(trk[i-1]), pt(trk[i]))
+		}
+	}
+	return m
+}
+
+// TestLinkWithLocationTellsOnlyTheLinesDistance: the whole distance less the line drawn is the hidden road. So a link
+// with location has the length of its line in place of the whole distance, live, paused and finished, and no field of
+// the answer has the whole one. A link with the figures only has it as before.
+func TestLinkWithLocationTellsOnlyTheLinesDistance(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-20*time.Minute))
+	link, figures := e.mustMint(t, token, r, true), e.mustMint(t, token, r, false)
+	const whole = 6789.25
+	wire := binary.LittleEndian.AppendUint64(nil, math.Float64bits(whole))
+	drawn := func(when string) float64 {
+		t.Helper()
+		if got := e.mustShared(t, figures.GetToken()).GetSnapshot().GetDistanceM(); got != whole {
+			t.Fatalf("%s: the link with the figures only has %v m, want %v", when, got, whole)
+		}
+		got := e.mustShared(t, link.GetToken())
+		b, err := proto.Marshal(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Contains(b, wire) {
+			t.Fatalf("%s: the answer has the whole distance", when)
+		}
+		want := lineM(got.GetTrack())
+		if m := got.GetSnapshot().DistanceM; want == 0 && m != nil || want > 0 && (m == nil || math.Abs(*m-want) > 0.01) {
+			t.Fatalf("%s: distance %v, want that of the line, %.2f m", when, got.GetSnapshot().DistanceM, want)
+		}
+		return want
+	}
+	ride := ridden(0, 400, 200)
+	last := ride[len(ride)-1]
+	publish := func(state apiv1.SnapshotState) {
+		t.Helper()
+		if err := e.publish(token, r.GetId(), &apiv1.Snapshot{TMs: last.TMs, DistanceM: proto.Float64(whole), Lat: last.Lat, Lon: last.Lon,
+			Accuracy: last.Accuracy, State: state.Enum()}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publish(apiv1.SnapshotState_SNAPSHOT_STATE_RECORDING)
+	if m := drawn("no fix uploaded"); m != 0 {
+		t.Fatalf("a line of %.0f m before the first chunk", m)
+	}
+	chunks := e.upload(t, token, r.GetId(), 0, ride)
+	live := drawn("live")
+	if live < 1000 {
+		t.Fatalf("a line of %.0f m: the test does not exercise the rule", live)
+	}
+	hole(t, e.mustShared(t, link.GetToken()).GetTrack()) // whose width is not in the distance
+	publish(apiv1.SnapshotState_SNAPSHOT_STATE_PAUSED)
+	drawn("paused")
+	if err := e.finish(t, token, r.GetId(), chunks, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	drawn("finished")
+	// The distance changes with the line it belongs to.
+	p := e.getProfile(t, token)
+	p.Privacy.StartHideM = 1000
+	if _, err := e.saveProfile(token, newID(t), p, p.GetUpdatedAt()); err != nil {
+		t.Fatal(err)
+	}
+	if less := drawn("tightened"); less == 0 || less > live-400 {
+		t.Fatalf("a line of %.0f m, before %.0f m", less, live)
+	}
+	p = e.getProfile(t, token)
+	p.Privacy.StartHideM = 5000
+	if _, err := e.saveProfile(token, newID(t), p, p.GetUpdatedAt()); err != nil {
+		t.Fatal(err)
+	}
+	if m := drawn("nothing to show"); m != 0 {
+		t.Fatalf("a line of %.0f m", m)
+	}
+}
+
+// TestDistanceLeavesOutTheHiddenMiddle: the ride passes its hidden start on the way. The two lines on either side of it
+// count, the way between them does not.
+func TestDistanceLeavesOutTheHiddenMiddle(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-20*time.Minute))
+	link := e.mustMint(t, token, r, true)
+	e.upload(t, token, r.GetId(), 0, ridden(0, -300, 300))
+	if err := e.publish(token, r.GetId(), fix(300)); err != nil {
+		t.Fatal(err)
+	}
+	got := e.mustShared(t, link.GetToken())
+	trk := got.GetTrack()
+	a, b := hole(t, trk)
+	m, want := got.GetSnapshot().GetDistanceM(), lineM(trk)
+	if math.Abs(m-want) > 0.01 {
+		t.Fatalf("%.0f m, want the %.0f m of the lines", m, want)
+	}
+	if hidden := track.Distance(a, b); hidden < 1000 {
+		t.Fatalf("%.0f m are hidden on the way: the test does not exercise the rule", hidden)
+	}
+}
+
+// TestDistanceIsNotTheSensorsAtTheLastPointDrawn: the samples' own distance holds the hidden start.
+func TestDistanceIsNotTheSensorsAtTheLastPointDrawn(t *testing.T) {
+	e := newEnv(t)
+	_, token := e.signIn(t, "rider1", "rider")
+	r := newRide(t, time.Now().Add(-20*time.Minute))
+	link := e.mustMint(t, token, r, true)
+	ride := ridden(0, 400)
+	for i, s := range ride {
+		s.Distance = proto.Float64(float64(i) * 11.12)
+	}
+	e.upload(t, token, r.GetId(), 0, ride)
+	if err := e.publish(token, r.GetId(), fix(400)); err != nil {
+		t.Fatal(err)
+	}
+	got := e.mustShared(t, link.GetToken())
+	trk := got.GetTrack()
+	line := track.Distance(pt(trk[0]), pt(trk[len(trk)-1])) // a straight road
+	sensor := track.Distance(pt(trk[0]), track.Point{Lat: 4.6, Lon: -74.1}) + line
+	if m := got.GetSnapshot().GetDistanceM(); math.Abs(m-line) > 1 || sensor-line < 500 {
+		t.Fatalf("%.0f m, want the %.0f m of the line; the sensor had %.0f m there", m, line, sensor)
 	}
 }
 

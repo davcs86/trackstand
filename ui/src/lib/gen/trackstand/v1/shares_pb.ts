@@ -29,7 +29,7 @@ export type Snapshot = Message<"trackstand.v1.Snapshot"> & {
   rideTimeS: number;
 
   /**
-   * Metres.
+   * Metres. GetSharedRide with location returns the length of the visible stretch instead, and none when there is none.
    *
    * @generated from field: optional double distance_m = 2;
    */

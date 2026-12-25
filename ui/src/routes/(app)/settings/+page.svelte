@@ -96,7 +96,7 @@
 				section="privacy"
 				id="sharing-privacy"
 				title="Sharing privacy"
-				description="A share link never draws the first and last stretch of your ride. 0 turns that end’s hiding off. A change of the two distances also counts for links you already sent. A change of the hours counts only for new links."
+				description="A share link never draws the first and last stretch of your ride. 0 turns that end’s hiding off. Up to twice the distance is hidden, so that a gap in the line doesn’t point to the place. A change of the two distances also counts for links you already sent. A change of the hours counts only for new links."
 				version={data.version}
 				form={mine('privacy')}
 				fields={{ start_hide_m: 'Hide from the start', end_hide_m: 'Hide before the end', link_expiry_h: 'A new link lasts' }}

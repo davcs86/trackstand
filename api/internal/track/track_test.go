@@ -201,7 +201,7 @@ func TestShareThinnedKeepsBreaks(t *testing.T) {
 		d = append(d, m)
 	}
 	p := line(d)
-	vis := Share(p, 40, 0, false, 1000)
+	vis := Share(p, 40, 0, false, 1000).Points
 	if len(vis) > 1100 {
 		t.Fatalf("%d points, want about 1000", len(vis))
 	}
@@ -226,12 +226,40 @@ func TestShareThinnedChordsAvoidCircle(t *testing.T) {
 		q.T = uint32(i)
 		orbit = append(orbit, q)
 	}
-	vis := Share(orbit, 40, 0, false, 1000)
+	vis := Share(orbit, 40, 0, false, 1000).Points
 	// Hugging the circle 2 m out needs about 2000 of the 5000 points; still thinned.
 	if len(vis) >= len(orbit)/2 {
 		t.Fatalf("%d of %d points kept", len(vis), len(orbit))
 	}
 	segmentsAvoid(t, vis, hidden.c, hidden.r)
+}
+
+// TestShareMeasuresTheLineDrawn: the length is that of the lines before they are thinned; the way from one to the next,
+// through a hidden circle, is not in it.
+func TestShareMeasuresTheLineDrawn(t *testing.T) {
+	// North 9000 m in zigzags of 20 m, which a thinned line cuts short, and straight back to 3000 m.
+	var p []Point
+	for m := 0.0; m <= 9000; m += 10 {
+		p = append(p, moved(north(m, 0), 0, float64(int(m)/10%2)*20))
+	}
+	for m := 8990.0; m >= 3000; m -= 10 {
+		p = append(p, north(m, 0))
+	}
+	// Hidden: 750 m round home, and 750 m on either side of the end on both ways past it.
+	zig := math.Hypot(10, 20)
+	want := (3000-2*750)/10*zig + (9000-3750)/10*(zig+10)
+	for _, limit := range []int{100, 10000} {
+		got := Share(p, 500, 500, false, limit)
+		if segments(got.Points) != 2 || limit == 100 && len(got.Points) > 130 {
+			t.Fatalf("%d lines of %d points, want 2, and about 100 when thinned", segments(got.Points), len(got.Points))
+		}
+		if math.Abs(got.LengthM-want) > 5*zig { // a step more or less at each circle
+			t.Fatalf("limit %d: %.0f m, want %.0f m", limit, got.LengthM, want)
+		}
+	}
+	if got := Share(straight(900), 500, 500, false, 100); got.LengthM != 0 || got.Points != nil {
+		t.Fatalf("a ride that is hidden whole: %.0f m", got.LengthM)
+	}
 }
 
 // TestSquareIsHiddenWhole: a place that a square holds, its margin included, lies at most half the hide distance from the
@@ -311,7 +339,7 @@ func TestCirclesHideTheRealEnds(t *testing.T) {
 		for _, d := range []struct{ start, end float64 }{{500, 500}, {200, 900}, {0, 500}, {500, 0}} {
 			for _, n := range []int{len(p), 370 + 9*i} {
 				first, newest := p[0], p[n-1]
-				for _, vis := range [][]Point{Visible(p[:n], d.start, d.end, false), Share(p[:n], d.start, d.end, false, 100)} {
+				for _, vis := range [][]Point{Visible(p[:n], d.start, d.end, false), Share(p[:n], d.start, d.end, false, 100).Points} {
 					if len(vis) == 0 {
 						t.Fatal("nothing drawn: the test does not exercise the rule")
 					}
@@ -591,7 +619,7 @@ func TestDownsampleKeepsEnds(t *testing.T) {
 func TestCacheVersionAndLRU(t *testing.T) {
 	c := NewCache(64)
 	v1 := Key{Chunks: 1, StartHideM: 500, EndHideM: 500}
-	c.Put("r0", v1, []Point{{Lat: 1}})
+	c.Put("r0", v1, Shared{Points: []Point{{Lat: 1}}, LengthM: 7})
 	if _, ok := c.Get("r0", Key{Chunks: 2, StartHideM: 500, EndHideM: 500}); ok {
 		t.Fatal("a new chunk must miss")
 	}
@@ -601,14 +629,14 @@ func TestCacheVersionAndLRU(t *testing.T) {
 			t.Fatalf("key %v must miss", k)
 		}
 	}
-	if p, ok := c.Get("r0", v1); !ok || len(p) != 1 {
+	if s, ok := c.Get("r0", v1); !ok || len(s.Points) != 1 || s.LengthM != 7 {
 		t.Fatal("same key must hit")
 	}
 	for i := 1; i <= 64; i++ {
 		if i == 40 {
 			c.Get("r0", v1) // r0 becomes most recent
 		}
-		c.Put(fmt.Sprintf("r%d", i), v1, nil)
+		c.Put(fmt.Sprintf("r%d", i), v1, Shared{})
 	}
 	if c.Len() != 64 {
 		t.Fatalf("holds %d rides, want 64", c.Len())
@@ -620,9 +648,9 @@ func TestCacheVersionAndLRU(t *testing.T) {
 		t.Fatal("the least recently used ride was kept")
 	}
 	// Appending to a cached slice never writes into the cache.
-	p, _ := c.Get("r0", v1)
-	_ = append(p, Point{Lat: 9})
-	if q, _ := c.Get("r0", v1); len(q) != 1 {
+	s, _ := c.Get("r0", v1)
+	_ = append(s.Points, Point{Lat: 9})
+	if again, _ := c.Get("r0", v1); len(again.Points) != 1 {
 		t.Fatal("cached points changed")
 	}
 }
@@ -638,7 +666,7 @@ func TestCacheConcurrentUse(t *testing.T) {
 				id := fmt.Sprintf("r%d", (g+i)%20)
 				v := Key{Chunks: uint32(i % 3)}
 				if _, ok := c.Get(id, v); !ok {
-					c.Put(id, v, []Point{{T: uint32(i)}})
+					c.Put(id, v, Shared{Points: []Point{{T: uint32(i)}}})
 				}
 			}
 		}()
@@ -672,7 +700,7 @@ func TestVisibleTrackStationaryJitterAtEnd(t *testing.T) {
 			}
 		}
 		segmentsAvoid(t, vis, newest, 500)
-		shared := Share(p, 500, 500, finished, 20)
+		shared := Share(p, 500, 500, finished, 20).Points
 		for _, q := range shared {
 			if d := Distance(newest, q); d <= 500 {
 				t.Fatalf("finished=%v: thinned point %.1f m from the newest fix drawn", finished, d)

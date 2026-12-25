@@ -4242,6 +4242,24 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written. The ride screen asks, as it does for an older ride."
+  },
+  {
+   "id": "TS-121",
+   "severity": "major",
+   "category": "state",
+   "owner": "tenant",
+   "title": "The distance on a shared page tells how long the hidden road is",
+   "evidence": "Missed by the audit, found in a review. A page with the track shows the distance of the whole ride beside the line. The difference between the two is the length of the hidden road.",
+   "why": "With a map and three finished rides a simulation finds the front door to a few metres, whatever circle hides it.",
+   "fix": "A page with the track shows the distance of the line that it draws and says so. The whole distance does not leave the server for such a link.",
+   "code": "api/internal/service/shares.go; ui/src/routes/share/+page.svelte",
+   "where": {
+    "share": "all",
+    "share-finished": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written (owner, 2026-12-25), live, paused and finished. Without a line there is no distance. A link with the figures only still has the whole distance."
   }
  ]
 }
