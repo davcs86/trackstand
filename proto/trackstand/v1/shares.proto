@@ -136,7 +136,7 @@ enum NoTrackReason {
 }
 
 message GetSharedRideResponse {
-  // The rider's display name: the only thing of the rider a link shows.
+  // The rider's username: the only thing of the rider a link shows.
   string rider_name = 1;
   RideKind kind = 2;
   google.protobuf.Timestamp started_at = 3;

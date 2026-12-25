@@ -349,7 +349,7 @@ export const GetSharedRideRequestSchema: GenMessage<GetSharedRideRequest> = /*@_
  */
 export type GetSharedRideResponse = Message<"trackstand.v1.GetSharedRideResponse"> & {
   /**
-   * The rider's display name: the only thing of the rider a link shows.
+   * The rider's username: the only thing of the rider a link shows.
    *
    * @generated from field: string rider_name = 1;
    */

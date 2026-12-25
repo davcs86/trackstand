@@ -844,7 +844,7 @@ func (x *GetSharedRideRequest) GetToken() string {
 
 type GetSharedRideResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The rider's display name: the only thing of the rider a link shows.
+	// The rider's username: the only thing of the rider a link shows.
 	RiderName string                 `protobuf:"bytes,1,opt,name=rider_name,json=riderName,proto3" json:"rider_name,omitempty"`
 	Kind      RideKind               `protobuf:"varint,2,opt,name=kind,proto3,enum=trackstand.v1.RideKind" json:"kind,omitempty"`
 	StartedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`

@@ -111,7 +111,7 @@ message Layout {
 message Privacy {
   // Metres around the ride's first fix never drawn; 0 turns it off.
   uint32 start_hide_m = 1 [(buf.validate.field).uint32.lte = 5000];
-  // Metres of path behind the rider (and around the last fix once finished) never drawn; 0 turns it off.
+  // Metres of path behind the rider, and around the last position known, live too, never drawn; 0 turns it off.
   uint32 end_hide_m = 2 [(buf.validate.field).uint32.lte = 5000];
   // Hours a new link lives, fixed when it is minted.
   uint32 link_expiry_h = 3 [(buf.validate.field).uint32 = {

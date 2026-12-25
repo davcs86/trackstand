@@ -154,7 +154,7 @@ export type Privacy = Message<"trackstand.v1.Privacy"> & {
   startHideM: number;
 
   /**
-   * Metres of path behind the rider (and around the last fix once finished) never drawn; 0 turns it off.
+   * Metres of path behind the rider, and around the last position known, live too, never drawn; 0 turns it off.
    *
    * @generated from field: uint32 end_hide_m = 2;
    */

@@ -528,7 +528,7 @@ type Privacy struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Metres around the ride's first fix never drawn; 0 turns it off.
 	StartHideM uint32 `protobuf:"varint,1,opt,name=start_hide_m,json=startHideM,proto3" json:"start_hide_m,omitempty"`
-	// Metres of path behind the rider (and around the last fix once finished) never drawn; 0 turns it off.
+	// Metres of path behind the rider, and around the last position known, live too, never drawn; 0 turns it off.
 	EndHideM uint32 `protobuf:"varint,2,opt,name=end_hide_m,json=endHideM,proto3" json:"end_hide_m,omitempty"`
 	// Hours a new link lives, fixed when it is minted.
 	LinkExpiryH   uint32 `protobuf:"varint,3,opt,name=link_expiry_h,json=linkExpiryH,proto3" json:"link_expiry_h,omitempty"`
