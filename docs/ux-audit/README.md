@@ -15,9 +15,9 @@ Keep: the card for an unfinished ride, the source named in an empty tile, the pr
 
 Not reached: a sign-out in another tab, the installed app beside a browser tab. The seven toasts are the kit’s, five with a simulated answer; the app has none of its own. Sensors and GPS were the repository’s test fakes in a second build. Map tiles were a plain stand-in; real ones were checked once. Broken storage, server failures, held answers and the newer version were made in the browser. Text at 200 % was tried on two dialogs. Real phones, sensors, sunlight, Safari and screen readers were not tried. All data is synthetic.
 
-**Progress.** 126 of the 131 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24. Three are open: "Add a sensor" waits until the app can connect sensors (TS-05), the kit's own sentences keep straight apostrophes (TS-42), and the ride time stands still while the phone's clock is behind (TS-130). Two are put off until the kit's next version brings them (TS-91, TS-97). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
+**Progress.** 130 of the 136 findings are fixed: the first round on kit 1.5.4, the second with the upgrade to kit 1.7.0, the rest after the owner's answers of 2026-12-24 and 2026-12-25 and with the upgrade to kit 1.9.0. Six are open: "Add a sensor" waits until the app can connect sensors (TS-05), and the ride time stands still while the phone's clock is behind (TS-130). The other four came up when the design was compared with the code, and wait for a later update: a gap in the line of a ride in History (TS-132), a mark for the start of a shared line (TS-133), "approximate" at the ascent (TS-134) and the time in each heart-rate zone (TS-135). An independent review of the second round found nine faults, eight of which are fixed. The ninth is rare and older: a setting whose answer was lost can be told as changed on another device.
 
-The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that the owner's answers changed were taken again at 390 and 1280 px only; their other pictures are older.
+The pictures under "after" show every screen at 360 and 390 px, and all but the phone's own menus and dialogs at 768 and 1280 px. The points above describe the app as it was before the fixes. The screens that changed after that round were taken again at 390 and 1280 px only; their other pictures are older. Since kit 1.9.0 the sync status stands some 50 px further to the left from 1280 px on: a picture in which nothing else changed was not taken again, and still has the old place.
 
 **Questions for the owner**, all answered on 2026-12-24
 
@@ -37,8 +37,8 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 41 | 0 | 0 | 0 | 42 |
-| minor | 1 | 66 | 0 | 1 | 0 | 68 |
-| polish | 1 | 11 | 0 | 1 | 0 | 13 |
+| minor | 3 | 68 | 0 | 0 | 0 | 71 |
+| polish | 2 | 13 | 0 | 0 | 0 | 15 |
 
 ## Consolidated: one cause, several screens
 
@@ -203,7 +203,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** One tap in the list where Ride stands too loses the rest of the ride. What is left on the server cannot be finished any more.
 - **Fix:** lib/slots/Layout.svelte asks before sync.signOut, above the More sheet (KIT-51). (1) A ride is open on this page ($rideActive): "Finish your ride first", "This ride is not finished yet. Finish it, then sign out.", with Go to the ride and Cancel. (2) The store holds an open ride from before a page load: the same, with "A ride on this phone was not finished. Finish it, then sign out." If another tab records it, the sentence of TS-104, with Cancel alone. (3) That ride cannot be read, so that Resume and Finish it now fail: "This ride can’t be finished. If you sign out, it is deleted from this phone.", with Delete it and sign out, and Cancel. If the store does not answer, sign out as today; planSignOut then keeps the data.
 - **Code:** ui/src/lib/slots/Layout.svelte (onSignOut); ui/src/lib/ride/recorder.ts:336-364; ui/src/lib/offline/sign-out.ts (planSignOut, generated)
-- **Resolution:** Built. The question also covers a finished ride that nothing would send. If the phone’s storage does not say within 3 s whether a ride is open, Sign out ends the session, deletes nothing, and what stays opens only after the rider has signed in again. For a ride that cannot be read, the sentence is split into title and description.
+- **Resolution:** Built. The question also covers a finished ride that nothing would send. If the phone’s storage does not say within 3 s whether a ride is open, Sign out asks: "What is saved on this device can’t be read, so there may be changes that have not been sent to your account yet. They stay on this device.", with Sign out and Stay. Sign out then ends the session, deletes nothing, and what stays opens only after the rider has signed in again. The kit asks the same question, but waits without a limit for a storage that never answers, and leaves the offline pages open after it. It gets the limit in a later version. The app goes on removing the identity itself, and keeps its own dialog for that. For a ride that cannot be read, the sentence is split into title and description.
 - **Screens:** [Sign out during a ride, with nothing waiting to be sent: what the rider sees](screens/sign-out-err-ride/README.md)
 
 ### TS-102
@@ -599,7 +599,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** The ride is lost although the phone still has it.
 - **Fix:** Send again queues first and discards after. A finished ride that nothing would send gets Send again and Delete from this phone, and Sign out asks about it.
 - **Code:** ui/src/lib/ride/chunks.ts (resend, isStranded); ui/src/lib/ride/sign-out.ts
-- **Resolution:** Built as written.
+- **Resolution:** Built as written. Since tenant kit 1.9.0 the sync status counts such a ride too ("1 not sent" in place of "Synced"), and its sheet leads to it.
 - **Screens:** [On this phone](screens/rides/README.md)
 
 ### TS-110
@@ -654,7 +654,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** Anybody with the link finds the front door in the middle of the gap, whatever distance the rider chose.
 - **Fix:** The world is divided into fixed squares. The circle is half as large again, and its middle is the middle of the square that the place lies in.
 - **Code:** api/internal/track/track.go
-- **Resolution:** Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. The page of a live ride still tells much more to somebody who records it all through the ride with a program and has a road map: at 500 m the start and the end to between 10 and 20 m after one ride, and to under 10 m after three. A link with the figures only has no position in it. Details are in docs/design.md, section 9.
+- **Resolution:** Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. The page of a live ride still tells much more to somebody who records it all through the ride with a program and has a road map: at 500 m the start and the end to between 10 and 20 m after one ride, and to under 10 m after three. Decided (owner, 2026-12-25): such a link keeps its current figures, because leaving out the speed changes nothing, and the sheet that makes it says it instead, with the way out: "Someone who records this page during the whole ride can work out where you start and end. For a ride from or to home, choose Figures only." Measured in a review (medians): as built 13, 7 and 4 m after 1, 3 and 10 rides; without the speed the same; without any live figure and drawn anew by the minute 88, 41 and 20 m. A link with the figures only has no position in it. Details are in docs/design.md, section 9.
 - **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride, finished](screens/share-finished/README.md)
 
 ### TS-121
@@ -1330,14 +1330,14 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-97
 
-**A refusal kept in the sync sheet is shown as a code** · content · kit · **deferred**
+**A refusal kept in the sync sheet is shown as a code** · content · kit · **fixed**
 
 - **Seen:** "This couldn’t be saved to your account: invalid_argument (settings.wheel_mm)."
 - **Why it matters:** The rider has to decide whether to discard a ride from a string they cannot read.
 - **Fix:** Let a tenant give a sentence for each refusal, as it gives display names for methods, and fall back to the code.
 - **Code:** ui/packages/tenant-kit-ui/src/lib/patterns/SyncSheet.svelte
 - **Same cause as:** KIT-47
-- **Resolution:** DESIGN 8.2 fixes this text as an owner decision ("<refusal> is the name the API gave, and the field when it named one"). Put to the owner; not changed.
+- **Resolution:** Built with tenant kit 1.9.0: the app has a sentence for each refusal its server names. A value that the server’s validation rules refuse still shows the server’s own English text, until kit 1.10.0 names that refusal.
 - **Screens:** [Sync sheet, a refused ride](screens/sync-refused/README.md)
 
 ### TS-98
@@ -1472,7 +1472,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** The rider looks for a ride that is there.
 - **Fix:** The code of a page is fetched early, its data only when it is opened.
 - **Code:** ui/src/app.html
-- **Resolution:** Built as written.
+- **Resolution:** Built as written. A sheet is no longer opened with the data of its last opening either, such as Rename with the name before the change.
 - **Screens:** [History](screens/history/README.md)
 
 ### TS-130
@@ -1494,8 +1494,41 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Why it matters:** Whoever has the link waits for something that never comes, and reads that something is hidden where there is nothing.
 - **Fix:** A complete ride has “No part of the track can be shown: its start and its end are hidden.”, and one without an accurate fix “This ride has no track.”
 - **Code:** ui/src/routes/share/+page.svelte; ui/src/lib/server/shared.ts; api/internal/service/shares.go
-- **Resolution:** Built as written (owner, 2026-12-25). Until every chunk is there the page says “yet”, as a line may still come.
+- **Resolution:** Built as written (owner, 2026-12-25). Until every chunk is there the page says “yet”, as a line may still come. While there is nothing to draw from, because no accurate position has arrived, nothing is hidden, and the page says “No position yet. The track appears once the phone has one.”
 - **Screens:** [A shared ride, finished](screens/share-finished/README.md), [A shared ride, live with the map](screens/share/README.md)
+
+### TS-132
+
+**In History the line of a ride runs on across a stretch that was not recorded** · state · this repository · **open**
+
+- **Seen:** Found when docs/design.md was compared with the code. After a gap the line joins the last position before it to the first one after it, and nothing marks the stretch. The design says “marked”, and the track tile of the dashboard leaves such a stretch out.
+- **Why it matters:** The rider sees a road that nobody rode, such as a straight line over a lake.
+- **Fix:** The stretch is drawn differently, and the sentence under the track says what that means.
+- **Code:** ui/src/routes/(app)/history/[id]/+page.server.ts; ui/src/lib/ride/track.ts
+- **Resolution:** Open: comes in a later update.
+- **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md)
+
+### TS-135
+
+**The time in each heart-rate zone is worked out and shown nowhere** · content · this repository · **open**
+
+- **Seen:** Found when docs/design.md was compared with the code. The summary of every ride holds the seconds in each of the five zones, and no page shows them.
+- **Why it matters:** A rider who trains by zones looks for this figure first.
+- **Fix:** The page of a ride shows the time in each zone.
+- **Code:** ui/src/lib/ride/history.ts
+- **Resolution:** Open: comes in a later update.
+- **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md), [A ride: on a trainer](screens/ride-detail-static/README.md)
+
+### TS-136
+
+**No link can be made while the ride is paused** · state · this repository · **fixed**
+
+- **Seen:** Missed by the audit. In a pause the sheet says only “A link can be made while the ride is recording.”
+- **Why it matters:** A rider stops to send the link, and is refused because of the stop.
+- **Fix:** A link can be made in a pause too. Its page shows the pause at once.
+- **Code:** ui/src/lib/ride/ShareSheet.svelte; ui/src/lib/ride/live.ts
+- **Resolution:** Built as written (owner, 2026-12-25). A new link gets the figures of the moment at once, without waiting for the next turn of 5 s.
+- **Screens:** [Ride, sharing while paused](screens/ride-share-err-paused/README.md)
 
 ## Polish
 
@@ -1534,13 +1567,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-42
 
-**Apostrophes are straight** · content · this repository · **open**
+**Apostrophes are straight** · content · this repository · **fixed**
 
 - **Seen:** Every sentence of the app that has one uses the typewriter mark: "The map couldn't load.", "The ride can't be shown right now", "sofia.marin's ride".
 - **Why it matters:** DESIGN 9.6 asks for typographic apostrophes in prose.
 - **Fix:** Replace them in the copy, together with the kit’s fixed sentences, and add a lint for them.
 - **Code:** ui/src/routes/share/+page.svelte:86; ui/src/routes/share/+error.svelte; ui/src/lib/components/TrackMap.svelte:99; ui/src/lib/ride/ShareSheet.svelte
-- **Resolution:** The app’s own sentences have typographic apostrophes, and a test keeps them. Open: the kit’s own sentences stay straight.
+- **Resolution:** The app’s own sentences have typographic apostrophes, the page shown when the app cannot start included, and a test keeps them. The kit’s sentences have them since tenant kit 1.9.0.
 - **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride while the API is unreachable](screens/share-err-unreachable/README.md), [A ride: the map tiles failed](screens/ride-detail-map-failed/README.md)
 
 ### TS-66
@@ -1580,14 +1613,14 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-91
 
-**Nothing says what a role allows where it is given** · content · kit · **deferred**
+**Nothing says what a role allows where it is given** · content · kit · **fixed**
 
 - **Seen:** The Roles sheet and Add user offer "admin" and "rider" without a word about them, and the Roles page lists only codes such as "ride:write".
 - **Why it matters:** The person grants access from memory.
 - **Fix:** A role gets a description of one line in api/acl/roles.yaml, an additive field on tenantkit.identity.v1.Role, and it is shown under the name in the Roles sheet, in Add user and on the Roles page.
 - **Code:** go/acl/roles.go; proto/tenantkit/identity/v1/admin.proto; ui/packages/tenant-kit-ui/src/lib/screens/UsersScreen.svelte
 - **Same cause as:** KIT-32
-- **Resolution:** A new input that every tenant has to write, and a new contract field, for a refinement. Put to the owner; not built.
+- **Resolution:** Built with tenant kit 1.9.0, with the app’s own line for each role: "Records and shares their own rides, and sees nobody else’s" and "Manages people and sees nobody’s rides".
 - **Screens:** [Roles sheet of a user](screens/admin-users-roles/README.md), [Role removal refused: the last administrator](screens/admin-users-err-roles/README.md), [Roles](screens/admin-roles/README.md), [Add user sheet](screens/admin-users-add/README.md), [Add user, as a page (no-JS route)](screens/admin-users-add-page/README.md)
 
 ### TS-100
@@ -1645,6 +1678,28 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Code:** ui/src/lib/ride/when.ts
 - **Resolution:** Built as written.
 - **Screens:** [History](screens/history/README.md), [History, older rides](screens/history-older/README.md), [A ride: route, map and charts](screens/ride-detail/README.md)
+
+### TS-133
+
+**The line of a shared ride has no mark at its start** · visual · this repository · **open**
+
+- **Seen:** Found when docs/design.md was compared with the code. The design gives every track a start mark and an end mark. A shared ride has only the square at its end.
+- **Why it matters:** Whoever has the link cannot see in which direction the ride goes.
+- **Fix:** A mark where the line begins, which does not say that the ride began there.
+- **Code:** ui/src/lib/components/TrackLine.svelte; ui/src/lib/components/TrackMap.svelte
+- **Resolution:** Open: comes in a later update.
+- **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride, finished](screens/share-finished/README.md)
+
+### TS-134
+
+**The ascent does not say that it is approximate** · content · this repository · **open**
+
+- **Seen:** Found when docs/design.md was compared with the code. The ascent comes from the altitude of the GPS, smoothed. The design labels it “approximate”; History and the dashboard show the bare figure.
+- **Why it matters:** The rider takes it to be as exact as the distance.
+- **Fix:** The label says that the figure is approximate.
+- **Code:** ui/src/lib/ride/history.ts; ui/src/lib/ride/dashboard/tiles.ts
+- **Resolution:** Open: comes in a later update.
+- **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md)
 
 ## Screens
 
@@ -1704,10 +1759,10 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [History](screens/history/README.md) | `/history` | 8 | 0 | 5 | 7 | 1 |
 | [History, older rides](screens/history-older/README.md) | `/history?after=…` | 7 | 0 | 1 | 4 | 1 |
 | [History, a new rider](screens/history-empty/README.md) | `/history` | 7 | 0 | 0 | 3 | 0 |
-| [A ride: route, map and charts](screens/ride-detail/README.md) | `/history/[id]` | 8 | 1 | 1 | 6 | 2 |
+| [A ride: route, map and charts](screens/ride-detail/README.md) | `/history/[id]` | 8 | 1 | 1 | 8 | 3 |
 | [A ride: 163 km and a 90-character name](screens/ride-detail-long/README.md) | `/history/[id]` | 7 | 1 | 0 | 2 | 0 |
 | [A ride, imperial units](screens/ride-detail-imperial/README.md) | `/history/[id]` | 7 | 1 | 0 | 1 | 0 |
-| [A ride: on a trainer](screens/ride-detail-static/README.md) | `/history/[id]` | 7 | 0 | 0 | 2 | 0 |
+| [A ride: on a trainer](screens/ride-detail-static/README.md) | `/history/[id]` | 7 | 0 | 0 | 3 | 0 |
 | [A ride: the map tiles failed](screens/ride-detail-map-failed/README.md) | `/history/[id]` | 7 | 0 | 0 | 1 | 2 |
 | [A ride: not finished](screens/ride-detail-open/README.md) | `/history/[id]` | 7 | 1 | 0 | 1 | 0 |
 | [A ride: chart data open](screens/ride-detail-data/README.md) | `/history/[id]` | 7 | 0 | 0 | 0 | 0 |
@@ -1719,11 +1774,11 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Settings, a section saved](screens/settings-saved/README.md) | `/settings` | 7 | 0 | 1 | 0 | 0 |
 | [Settings, values refused](screens/settings-refused/README.md) | `/settings` | 7 | 0 | 2 | 3 | 0 |
 | [Account, sharing privacy refused](screens/account-privacy-refused/README.md) | `/settings, before: /account` | 7 | 0 | 1 | 3 | 0 |
-| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 6 | 2 | 2 |
+| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 6 | 2 | 3 |
 | [A shared ride, figures only](screens/share-figures/README.md) | `/share` | 7 | 0 | 0 | 0 | 1 |
 | [A shared ride, before its first figures](screens/share-waiting/README.md) | `/share` | 7 | 0 | 1 | 0 | 0 |
 | [A shared ride, no signal from the rider](screens/share-silent/README.md) | `/share` | 7 | 1 | 1 | 1 | 1 |
-| [A shared ride, finished](screens/share-finished/README.md) | `/share` | 7 | 1 | 3 | 2 | 1 |
+| [A shared ride, finished](screens/share-finished/README.md) | `/share` | 7 | 1 | 3 | 2 | 2 |
 | [A shared ride whose link has ended](screens/share-ended/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
 | [Sign in, the app cannot be reached](screens/login-err-unreachable/README.md) | `/login` | 6 | 0 | 0 | 3 | 0 |
 | [Sign in, single sign-on needs linking first](screens/login-err-sso/README.md) | `/login` | 6 | 0 | 0 | 1 | 0 |
@@ -1785,7 +1840,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Ride, a share link refused by the server](screens/ride-share-err-refused/README.md) | `/ride` | 6 | 0 | 0 | 1 | 0 |
 | [Ride, a share link that got no answer](screens/ride-share-err-failed/README.md) | `/ride` | 6 | 0 | 2 | 0 | 0 |
 | [Ride, five live links](screens/ride-share-err-limit/README.md) | `/ride` | 6 | 0 | 1 | 1 | 0 |
-| [Ride, sharing while paused](screens/ride-share-err-paused/README.md) | `/ride` | 6 | 0 | 0 | 0 | 0 |
+| [Ride, sharing while paused](screens/ride-share-err-paused/README.md) | `/ride` | 6 | 0 | 0 | 1 | 0 |
 | [Ride, the link just copied](screens/ride-share-copied/README.md) | `/ride` | 6 | 0 | 0 | 1 | 0 |
 | [Ride, a link revoked with no connection](screens/ride-share-err-revoke-offline/README.md) | `/ride` | 6 | 0 | 0 | 0 | 0 |
 | [On this phone, a ride waiting for a connection](screens/rides-err-offline/README.md) | `/rides` | 6 | 0 | 0 | 0 | 0 |

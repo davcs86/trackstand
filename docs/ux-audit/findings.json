@@ -1219,7 +1219,7 @@
    "who": "rider (riley)",
    "kit": false,
    "works": "The button is off and a sentence says when it comes back.",
-   "verdict": "Good."
+   "verdict": "The sheet refuses just when a rider has the time to send a link."
   },
   {
    "id": "ride-share-copied",
@@ -2406,8 +2406,8 @@
     "ride-detail-map-failed": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "The app’s own sentences have typographic apostrophes, and a test keeps them. Open: the kit’s own sentences stay straight."
+   "status": "fixed",
+   "resolution": "The app’s own sentences have typographic apostrophes, the page shown when the app cannot start included, and a test keeps them. The kit’s sentences have them since tenant kit 1.9.0."
   },
   {
    "id": "TS-43",
@@ -3079,7 +3079,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built. The question also covers a finished ride that nothing would send. If the phone’s storage does not say within 3 s whether a ride is open, Sign out ends the session, deletes nothing, and what stays opens only after the rider has signed in again. For a ride that cannot be read, the sentence is split into title and description."
+   "resolution": "Built. The question also covers a finished ride that nothing would send. If the phone’s storage does not say within 3 s whether a ride is open, Sign out asks: \"What is saved on this device can’t be read, so there may be changes that have not been sent to your account yet. They stay on this device.\", with Sign out and Stay. Sign out then ends the session, deletes nothing, and what stays opens only after the rider has signed in again. The kit asks the same question, but waits without a limit for a storage that never answers, and leaves the offline pages open after it. It gets the limit in a later version. The app goes on removing the identity itself, and keeps its own dialog for that. For a ride that cannot be read, the sentence is split into title and description."
   },
   {
    "id": "TS-69",
@@ -3647,8 +3647,8 @@
    "same_as": [
     "KIT-32"
    ],
-   "status": "deferred",
-   "resolution": "A new input that every tenant has to write, and a new contract field, for a refinement. Put to the owner; not built."
+   "status": "fixed",
+   "resolution": "Built with tenant kit 1.9.0, with the app’s own line for each role: \"Records and shares their own rides, and sees nobody else’s\" and \"Manages people and sees nobody’s rides\"."
   },
   {
    "id": "TS-92",
@@ -3789,8 +3789,8 @@
    "same_as": [
     "KIT-47"
    ],
-   "status": "deferred",
-   "resolution": "DESIGN 8.2 fixes this text as an owner decision (\"<refusal> is the name the API gave, and the field when it named one\"). Put to the owner; not changed."
+   "status": "fixed",
+   "resolution": "Built with tenant kit 1.9.0: the app has a sentence for each refusal its server names. A value that the server’s validation rules refuse still shows the server’s own English text, until kit 1.10.0 names that refusal."
   },
   {
    "id": "TS-98",
@@ -3985,7 +3985,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as written."
+   "resolution": "Built as written. Since tenant kit 1.9.0 the sync status counts such a ride too (\"1 not sent\" in place of \"Synced\"), and its sheet leads to it."
   },
   {
    "id": "TS-107",
@@ -4223,7 +4223,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. The page of a live ride still tells much more to somebody who records it all through the ride with a program and has a road map: at 500 m the start and the end to between 10 and 20 m after one ride, and to under 10 m after three. A link with the figures only has no position in it. Details are in docs/design.md, section 9."
+   "resolution": "Built as written (owner, 2026-12-25). The gap tells the square, 300 m wide at 500 m, not the place in it, and it is the same on every ride. Everything within the distance stays hidden. The page of a live ride still tells much more to somebody who records it all through the ride with a program and has a road map: at 500 m the start and the end to between 10 and 20 m after one ride, and to under 10 m after three. Decided (owner, 2026-12-25): such a link keeps its current figures, because leaving out the speed changes nothing, and the sheet that makes it says it instead, with the way out: \"Someone who records this page during the whole ride can work out where you start and end. For a ride from or to home, choose Figures only.\" Measured in a review (medians): as built 13, 7 and 4 m after 1, 3 and 10 rides; without the speed the same; without any live figure and drawn anew by the minute 88, 41 and 20 m. A link with the figures only has no position in it. Details are in docs/design.md, section 9."
   },
   {
    "id": "TS-120",
@@ -4349,7 +4349,7 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as written."
+   "resolution": "Built as written. A sheet is no longer opened with the data of its last opening either, such as Rename with the name before the change."
   },
   {
    "id": "TS-127",
@@ -4438,7 +4438,94 @@
    },
    "same_as": [],
    "status": "fixed",
-   "resolution": "Built as written (owner, 2026-12-25). Until every chunk is there the page says “yet”, as a line may still come."
+   "resolution": "Built as written (owner, 2026-12-25). Until every chunk is there the page says “yet”, as a line may still come. While there is nothing to draw from, because no accurate position has arrived, nothing is hidden, and the page says “No position yet. The track appears once the phone has one.”"
+  },
+  {
+   "id": "TS-132",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "In History the line of a ride runs on across a stretch that was not recorded",
+   "evidence": "Found when docs/design.md was compared with the code. After a gap the line joins the last position before it to the first one after it, and nothing marks the stretch. The design says “marked”, and the track tile of the dashboard leaves such a stretch out.",
+   "why": "The rider sees a road that nobody rode, such as a straight line over a lake.",
+   "fix": "The stretch is drawn differently, and the sentence under the track says what that means.",
+   "code": "ui/src/routes/(app)/history/[id]/+page.server.ts; ui/src/lib/ride/track.ts",
+   "where": {
+    "ride-detail": "all"
+   },
+   "same_as": [],
+   "status": "open",
+   "resolution": "Open: comes in a later update."
+  },
+  {
+   "id": "TS-133",
+   "severity": "polish",
+   "category": "visual",
+   "owner": "tenant",
+   "title": "The line of a shared ride has no mark at its start",
+   "evidence": "Found when docs/design.md was compared with the code. The design gives every track a start mark and an end mark. A shared ride has only the square at its end.",
+   "why": "Whoever has the link cannot see in which direction the ride goes.",
+   "fix": "A mark where the line begins, which does not say that the ride began there.",
+   "code": "ui/src/lib/components/TrackLine.svelte; ui/src/lib/components/TrackMap.svelte",
+   "where": {
+    "share": "all",
+    "share-finished": "all"
+   },
+   "same_as": [],
+   "status": "open",
+   "resolution": "Open: comes in a later update."
+  },
+  {
+   "id": "TS-134",
+   "severity": "polish",
+   "category": "content",
+   "owner": "tenant",
+   "title": "The ascent does not say that it is approximate",
+   "evidence": "Found when docs/design.md was compared with the code. The ascent comes from the altitude of the GPS, smoothed. The design labels it “approximate”; History and the dashboard show the bare figure.",
+   "why": "The rider takes it to be as exact as the distance.",
+   "fix": "The label says that the figure is approximate.",
+   "code": "ui/src/lib/ride/history.ts; ui/src/lib/ride/dashboard/tiles.ts",
+   "where": {
+    "ride-detail": "all"
+   },
+   "same_as": [],
+   "status": "open",
+   "resolution": "Open: comes in a later update."
+  },
+  {
+   "id": "TS-135",
+   "severity": "minor",
+   "category": "content",
+   "owner": "tenant",
+   "title": "The time in each heart-rate zone is worked out and shown nowhere",
+   "evidence": "Found when docs/design.md was compared with the code. The summary of every ride holds the seconds in each of the five zones, and no page shows them.",
+   "why": "A rider who trains by zones looks for this figure first.",
+   "fix": "The page of a ride shows the time in each zone.",
+   "code": "ui/src/lib/ride/history.ts",
+   "where": {
+    "ride-detail": "all",
+    "ride-detail-static": "all"
+   },
+   "same_as": [],
+   "status": "open",
+   "resolution": "Open: comes in a later update."
+  },
+  {
+   "id": "TS-136",
+   "severity": "minor",
+   "category": "state",
+   "owner": "tenant",
+   "title": "No link can be made while the ride is paused",
+   "evidence": "Missed by the audit. In a pause the sheet says only “A link can be made while the ride is recording.”",
+   "why": "A rider stops to send the link, and is refused because of the stop.",
+   "fix": "A link can be made in a pause too. Its page shows the pause at once.",
+   "code": "ui/src/lib/ride/ShareSheet.svelte; ui/src/lib/ride/live.ts",
+   "where": {
+    "ride-share-err-paused": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built as written (owner, 2026-12-25). A new link gets the figures of the moment at once, without waiting for the next turn of 5 s."
   }
  ]
 }

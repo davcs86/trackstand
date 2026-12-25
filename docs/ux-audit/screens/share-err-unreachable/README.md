@@ -12,7 +12,7 @@
 
 | Severity | Finding | Status |
 |---|---|---|
-| polish | [TS-42](../../README.md#ts-42) Apostrophes are straight | open |
+| polish | [TS-42](../../README.md#ts-42) Apostrophes are straight | fixed |
 | polish | [TS-74](../../README.md#ts-74) The shared page says "Try again in a moment." and has no button for it | fixed |
 
 ## Screenshots

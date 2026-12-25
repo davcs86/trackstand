@@ -6,17 +6,19 @@
 
 **What works:** The button is off and a sentence says when it comes back.
 
-**Verdict before the fixes:** Good.
+**Verdict before the fixes:** The sheet refuses just when a rider has the time to send a link.
 
 ## Findings on this screen
 
-None.
+| Severity | Finding | Status |
+|---|---|---|
+| minor | [TS-136](../../README.md#ts-136) No link can be made while the ride is paused | fixed |
 
 ## Screenshots
 
 ### phone-390-light
 
-No finding in this capture.
+- **minor:** [TS-136](../../README.md#ts-136) No link can be made while the ride is paused
 
 | Before | After |
 |---|---|
@@ -24,7 +26,7 @@ No finding in this capture.
 
 ### phone-390-dark
 
-No finding in this capture.
+- **minor:** [TS-136](../../README.md#ts-136) No link can be made while the ride is paused
 
 | Before | After |
 |---|---|
@@ -32,13 +34,13 @@ No finding in this capture.
 
 ### phone-360-light
 
-No finding in this capture.
+- **minor:** [TS-136](../../README.md#ts-136) No link can be made while the ride is paused
 
 <img src="after/phone-360-light.webp" width="260" alt="Ride, sharing while paused, phone-360-light, after">
 
 ### tablet-768-light
 
-No finding in this capture.
+- **minor:** [TS-136](../../README.md#ts-136) No link can be made while the ride is paused
 
 | Before | After |
 |---|---|
@@ -46,7 +48,7 @@ No finding in this capture.
 
 ### desktop-1280-light
 
-No finding in this capture.
+- **minor:** [TS-136](../../README.md#ts-136) No link can be made while the ride is paused
 
 | Before | After |
 |---|---|
@@ -54,6 +56,6 @@ No finding in this capture.
 
 ### desktop-1280-dark
 
-No finding in this capture.
+- **minor:** [TS-136](../../README.md#ts-136) No link can be made while the ride is paused
 
 <img src="after/desktop-1280-dark.webp" width="720" alt="Ride, sharing while paused, desktop-1280-dark, after">
