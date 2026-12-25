@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { bigTextMisfits, makeRider, newRider, seedRide, workerActive, type SeedSample } from './ride';
+import { bigTextMisfits, makeRider, newRider, seedRide, underZoom, workerActive, type SeedSample } from './ride';
 
 // The map on the history ride page (design § 7). The tile server is never called: every tile request is routed to a stub.
 // The UI runs with the default MAP_TILE_URL (scripts/ui-e2e.sh is generated and sets none).
@@ -26,8 +26,21 @@ const samples: SeedSample[] = [...Array(120).keys()].map((i) => ({
 /** The same with 2 km between the 60th fix and the 61st, not recorded. */
 const holed = samples.map((s, i) => (i < 60 ? s : { ...s, lat: s.lat! + 0.018, ...(i === 60 && { gap: true }) }));
 
+/** Once round the corners, given in metres east and north of (51.5, -0.12), with a fix every 8 m or less. */
+const round = (corners: [number, number][]): SeedSample[] =>
+	corners
+		.flatMap(([x, y], i) => {
+			const [toX, toY] = corners[(i + 1) % corners.length];
+			const n = Math.ceil(Math.hypot(toX - x, toY - y) / 8);
+			return [...Array(n).keys()].map((k) => [x + ((toX - x) * k) / n, y + ((toY - y) * k) / n]);
+		})
+		.map(([x, y], i) => ({ t_ms: i * 1000, lat: 51.5 + y / 111_195, lon: -0.12 + x / 69_220, speed: 8, distance: i * 8 }));
+const box = (wide: number, high: number) => round([[0, 0], [wide, 0], [wide, high], [0, high]]);
+
 let routeId = '';
 let holedId = '';
+const outlines = { wide: '', high: '' };
+let diamondId = '';
 
 test.beforeAll(async ({ browser }) => {
 	test.setTimeout(120_000);
@@ -37,6 +50,11 @@ test.beforeAll(async ({ browser }) => {
 	await signIn(page, rider);
 	routeId = await seedRide(page.request, { kind: 'RIDE_KIND_ROUTE', startedAt: '2026-12-14T10:00:00Z', name: 'Map loop', samples });
 	holedId = await seedRide(page.request, { kind: 'RIDE_KIND_ROUTE', startedAt: '2026-12-13T10:00:00Z', name: 'With a gap', samples: holed });
+	const seed = (name: string, of: SeedSample[]) =>
+		seedRide(page.request, { kind: 'RIDE_KIND_ROUTE', startedAt: '2026-12-12T10:00:00Z', name, samples: of });
+	outlines.wide = await seed('Wide', box(1300, 650));
+	outlines.high = await seed('High', box(650, 1300));
+	diamondId = await seed('Diamond', round([[745, 0], [1490, 535], [745, 1070], [0, 535]]));
 	await context.close();
 });
 
@@ -96,6 +114,29 @@ test('a stretch that was not recorded is a dashed line, on the map, drawn, and w
 	await expect(plain.getByText('Start: circle. End: square.', { exact: true })).toBeVisible();
 	await expect(track(plain).locator('path[stroke-dasharray]')).toHaveCount(0);
 	await context.close();
+});
+
+test('the line and its marks lie beside the zoom buttons, not under them, wide or high', async ({ page }) => {
+	await stubTiles(page);
+	await signIn(page, rider);
+	for (const [name, id] of Object.entries(outlines))
+		for (const width of [320, 390, 1280]) {
+			await page.setViewportSize({ width, height: 844 });
+			await page.goto(`/history/${id}`);
+			await expect(map(page)).toBeVisible();
+			expect.soft(await underZoom(map(page)), `${name}, ${width} px`).toEqual([]);
+		}
+});
+
+test('a line whose corner the zoom buttons leave free is as large as without them', async ({ page }) => {
+	await stubTiles(page);
+	await signIn(page, rider);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/history/${diamondId}`);
+	await expect(map(page)).toBeVisible();
+	expect(await underZoom(map(page))).toEqual([]);
+	// 250 of 326 px: with the strip of the buttons left free, the next zoom step would halve it.
+	expect((await map(page).locator('.track-line').boundingBox())!.width).toBeGreaterThan(240);
 });
 
 test('text at 200 %: the attribution lies beside the zoom buttons, not over them', async ({ page }) => {

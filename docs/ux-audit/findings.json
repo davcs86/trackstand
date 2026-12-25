@@ -4526,6 +4526,25 @@
    "same_as": [],
    "status": "fixed",
    "resolution": "Built as written (owner, 2026-12-25). A new link gets the figures of the moment at once, without waiting for the next turn of 5 s."
+  },
+  {
+   "id": "TS-137",
+   "severity": "minor",
+   "category": "layout",
+   "owner": "tenant",
+   "title": "The zoom buttons of the map cover a part of the line",
+   "evidence": "Missed by the audit, found in a review. The map leaves 16 px at every side of the line, and its zoom buttons take 58 by 103 px of the top left corner. At 390 px they covered a part of about one line in eight, by an estimate with made-up rides.",
+   "why": "The rider, or a viewer of a shared ride, cannot see where that part of the ride went, and the start or the end may be hidden too.",
+   "fix": "The line and its marks keep clear of the buttons.",
+   "code": "ui/src/lib/components/TrackMap.svelte",
+   "where": {
+    "ride-detail": "all",
+    "share": "all",
+    "share-finished": "all"
+   },
+   "same_as": [],
+   "status": "fixed",
+   "resolution": "Built. The line keeps clear of the buttons (owner, 2026-12-25). The room is taken only by a line that would run under them, which can cost one zoom step and so half its size; every other line is drawn as before. On a shared ride the room then stays while the page is open (call, 2026-12-25)."
   }
  ]
 }

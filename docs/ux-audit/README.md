@@ -37,7 +37,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 |---|---|---|---|---|---|---|
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 41 | 0 | 0 | 0 | 42 |
-| minor | 0 | 71 | 0 | 0 | 0 | 71 |
+| minor | 0 | 72 | 0 | 0 | 0 | 72 |
 | polish | 0 | 15 | 0 | 0 | 0 | 15 |
 
 ## Consolidated: one cause, several screens
@@ -133,6 +133,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [TS-115](README.md#ts-115) Two accessibility tests of the ride screens need two thirds of their time | tenant | 4 | - |
 | [TS-116](README.md#ts-116) A tab that was open undoes a tightened Sharing privacy | tenant | 3 | - |
 | [TS-125](README.md#ts-125) Without JavaScript a date without a clock has UTC after it | tenant | 3 | - |
+| [TS-137](README.md#ts-137) The zoom buttons of the map cover a part of the line | tenant | 3 | - |
 
 ## Critical
 
@@ -1530,6 +1531,17 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 - **Resolution:** Built as written (owner, 2026-12-25). A new link gets the figures of the moment at once, without waiting for the next turn of 5 s.
 - **Screens:** [Ride, sharing while paused](screens/ride-share-err-paused/README.md)
 
+### TS-137
+
+**The zoom buttons of the map cover a part of the line** · layout · this repository · **fixed**
+
+- **Seen:** Missed by the audit, found in a review. The map leaves 16 px at every side of the line, and its zoom buttons take 58 by 103 px of the top left corner. At 390 px they covered a part of about one line in eight, by an estimate with made-up rides.
+- **Why it matters:** The rider, or a viewer of a shared ride, cannot see where that part of the ride went, and the start or the end may be hidden too.
+- **Fix:** The line and its marks keep clear of the buttons.
+- **Code:** ui/src/lib/components/TrackMap.svelte
+- **Resolution:** Built. The line keeps clear of the buttons (owner, 2026-12-25). The room is taken only by a line that would run under them, which can cost one zoom step and so half its size; every other line is drawn as before. On a shared ride the room then stays while the page is open (call, 2026-12-25).
+- **Screens:** [A ride: route, map and charts](screens/ride-detail/README.md), [A shared ride, live with the map](screens/share/README.md), [A shared ride, finished](screens/share-finished/README.md)
+
 ## Polish
 
 ### TS-39
@@ -1759,7 +1771,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [History](screens/history/README.md) | `/history` | 8 | 0 | 5 | 7 | 1 |
 | [History, older rides](screens/history-older/README.md) | `/history?after=…` | 7 | 0 | 1 | 4 | 1 |
 | [History, a new rider](screens/history-empty/README.md) | `/history` | 7 | 0 | 0 | 3 | 0 |
-| [A ride: route, map and charts](screens/ride-detail/README.md) | `/history/[id]` | 8 | 1 | 1 | 8 | 3 |
+| [A ride: route, map and charts](screens/ride-detail/README.md) | `/history/[id]` | 8 | 1 | 1 | 9 | 3 |
 | [A ride: 163 km and a 90-character name](screens/ride-detail-long/README.md) | `/history/[id]` | 7 | 1 | 0 | 2 | 0 |
 | [A ride, imperial units](screens/ride-detail-imperial/README.md) | `/history/[id]` | 7 | 1 | 0 | 1 | 0 |
 | [A ride: on a trainer](screens/ride-detail-static/README.md) | `/history/[id]` | 7 | 0 | 0 | 3 | 0 |
@@ -1774,11 +1786,11 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | [Settings, a section saved](screens/settings-saved/README.md) | `/settings` | 7 | 0 | 1 | 0 | 0 |
 | [Settings, values refused](screens/settings-refused/README.md) | `/settings` | 7 | 0 | 2 | 3 | 0 |
 | [Account, sharing privacy refused](screens/account-privacy-refused/README.md) | `/settings, before: /account` | 7 | 0 | 1 | 3 | 0 |
-| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 6 | 2 | 3 |
+| [A shared ride, live with the map](screens/share/README.md) | `/share` | 7 | 1 | 6 | 3 | 3 |
 | [A shared ride, figures only](screens/share-figures/README.md) | `/share` | 7 | 0 | 0 | 0 | 1 |
 | [A shared ride, before its first figures](screens/share-waiting/README.md) | `/share` | 7 | 0 | 1 | 0 | 0 |
 | [A shared ride, no signal from the rider](screens/share-silent/README.md) | `/share` | 7 | 1 | 1 | 1 | 1 |
-| [A shared ride, finished](screens/share-finished/README.md) | `/share` | 7 | 1 | 3 | 2 | 2 |
+| [A shared ride, finished](screens/share-finished/README.md) | `/share` | 7 | 1 | 3 | 3 | 2 |
 | [A shared ride whose link has ended](screens/share-ended/README.md) | `/share` | 7 | 0 | 0 | 0 | 0 |
 | [Sign in, the app cannot be reached](screens/login-err-unreachable/README.md) | `/login` | 6 | 0 | 0 | 3 | 0 |
 | [Sign in, single sign-on needs linking first](screens/login-err-sso/README.md) | `/login` | 6 | 0 | 0 | 1 | 0 |

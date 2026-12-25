@@ -222,6 +222,11 @@ What a map costs in privacy: the viewer's browser asks the Foundation's servers 
 they learn the viewer's address and roughly where the ride is. The map is fitted to the visible part of the track
 only (§ 9's hidden ends are outside it). The sheet that mints a link says this.
 
+No part of the line, nor one of its marks, lies under the map's zoom buttons (owner, 2026-12-25). The line is fitted
+with 16 px at every side. Only when a part of it would lie under the buttons is their strip left free as well: the map
+zooms in whole steps, so a line that no longer fits is drawn at half its size. On a shared ride the strip then stays
+free while the page is open, so that a line that grows does not jump between the two (call, 2026-12-25).
+
 Tests never call the real tile server (the policy blocks automated clients): tile requests are routed to a stub.
 
 ## 8. Dashboard

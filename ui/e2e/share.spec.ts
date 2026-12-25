@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test';
 import { origin, ownAddress, signIn } from './env';
-import { bigTextMisfits, fakeSensors, makeRider, newRider, finishRide, upload } from './ride';
+import { bigTextMisfits, fakeSensors, makeRider, newRider, finishRide, underZoom, upload } from './ride';
 import { sharedRouteRide } from './share';
 
 // Sharing a ride in progress (design § 9): the sheet on the ride screen mints a link shown once and revokes it through
@@ -244,6 +244,46 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	expect(data.status()).toBe(200);
 	expect(data.headers()['cache-control']).toBe('no-store');
 	expect(await data.text()).toContain(rider.username);
+	await viewer.close();
+});
+
+test('while a shared line grows it keeps clear of the zoom buttons, and the room for them stays once it is taken', async ({ browser, page }) => {
+	test.setTimeout(90_000);
+	await signIn(page, rider);
+	const { token } = await sharedRouteRide(page.request, true);
+	await page.request.post('/logout', { headers: { origin }, maxRedirects: 0 });
+	// Points in px at zoom 14, east and south of (51.5, -0.12).
+	const PX = 360 / (256 * 2 ** 14);
+	let shown: [number, number][] | undefined;
+	const viewer = await viewerContext(browser);
+	const watch = await viewer.newPage();
+	await watch.setViewportSize({ width: 390, height: 844 });
+	await stubTiles(watch);
+	await watch.route('**/share?t=*', async (route) => {
+		if (route.request().isNavigationRequest() || !shown) return route.continue();
+		const response = await route.fetch();
+		const track = shown.map(([x, y]) => ({ lat: 51.5 - y * PX * Math.cos((51.5 * Math.PI) / 180), lon: -0.12 + x * PX, breakBefore: false }));
+		await route.fulfill({ response, json: { ...((await response.json()) as object), track } });
+	});
+	await watch.goto(`/share?t=${token}`);
+	const map = watch.getByRole('region', { name: 'Map of the ride' });
+	await expect(map).toBeVisible();
+	const look = async () => {
+		const [line, around] = [(await map.locator('.track-line').boundingBox())!, (await map.boundingBox())!];
+		return { width: line.width, middle: line.x + line.width / 2 - around.x - around.width / 2 };
+	};
+	const grows = async (track: [number, number][], width: number, middle: number) => {
+		shown = track;
+		await expect.poll(async () => Math.abs((await look()).width - width), { timeout: 15_000 }).toBeLessThan(8);
+		expect(await underZoom(map)).toEqual([]);
+		expect(Math.abs((await look()).middle - middle)).toBeLessThan(4);
+	};
+	// Free of the buttons in the middle of the map; then under them, so beside them at half the size.
+	await grows([[100, 0], [300, 200]], 200, 0);
+	await grows([[100, 0], [0, 0], [300, 200]], 150, 29);
+	// In view: nothing moves. Out of view: free of them in the middle too, but the room stays.
+	await grows([[100, 0], [0, 0], [300, 200], [340, 190]], 170, 39);
+	await grows([[100, 0], [0, 0], [300, 200], [800, 150]], 200, 29);
 	await viewer.close();
 });
 
