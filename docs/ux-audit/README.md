@@ -38,7 +38,7 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 | critical | 0 | 8 | 0 | 0 | 0 | 8 |
 | major | 1 | 41 | 0 | 0 | 0 | 42 |
 | minor | 2 | 69 | 0 | 0 | 0 | 71 |
-| polish | 2 | 13 | 0 | 0 | 0 | 15 |
+| polish | 1 | 14 | 0 | 0 | 0 | 15 |
 
 ## Consolidated: one cause, several screens
 
@@ -1681,13 +1681,13 @@ The pictures under "after" show every screen at 360 and 390 px, and all but the 
 
 ### TS-133
 
-**The line of a shared ride has no mark at its start** · visual · this repository · **open**
+**The line of a shared ride has no mark at its start** · visual · this repository · **fixed**
 
 - **Seen:** Found when docs/design.md was compared with the code. The design gives every track a start mark and an end mark. A shared ride has only the square at its end.
 - **Why it matters:** Whoever has the link cannot see in which direction the ride goes.
 - **Fix:** A mark where the line begins, which does not say that the ride began there.
 - **Code:** ui/src/lib/components/TrackLine.svelte; ui/src/lib/components/TrackMap.svelte
-- **Resolution:** Open: comes in a later update.
+- **Resolution:** Built: a circle where the visible line begins, drawn and on the map. The sentence calls it "the first point shown", which does not say that the ride began there. It stands on the first point of the line that the page has anyway, so it tells nothing new about the hidden start: tried with 1000 made-up rides from 40 places, whoever looks for the hidden place from the marks alone gets as far as from the line without them, to the middle of the hidden square.
 - **Screens:** [A shared ride, live with the map](screens/share/README.md), [A shared ride, finished](screens/share-finished/README.md)
 
 ### TS-134

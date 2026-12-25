@@ -191,6 +191,10 @@ phone (ride screen): fitted to the box, start and current or end marks, a scale 
 for them, north up. That line is the whole picture on the ride screen, offline, without JavaScript, and whenever tiles
 do not load.
 
+On a shared ride the circle stands where the visible line begins, and the sentence under the track calls it "the first
+point shown": neither says that the ride began there (§ 9). It is drawn from the points that the page receives for the
+line, and from nothing else.
+
 On the ride page in history a stretch that was not recorded is a dashed straight line between the fixes either side of
 it, drawn and on the map, and the sentence under the track ends with "Dashed line: not recorded." Fixes at most 30 m
 apart, a pause on the spot, are joined. The track tile of the dashboard leaves such a stretch out.

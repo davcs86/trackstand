@@ -4472,8 +4472,8 @@
     "share-finished": "all"
    },
    "same_as": [],
-   "status": "open",
-   "resolution": "Open: comes in a later update."
+   "status": "fixed",
+   "resolution": "Built: a circle where the visible line begins, drawn and on the map. The sentence calls it \"the first point shown\", which does not say that the ride began there. It stands on the first point of the line that the page has anyway, so it tells nothing new about the hidden start: tried with 1000 made-up rides from 40 places, whoever looks for the hidden place from the marks alone gets as far as from the line without them, to the middle of the hidden square."
   },
   {
    "id": "TS-134",

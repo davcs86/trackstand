@@ -18,8 +18,8 @@ export type TrackOf = 'ride' | 'rider' | 'finished';
 
 const LEGENDS: Record<TrackOf, string> = {
 	ride: 'Start: circle. End: square.',
-	rider: 'Square: the rider, shown behind where they are.',
-	finished: 'Square: the last point shown. The rider may hide the start and the end.'
+	rider: 'Circle: the first point shown. Square: the rider, shown behind where they are.',
+	finished: 'Circle: the first point shown. Square: the last point shown. The rider may hide the start and the end.'
 };
 
 /** The sentence under a track, drawn or on a map: what its marks stand for. */

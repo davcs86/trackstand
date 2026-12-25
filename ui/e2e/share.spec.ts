@@ -206,10 +206,13 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	const map = watch.getByRole('region', { name: 'Map of the ride' });
 	await expect(map).toBeVisible();
 	await expect(watch.getByRole('img', { name: 'Track of the ride, north up' })).toHaveCount(0);
-	// One run of the track and one mark, the rider, on its last point: the start is hidden, so it has no mark.
-	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(1);
+	// One run of the track and two marks: the rider on its last point, and a circle on the first point of the line shown.
+	await expect(map.locator('.track-line')).toHaveCount(1);
 	await expect(map.locator('.leaflet-marker-pane .track-end')).toHaveCount(1);
-	await expect(watch.getByText('Square: the rider, shown behind where they are.')).toBeVisible();
+	const [line, circle] = await Promise.all(['.track-line', '.track-start'].map((of) => map.locator(of).getAttribute('d')));
+	const [x, y] = /^M(-?\d+) (-?\d+)/.exec(line!)!.slice(1).map(Number);
+	expect(circle).toMatch(new RegExp(`^M${x - 7},${y}a7,7 `));
+	await expect(watch.getByText('Circle: the first point shown. Square: the rider, shown behind where they are.', { exact: true })).toBeVisible();
 	await expect(map.getByRole('link', { name: 'OpenStreetMap contributors' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
 	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
 	await expect.poll(() => seen.length).toBeGreaterThan(0);
@@ -221,7 +224,8 @@ test('with location, the viewer gets the visible track on the stubbed map, and t
 	// The 5 s refresh redraws the track on the same map: it is not built again.
 	await map.evaluate((el) => ((el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept = 'yes'));
 	await watch.waitForResponse((r) => r.url().startsWith(`${origin}/share?t=`) && !r.request().isNavigationRequest(), { timeout: 10_000 });
-	await expect(map.locator('.leaflet-overlay-pane path')).toHaveCount(1);
+	await expect(map.locator('.track-line')).toHaveCount(1);
+	await expect(map.locator('.track-start')).toHaveCount(1);
 	await expect(map.locator('.leaflet-marker-pane .track-end')).toHaveCount(1);
 	expect(await map.evaluate((el) => (el.querySelector('.leaflet-map-pane') as HTMLElement).dataset.kept)).toBe('yes');
 
@@ -259,7 +263,11 @@ test('without JavaScript the page renders the figures and the drawn track, and r
 	await expect(watch.getByRole('heading', { level: 1, name: `${rider.username}’s ride` })).toBeVisible();
 	await expect(watch.getByText(/^150 bpm$/)).toBeVisible();
 	await expect(watch.getByText(UPDATED)).toBeVisible();
-	await expect(watch.getByRole('img', { name: 'Track of the ride, north up' })).toBeVisible();
+	const track = watch.getByRole('img', { name: 'Track of the ride, north up' });
+	const [, x, y] = /^M([\d.]+) ([\d.]+) L/.exec((await track.locator('path[data-track]').getAttribute('d'))!)!;
+	await expect(track.locator('circle')).toHaveCount(1);
+	await expect(track.locator(`circle[cx="${x}"][cy="${y}"]`)).toBeVisible();
+	await expect(watch.getByText('Circle: the first point shown. Square: the rider, shown behind where they are.', { exact: true })).toBeVisible();
 	// The meta refresh loads the page again after 15 s, with no script.
 	const again = await watch.waitForResponse((r) => r.url().startsWith(`${origin}/share?t=`) && r.request().isNavigationRequest(), { timeout: 20_000 });
 	expect(again.status()).toBe(200);

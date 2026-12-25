@@ -50,6 +50,14 @@ test('a stretch that was not recorded is a line of its own, from the point befor
 	for (const of of ['rider', 'finished'] as const) expect(legendOf(of, hidden)).toBe(legendOf(of, points));
 });
 
+test('the sentence under a shared track says that its circle is the first point shown, not the start', () => {
+	const points = pts(3, (i) => ({ lat: 51 + i * 0.001, lon: 0 }));
+	expect(legendOf('rider', points)).toBe('Circle: the first point shown. Square: the rider, shown behind where they are.');
+	expect(legendOf('finished', points)).toBe(
+		'Circle: the first point shown. Square: the last point shown. The rider may hide the start and the end.'
+	);
+});
+
 test('a lone point between breaks is a dot', () => {
 	const t = fitTrack(
 		[

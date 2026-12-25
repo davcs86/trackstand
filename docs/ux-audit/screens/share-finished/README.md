@@ -19,7 +19,7 @@
 | minor | [TS-34](../../README.md#ts-34) A finished shared ride still reads as live | fixed |
 | minor | [TS-131](../../README.md#ts-131) A shared page without a track always says that it cannot be shown yet | fixed |
 | polish | [TS-40](../../README.md#ts-40) The age on the shared page counts seconds in lower case | fixed |
-| polish | [TS-133](../../README.md#ts-133) The line of a shared ride has no mark at its start | open |
+| polish | [TS-133](../../README.md#ts-133) The line of a shared ride has no mark at its start | fixed |
 
 ## Screenshots
 

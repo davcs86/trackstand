@@ -7,8 +7,8 @@
 	// A ride's track on OpenStreetMap tiles (design § 7), in place of the drawn line once a tile has loaded. Without
 	// JavaScript, without a tile URL, or when a tile fails, the drawn line stays (with a sentence for the failure).
 	// Leaflet is imported only when there is a tile URL; tiles are asked for only for the view, never ahead of it.
-	// of: a shared ride (design § 9) has one mark, on its last point, and its points change at each refresh: the map is
-	// kept and redrawn, and refitted only when the track leaves the view.
+	// of: a shared ride (design § 9) has its marks on the first and the last point shown, and its points change at each
+	// refresh: the map is kept and redrawn, and refitted only when the track leaves the view.
 	let {
 		points,
 		units = 'metric',
@@ -67,11 +67,11 @@
 				if (!map || track.length === 0) return;
 				layer.clearLayers();
 				for (const s of segmentsOf(track)) L.polyline(s, { className: 'track-line', weight: 4, interactive: false }).addTo(layer);
-				for (const g of gapsOf(track)) L.polyline(g, { className: 'track-line', weight: 3, dashArray: '10 7', lineCap: 'butt', interactive: false }).addTo(layer);
+				for (const g of gapsOf(track))
+					L.polyline(g, { className: 'track-line', weight: 3, dashArray: '10 7', lineCap: 'butt', interactive: false }).addTo(layer);
 				const start = track[0];
 				const end = track.at(-1)!;
-				if (of === 'ride')
-					L.circleMarker([start.lat, start.lon], { className: 'track-start', radius: 7, weight: 2, fillOpacity: 1, interactive: false }).addTo(layer);
+				L.circleMarker([start.lat, start.lon], { className: 'track-start', radius: 7, weight: 2, fillOpacity: 1, interactive: false }).addTo(layer);
 				const square = L.divIcon({ className: 'track-end', iconSize: [14, 14] });
 				L.marker([end.lat, end.lon], { icon: square, interactive: false, keyboard: false }).addTo(layer);
 				const bounds = L.latLngBounds(track.map((p) => [p.lat, p.lon] as [number, number]));
