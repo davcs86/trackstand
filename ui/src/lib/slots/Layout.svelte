@@ -1,12 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { AlertDialog, AppShell, Button, drawerRoutes, SyncStatus, type DrawerRoutes, type NavEntry } from '@hom3lab/tenant-kit-ui';
-	import { writeIdentity } from '@hom3lab/tenant-kit-ui/offline';
 	import { nav } from '../nav.js';
-	import { offline, postSignOut, type NoIdentity, type Offline, type Sync } from '../offline/client.js';
+	import { offline, signOutKeeping, type NoIdentity, type Offline, type Sync } from '../offline/client.js';
 	import { rideActive } from '../ride/active.js';
 	import { isUploaded, type RideRow } from '../ride/chunks.js';
 	import { goOn } from '../ride/go-on.js';
@@ -73,18 +71,10 @@
 	const own = drawerRoutes(import.meta.glob('../../routes/(app)/history/\\[id\\]/rename/+page.svelte'), '../../routes');
 	const sheets = $derived(drawer && { match: (path: string) => drawer.match(path) ?? own.match(path) });
 
-	// The kit drops the answer that a sheet was opened with since 1.10.0, but not while a load of the page is owed:
-	// this effect covers that. Nothing is loaded by it.
-	$effect(() => {
-		if ((page.state as { drawer?: unknown }).drawer) void invalidate(() => false, true);
-	});
-
 	// On whichever page the load ended a ride: it goes on there.
 	$effect(() => {
 		void opened().then((o) => o && goOn(o));
 	});
-
-	const HIDE_MS = 1_000;
 
 	// Over a ride that has the whole window a toast stands on its figures: above Pause and Finish, and beside them when
 	// the phone is turned. Important: svelte-sonner's own places are in no layer.
@@ -108,7 +98,7 @@
 		elsewhere: ELSEWHERE,
 		unreadable: 'If you sign out, it is deleted from this phone.',
 		unsent: 'A ride on this phone was not uploaded. Send it again or delete it, then sign out.',
-		// The kit's words, asked here because its own sign-out does not hide what stays on the phone.
+		// The kit's words, asked here because a ride on this phone is looked for first.
 		silent:
 			'What is saved on this device can’t be read, so there may be changes that have not been sent to your account yet. They stay on this device.'
 	};
@@ -138,22 +128,16 @@
 		// Twice: offline() waits for the server first.
 		const o = await within<Offline | NoIdentity | 'silent'>(offline(), 2 * ANSWER_MS, 'silent');
 		if (o === 'silent') return ask({ why: o });
-		if ('reason' in o) return postSignOut();
+		if ('reason' in o) return signOutKeeping();
 		const found = await unfinishedRide(o.store, rideLock(o.identity.userId));
 		if (found) return ask(found === 'silent' ? { why: found } : found);
-		kitSignOut();
+		return kitSignOut();
 	}
 
-	/** Asks about what waits to be sent. There is none for a store that does not open. */
+	/** Asks about what waits to be sent. Before the kit has started there is no sync. */
 	function kitSignOut() {
-		if (sync) sync.signOut();
-		else ask({ why: 'silent' });
-	}
-
-	/** A silent store is left as it is, and without the identity it opens only once its rider signs in again. */
-	async function hideAndSignOut() {
-		await within(writeIdentity(appName, null), HIDE_MS, undefined);
-		postSignOut();
+		if (sync) return sync.signOut();
+		ask({ why: 'silent' });
 	}
 
 	async function deleteAndSignOut() {
@@ -200,7 +184,7 @@
 			{#if ride.why === 'unreadable'}
 				<Button variant="destructive" disabled={deleting} onclick={deleteAndSignOut}>Delete it and sign out</Button>
 			{:else if ride.why === 'silent'}
-				<AlertDialog.Action onclick={hideAndSignOut}>Sign out</AlertDialog.Action>
+				<AlertDialog.Action onclick={() => void signOutKeeping()}>Sign out</AlertDialog.Action>
 			{:else if ride.why !== 'elsewhere'}
 				<Button href={ride.why === 'unsent' ? '/rides' : '/ride'} onclick={() => (asking = false)}>Go to the ride</Button>
 			{/if}

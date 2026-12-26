@@ -15,6 +15,7 @@ const PUBLIC = new Set([
 	'/logout',
 	'/healthz',
 	'/healthz/api',
+	'/favicon.ico',
 	'/auth/login',
 	'/auth/callback',
 	'/offline/shell',
