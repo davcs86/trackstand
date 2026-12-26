@@ -22,7 +22,9 @@ test.beforeAll(async ({ browser }) => {
 
 const card = (page: Page, section: string) => page.locator(`form[action="?/${section}"]`);
 const saveIn = (page: Page, section: string) => card(page, section).getByRole('button', { name: 'Save', exact: true }).click();
-const toast = (page: Page, words: string) => page.getByRole('region', { name: /^Notifications/ }).getByText(words, { exact: true });
+/** A toast that has gone stays in the page for 200 ms: it would answer for the next one with the same words. */
+const toast = (page: Page, words: string) =>
+	page.getByRole('region', { name: /^Notifications/ }).locator('[data-sonner-toast][data-removed="false"]').getByText(words, { exact: true });
 const box = (page: Page, name: string) => page.getByRole('checkbox', { name, exact: true });
 /** Marks the document, so that a page load shows. */
 const mark = (page: Page) => page.evaluate(() => void ((window as { __same?: boolean }).__same = true));
