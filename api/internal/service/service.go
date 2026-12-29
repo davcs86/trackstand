@@ -33,9 +33,9 @@ func New(db *kitstore.DB, log *slog.Logger) *Service {
 // sharedTrackRides is how many rides' shared tracks are kept decoded.
 const sharedTrackRides = 64
 
-// internal logs the cause and returns an opaque error: the cause may name a table or a file.
-// Never log request content here.
+// internal logs the cause's class and returns an opaque error: the cause's text may quote a stored value.
+// Never log that text or request content here.
 func (s *Service) internal(ctx context.Context, op string, cause error) error {
-	s.log.ErrorContext(ctx, "service: "+op+" failed", slog.String("error", cause.Error()))
+	s.log.ErrorContext(ctx, "service: "+op+" failed", slog.String("error", kitstore.ErrorClass(cause)))
 	return connect.NewError(connect.CodeInternal, errors.New("internal error"))
 }

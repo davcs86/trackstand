@@ -597,11 +597,13 @@ func TestStoreFailureIsLoggedNotLeaked(t *testing.T) {
 		t.Fatalf("the client sees the store error: %v", err)
 	}
 	logged := e.log.String()
-	if !strings.Contains(logged, "no such table") {
-		t.Fatalf("the store error is not logged; log:\n%s", logged)
+	if !strings.Contains(logged, `"error":"sqlite_1"`) {
+		t.Fatalf("the store error's class is not logged; log:\n%s", logged)
 	}
-	if strings.Contains(logged, "a private ride name") || strings.Contains(logged, r.GetId()) {
-		t.Fatalf("the log carries request content:\n%s", logged)
+	for _, text := range []string{"no such table", "ride_chunks", "a private ride name", r.GetId()} {
+		if strings.Contains(logged, text) {
+			t.Fatalf("the log carries %q, the error's own text or request content:\n%s", text, logged)
+		}
 	}
 }
 
