@@ -54,4 +54,4 @@ cd ui && pnpm install --frozen-lockfile && pnpm check && pnpm exec playwright in
 ## Release
 
 Merging to `main` publishes `ghcr.io/davcs86/trackstand-api` and `ghcr.io/davcs86/trackstand-ui` by commit and deploys nothing.
-The platform pins their digests and deploys them (the `release` skill in `.agents/skills/`).
+The owner's private config repository pins their digests and deploys them (the `release` skill in `.agents/skills/`).
